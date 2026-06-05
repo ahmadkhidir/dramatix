@@ -1,7 +1,6 @@
 # Dramatix User Flow
 
-## Overview
-This document outlines the end-to-end user journey for creating a dialogue-driven video story with Dramatix. The flow is character-centric and scene-based — users define who is speaking, what they say, and how they perform, while Dramatix handles the two-stage generation (scene image → video), continuity, and model routing.
+> For the product concept, see [README](README.md). For detailed screen designs, see [Screens](screens.md).
 
 ## Key User Steps
 
@@ -190,73 +189,3 @@ sequenceDiagram
 | **Credit balance runs out mid-story** | Generation pauses. User tops up credits and resumes from the last completed segment. |
 | **Export fails** | Partial export available (segments up to the failure point). Retry with error details. |
 | **Long story (20+ scenes)** | Continuity state summarized to prevent context bloat. User can review and adjust summaries. |
-
-## Advanced Workflows
-
-### Team Collaboration Flow
-
-```mermaid
-flowchart TD
-    A["Story owner invites<br/>collaborators via email"] --> B["Collaborator accepts<br/>invite and joins workspace"]
-    B --> C{"Role assigned?"}
-    C -->|"Editor"| D["Can edit scenes, dialogue,<br/>characters, and launch generation"]
-    C -->|"Viewer"| E["Can view scenes, preview<br/>videos, and leave comments"]
-    C -->|"Owner"| F["Full control: edit, delete,<br/>manage roles, billing"]
-    
-    D --> G["Edit scene or dialogue"]
-    E --> H["Leave timestamped comment<br/>on specific scene or line"]
-    
-    G --> I{"Changes affect<br/>downstream scenes?"}
-    I -->|Yes| J["Downstream segments flagged<br/>for regeneration with updated context"]
-    I -->|No| K["Changes saved; no regeneration needed"]
-    
-    H --> L["Owner/editor reviews<br/>comment and resolves"]
-    J --> M["Owner or editor approves<br/>regeneration"]
-```
-
-### Multi-Language Dubbing Flow
-
-```mermaid
-flowchart TD
-    A["Story complete in<br/>original language"] --> B["User opens Dubbing panel"]
-    B --> C["Select target language(s)<br/>from 50+ supported"]
-    C --> D["System generates alternate<br/>audio tracks + adapts lip-sync<br/>per language (preserves voice<br/>characteristics and visual sync)"]
-    D --> E["Preview dubbed segment<br/>with translated subtitles"]
-    E --> F{"Lip-sync quality<br/>acceptable?"}
-    F -->|No| G["Regenerate specific<br/>language track"]
-    G --> E
-    F -->|Yes| H{"More languages?"}
-    H -->|Yes| D
-    H -->|No| I["Export multi-language<br/>video or individual tracks"]
-```
-
-### Branching Dialogue Flow
-
-```mermaid
-flowchart TD
-    A["User creates dialogue<br/>with choice points"] --> B["Define choice point:<br/>'Character says X → Scene A<br/>Character says Y → Scene B'"]
-    B --> C["System generates both<br/>branch scenes independently"]
-    C --> D["Preview branch A"]
-    C --> E["Preview branch B"]
-    D --> F["Approve or regenerate"]
-    E --> F
-    F --> G{"Viewer-facing<br/>interactive mode?"}
-    G -->|Yes| H["Export as interactive video<br/>with clickable choices"]
-    G -->|No| I["Export branch as<br/>standalone video"]
-```
-
-### Direct Platform Publishing Flow
-
-```mermaid
-flowchart TD
-    A["Story exported and ready"] --> B["User selects Publish"]
-    B --> C{"Platform account<br/>connected?"}
-    C -->|No| D["OAuth flow:<br/>TikTok / Instagram / YouTube"]
-    D --> E["Grant publish permissions"]
-    E --> C
-    C -->|Yes| F["Select target platform(s)"]
-    F -->     G["Transcode to platform-native<br/>aspect ratio (if different<br/>from story's output format)"]
-    G --> H["Add caption, hashtags,<br/>schedule time (optional)"]
-    H --> I["Publish now or schedule"]
-    I --> J["Monitor publish status<br/>via notification"]
-```

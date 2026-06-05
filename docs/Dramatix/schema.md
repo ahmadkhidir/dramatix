@@ -1,567 +1,24 @@
 # Dramatix Schema
 
-This document defines the data model for Dramatix, including core entities, relationships, and field definitions. The schema supports a two-stage video generation pipeline (scene image → video) with multi-character continuity, model abstraction, and dialogue-driven storytelling.
+This document defines the **Dramatix data model** using JSON Schema 2020-12. Each entity is specified with its properties, constraints, and relationships. For implementation details (PostgreSQL DDL, migrations, SQLModel), see [Architecture](architecture.md#data-model).
 
-## Core Entities
+**Schema Version**: 3.0 — JSON Schema 2020-12  
+**Last Updated**: 2026-06-05
 
-### User
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://dramatix.com/schemas/user.schema.json",
-  "title": "User",
-  "type": "object",
-  "description": "Stores account details and user preferences.",
-  "properties": {
-    "userId": { "type": "string", "description": "Unique user identifier." },
-    "email": { "type": "string", "format": "email", "description": "User email address." },
-    "displayName": { "type": "string", "description": "Display name for the user." },
-    "createdAt": { "type": "string", "format": "date-time", "description": "Account creation timestamp." },
-    "preferences": {
-      "type": "object",
-      "description": "User-specific settings and preferences.",
-      "properties": {
-        "defaultModel": { "type": "string", "description": "Default model selection (Spotlight, Limelight, etc.)." },
-        "defaultAspectRatio": { "type": "string", "enum": ["9:16", "16:9", "1:1"], "description": "Default video aspect ratio." },
-        "defaultDialogueStyle": { "type": "string", "description": "Preferred dialogue style." },
-        "notificationSettings": {
-          "type": "object",
-          "properties": {
-            "emailNotifications": { "type": "boolean" },
-            "inAppNotifications": { "type": "boolean" }
-          }
-        }
-      }
-    },
-    "lastActiveAt": { "type": "string", "format": "date-time", "description": "Last activity timestamp." }
-  },
-  "required": ["userId", "email", "displayName", "createdAt"]
-}
-```
+---
 
-### Story
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://dramatix.com/schemas/story.schema.json",
-  "title": "Story",
-  "type": "object",
-  "description": "A user-created dialogue-driven video story project.",
-  "properties": {
-    "storyId": { "type": "string", "description": "Unique story identifier." },
-    "userId": { "type": "string", "description": "Owner user identifier." },
-    "title": { "type": "string", "description": "Story title." },
-    "premise": { "type": "string", "description": "High-level story premise or concept." },
-    "genre": { "type": "string", "description": "Story genre (e.g., drama, comedy, sci-fi)." },
-    "audience": { "type": "string", "description": "Intended audience (e.g., kids, teens, adults)." },
-    "dialogueStyle": {
-      "type": "string",
-      "description": "Overall conversational style.",
-      "enum": ["casual_banter", "dramatic", "comedic", "formal", "tense", "heartfelt", "educational"]
-    },
-    "modelSelection": {
-      "type": "string",
-      "description": "User-selected model label (Spotlight, Limelight, etc.).",
-      "default": "Spotlight"
-    },
-    "aspectRatio": {
-      "type": "string",
-      "enum": ["9:16", "16:9", "1:1"],
-      "description": "Video aspect ratio for generation."
-    },
-    "language": { "type": "string", "description": "Primary language for dialogue.", "default": "en" },
-    "status": {
-      "type": "string",
-      "enum": ["draft", "planning", "generating", "completed", "failed"],
-      "description": "Story lifecycle status."
-    },
-    "createdAt": { "type": "string", "format": "date-time", "description": "Story creation timestamp." },
-    "updatedAt": { "type": "string", "format": "date-time", "description": "Last updated timestamp." }
-  },
-  "required": ["storyId", "userId", "title", "premise", "createdAt", "updatedAt"]
-}
-```
+## Overview
 
-### Character
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://dramatix.com/schemas/character.schema.json",
-  "title": "Character",
-  "type": "object",
-  "description": "A character profile with visual, voice, and personality attributes used across scenes for consistent generation.",
-  "properties": {
-    "characterId": { "type": "string", "description": "Unique character identifier." },
-    "userId": { "type": "string", "description": "Owner user identifier (for cast library)." },
-    "storyId": { "type": "string", "description": "Associated story identifier (null if cast library character)." },
-    "name": { "type": "string", "description": "Character name." },
-    "role": { "type": "string", "description": "Narrative role (protagonist, antagonist, supporting, etc.)." },
-    "visualAttributes": {
-      "type": "object",
-      "description": "Visual description for generation consistency.",
-      "properties": {
-        "appearance": { "type": "string", "description": "Detailed physical description (age, build, hair, eyes, distinguishing features)." },
-        "style": { "type": "string", "description": "Clothing style, era, aesthetic." },
-        "defaultExpression": { "type": "string", "description": "Default facial expression at rest." },
-        "bodyLanguage": { "type": "string", "description": "Characteristic posture, gestures, movement style." }
-      },
-      "required": ["appearance"]
-    },
-    "voiceAttributes": {
-      "type": "object",
-      "description": "Voice profile for dialogue generation.",
-      "properties": {
-        "tone": { "type": "string", "description": "Voice tone (warm, sharp, gravelly, smooth, etc.)." },
-        "accent": { "type": "string", "description": "Accent or dialect." },
-        "pitch": { "type": "string", "description": "Vocal pitch range (low, medium, high)." },
-        "pace": { "type": "string", "description": "Speaking pace (slow, moderate, fast, varied)." },
-        "emotionalRange": {
-          "type": "array",
-          "items": { "type": "string" },
-          "description": "Emotions this character can express vocally (angry, joyful, sad, sarcastic, etc.)."
-        }
-      },
-      "required": ["tone", "pitch", "pace"]
-    },
-    "personalityTraits": {
-      "type": "array",
-      "items": { "type": "string" },
-      "description": "Key personality traits (confident, anxious, witty, stoic, etc.)."
-    },
-    "speechPatterns": {
-      "type": "object",
-      "description": "Dialogue quirks and speaking habits.",
-      "properties": {
-        "catchphrases": { "type": "array", "items": { "type": "string" }, "description": "Recurring phrases or verbal tics." },
-        "sentenceStyle": { "type": "string", "description": "Speech style (terse, verbose, formal, slang-heavy, etc.)." },
-        "interruptions": { "type": "boolean", "description": "Tendency to interrupt other speakers." }
-      }
-    },
-    "relationships": {
-      "type": "array",
-      "description": "Relationships to other characters.",
-      "items": {
-        "type": "object",
-        "properties": {
-          "targetCharacterId": { "type": "string", "description": "The related character." },
-          "relationshipType": { "type": "string", "description": "Relationship type (friend, rival, parent, boss, etc.)." },
-          "dynamic": { "type": "string", "description": "Current dynamic (close, strained, professional, etc.)." }
-        },
-        "required": ["targetCharacterId", "relationshipType"]
-      }
-    },
-    "referenceImages": {
-      "type": "array",
-      "description": "Canonical reference images used across generations.",
-      "items": { "$ref": "https://dramatix.com/schemas/character-ref.schema.json" }
-    },
-    "isCastMember": { "type": "boolean", "description": "Whether this character is saved to the user's cast library.", "default": false },
-    "createdAt": { "type": "string", "format": "date-time", "description": "Character creation timestamp." },
-    "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp." }
-  },
-  "required": ["characterId", "name", "visualAttributes", "voiceAttributes", "personalityTraits", "createdAt"]
-}
-```
+Dramatix's data model separates concerns into six layers:
 
-### CharacterRef
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://dramatix.com/schemas/character-ref.schema.json",
-  "title": "CharacterRef",
-  "type": "object",
-  "description": "A reference image for a character used as a visual anchor during generation.",
-  "properties": {
-    "refId": { "type": "string", "description": "Unique reference image identifier." },
-    "characterId": { "type": "string", "description": "Associated character identifier." },
-    "imageUrl": { "type": "string", "format": "uri", "description": "URL to the reference image." },
-    "imageType": {
-      "type": "string",
-      "enum": ["portrait", "full_body", "expression_sheet", "action_pose"],
-      "description": "Type of reference image."
-    },
-    "generatedBy": {
-      "type": "string",
-      "enum": ["user_uploaded", "system_generated"],
-      "description": "Origin of the reference image."
-    },
-    "createdAt": { "type": "string", "format": "date-time", "description": "Image creation timestamp." }
-  },
-  "required": ["refId", "characterId", "imageUrl", "imageType"]
-}
-```
-
-### Scene
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://dramatix.com/schemas/scene.schema.json",
-  "title": "Scene",
-  "type": "object",
-  "description": "Defines a story scene — setting, characters present, dialogue, and emotional context for generation.",
-  "properties": {
-    "sceneId": { "type": "string", "description": "Unique scene identifier." },
-    "storyId": { "type": "string", "description": "Associated story identifier." },
-    "index": { "type": "integer", "description": "Scene order in the story (0-based)." },
-    "title": { "type": "string", "description": "Optional scene title." },
-    "setting": {
-      "type": "object",
-      "description": "Scene location and atmosphere.",
-      "properties": {
-        "location": { "type": "string", "description": "Location description." },
-        "timeOfDay": { "type": "string", "description": "Time of day (morning, afternoon, evening, night)." },
-        "lighting": { "type": "string", "description": "Lighting description (bright, dim, warm, cold, dramatic, etc.)." },
-        "atmosphere": { "type": "string", "description": "Atmospheric description (tense, calm, chaotic, intimate, etc.)." }
-      },
-      "required": ["location"]
-    },
-    "mood": { "type": "string", "description": "Overall emotional mood of the scene." },
-    "charactersPresent": {
-      "type": "array",
-      "items": { "type": "string" },
-      "description": "Character IDs of all characters in this scene."
-    },
-    "primarySpeaker": { "type": "string", "description": "Character ID of the main speaker." },
-    "primaryListener": { "type": "string", "description": "Character ID of the primary listener/reactor." },
-    "dialogueScript": {
-      "type": "array",
-      "description": "Ordered dialogue lines for the scene.",
-      "items": {
-        "$ref": "#/definitions/DialogueLine"
-      }
-    },
-    "actions": {
-      "type": "array",
-      "description": "Non-dialogue actions occurring in the scene.",
-      "items": {
-        "$ref": "#/definitions/SceneAction"
-      }
-    },
-    "transitionIn": { "type": "string", "description": "How the scene begins (cut, fade, continuation from previous)." },
-    "transitionOut": { "type": "string", "description": "How the scene ends (cut, fade, lead into next)." },
-    "estimatedDurationSec": { "type": "integer", "description": "Estimated scene duration in seconds." },
-    "createdAt": { "type": "string", "format": "date-time" },
-    "updatedAt": { "type": "string", "format": "date-time" }
-  },
-  "required": ["sceneId", "storyId", "index", "setting", "charactersPresent", "dialogueScript", "createdAt"],
-  "definitions": {
-    "DialogueLine": {
-      "type": "object",
-      "description": "A single line of dialogue spoken by a character.",
-      "properties": {
-        "lineId": { "type": "string", "description": "Unique line identifier." },
-        "characterId": { "type": "string", "description": "Character speaking this line." },
-        "text": { "type": "string", "description": "The spoken dialogue text." },
-        "emotion": { "type": "string", "description": "Emotional delivery (angry, happy, sad, sarcastic, fearful, etc.)." },
-        "intensity": { "type": "string", "enum": ["low", "medium", "high"], "description": "Emotional intensity of delivery." },
-        "action": { "type": "string", "description": "Accompanying physical action during this line." },
-        "pauseBeforeMs": { "type": "integer", "description": "Pause before this line in milliseconds." },
-        "pauseAfterMs": { "type": "integer", "description": "Pause after this line in milliseconds." }
-      },
-      "required": ["lineId", "characterId", "text"]
-    },
-    "SceneAction": {
-      "type": "object",
-      "description": "A non-dialogue action in the scene.",
-      "properties": {
-        "actionId": { "type": "string" },
-        "characterId": { "type": "string", "description": "Character performing the action (null for environmental actions)." },
-        "description": { "type": "string", "description": "Action description." },
-        "afterLineId": { "type": "string", "description": "Dialogue line after which this action occurs." }
-      },
-      "required": ["actionId", "description"]
-    }
-  }
-}
-```
-
-### Segment
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://dramatix.com/schemas/segment.schema.json",
-  "title": "Segment",
-  "type": "object",
-  "description": "A generation unit that ties a scene to its two-stage generation prompts, outputs, and status.",
-  "properties": {
-    "segmentId": { "type": "string", "description": "Unique segment identifier." },
-    "storyId": { "type": "string", "description": "Associated story identifier." },
-    "sceneId": { "type": "string", "description": "Associated scene identifier." },
-    "index": { "type": "integer", "description": "Segment order in the story." },
-    "stage1Prompt": {
-      "type": "object",
-      "description": "Structured prompt for Stage 1 (scene image generation).",
-      "properties": {
-        "promptText": { "type": "string", "description": "The assembled prompt string sent to the image model." },
-        "contextSummary": { "type": "string", "description": "Continuity context snippet included in the prompt." },
-        "modelUsed": { "type": "string", "description": "Model label used for this stage." },
-        "generatedAt": { "type": "string", "format": "date-time" }
-      }
-    },
-    "stage2Prompt": {
-      "type": "object",
-      "description": "Structured prompt for Stage 2 (video generation).",
-      "properties": {
-        "promptText": { "type": "string", "description": "The assembled prompt string sent to the video model." },
-        "contextSummary": { "type": "string", "description": "Continuity context snippet included in the prompt." },
-        "modelUsed": { "type": "string", "description": "Model label used for this stage." },
-        "referenceImageUrls": {
-          "type": "array",
-          "items": { "type": "string", "format": "uri" },
-          "maxItems": 3,
-          "description": "Reference images passed: scene image + up to 2 character refs."
-        },
-        "generatedAt": { "type": "string", "format": "date-time" }
-      }
-    },
-    "status": {
-      "type": "string",
-      "enum": ["pending", "stage1_running", "stage1_completed", "stage2_running", "completed", "failed", "user_review"],
-      "description": "Current segment generation status."
-    },
-    "stage1RetryCount": { "type": "integer", "description": "Number of Stage 1 regeneration attempts.", "default": 0 },
-    "stage2RetryCount": { "type": "integer", "description": "Number of Stage 2 regeneration attempts.", "default": 0 },
-    "createdAt": { "type": "string", "format": "date-time" },
-    "updatedAt": { "type": "string", "format": "date-time" }
-  },
-  "required": ["segmentId", "storyId", "sceneId", "index", "status", "createdAt"]
-}
-```
-
-### SceneImage
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://dramatix.com/schemas/scene-image.schema.json",
-  "title": "SceneImage",
-  "type": "object",
-  "description": "Stage 1 output — a generated scene frame that anchors the full visual context for video generation.",
-  "properties": {
-    "imageId": { "type": "string", "description": "Unique scene image identifier." },
-    "segmentId": { "type": "string", "description": "Associated segment identifier." },
-    "storyId": { "type": "string", "description": "Associated story identifier." },
-    "imageUrl": { "type": "string", "format": "uri", "description": "URL to the generated scene image." },
-    "thumbnailUrl": { "type": "string", "format": "uri", "description": "Thumbnail version for preview." },
-    "width": { "type": "integer", "description": "Image width in pixels." },
-    "height": { "type": "integer", "description": "Image height in pixels." },
-    "modelUsed": { "type": "string", "description": "Model label used for generation." },
-    "providerUsed": { "type": "string", "description": "Actual provider behind the model label (internal tracking)." },
-    "promptUsed": { "type": "string", "description": "The prompt that produced this image (for debugging)." },
-    "generationTimeMs": { "type": "integer", "description": "Time taken to generate this image." },
-    "generatedAt": { "type": "string", "format": "date-time", "description": "Generation timestamp." }
-  },
-  "required": ["imageId", "segmentId", "storyId", "imageUrl", "modelUsed", "generatedAt"]
-}
-```
-
-### SegmentVideo
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://dramatix.com/schemas/segment-video.schema.json",
-  "title": "SegmentVideo",
-  "type": "object",
-  "description": "Stage 2 output — a generated video segment with animated characters, dialogue audio, and lip-sync.",
-  "properties": {
-    "videoId": { "type": "string", "description": "Unique video identifier." },
-    "segmentId": { "type": "string", "description": "Associated segment identifier." },
-    "storyId": { "type": "string", "description": "Associated story identifier." },
-    "videoUrl": { "type": "string", "format": "uri", "description": "URL to the generated video file." },
-    "thumbnailUrl": { "type": "string", "format": "uri", "description": "Video thumbnail for preview." },
-    "durationMs": { "type": "integer", "description": "Video duration in milliseconds." },
-    "width": { "type": "integer", "description": "Video width in pixels." },
-    "height": { "type": "integer", "description": "Video height in pixels." },
-    "fps": { "type": "integer", "description": "Frames per second." },
-    "fileSizeBytes": { "type": "integer", "description": "Video file size in bytes." },
-    "modelUsed": { "type": "string", "description": "Model label used for generation." },
-    "providerUsed": { "type": "string", "description": "Actual provider behind the model label (internal tracking)." },
-    "qualityScore": {
-      "type": "number",
-      "minimum": 0,
-      "maximum": 1,
-      "description": "Automated quality score (0-1) from the validator."
-    },
-    "generationTimeMs": { "type": "integer", "description": "Time taken to generate this video." },
-    "generatedAt": { "type": "string", "format": "date-time", "description": "Generation timestamp." }
-  },
-  "required": ["videoId", "segmentId", "storyId", "videoUrl", "durationMs", "modelUsed", "generatedAt"]
-}
-```
-
-### ContinuityState
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://dramatix.com/schemas/continuity-state.schema.json",
-  "title": "ContinuityState",
-  "type": "object",
-  "description": "Persistent continuity state for a story — tracks character conditions, emotional arcs, and the scene image chain across segments.",
-  "properties": {
-    "stateId": { "type": "string", "description": "Unique state identifier." },
-    "storyId": { "type": "string", "description": "Associated story identifier." },
-    "lastSegmentIndex": { "type": "integer", "description": "Index of the most recently completed segment." },
-    "lastSceneImageUrl": {
-      "type": "string",
-      "format": "uri",
-      "description": "URL of the most recent scene image, fed into the next segment's Stage 1. Cached here for fast access during generation — the canonical source is the SceneImage record referenced by lastSceneImageId."
-    },
-    "lastSceneImageId": { "type": "string", "description": "ID of the most recent scene image (canonical reference). Used for lookups and audit trails." },
-    "emotionalState": {
-      "type": "string",
-      "description": "Current emotional state at the end of the last segment (tense, calm, joyful, melancholic, etc.)."
-    },
-    "lastSpeaker": { "type": "string", "description": "Character ID of the last character who spoke." },
-    "lastAction": { "type": "string", "description": "Summary of the last significant action that occurred." },
-    "nextSceneHint": {
-      "type": "string",
-      "description": "Preview of what the next scene entails — passed as generation context."
-    },
-    "characterStates": {
-      "type": "array",
-      "description": "Per-character state tracking.",
-      "items": {
-        "$ref": "#/definitions/CharacterStateEntry"
-      }
-    },
-    "emotionalTimeline": {
-      "type": "array",
-      "description": "Mapped emotional arc across segments.",
-      "items": {
-        "$ref": "#/definitions/EmotionalTimelineEntry"
-      }
-    },
-    "plotSummary": {
-      "type": "string",
-      "description": "Concise running summary of the story so far — for context injection."
-    },
-    "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp." }
-  },
-  "required": ["stateId", "storyId", "lastSegmentIndex", "updatedAt"],
-  "definitions": {
-    "CharacterStateEntry": {
-      "type": "object",
-      "description": "Current state of a character for continuity tracking.",
-      "properties": {
-        "characterId": { "type": "string", "description": "Character identifier." },
-        "currentEmotion": { "type": "string", "description": "Character's current emotional state." },
-        "physicalPosition": { "type": "string", "description": "Where the character is at the end of this segment." },
-        "lastAction": { "type": "string", "description": "Character's last performed action." },
-        "relationshipUpdates": {
-          "type": "array",
-          "description": "Any relationship changes that occurred in this segment.",
-          "items": {
-            "type": "object",
-            "properties": {
-              "targetCharacterId": { "type": "string" },
-              "newDynamic": { "type": "string" }
-            }
-          }
-        }
-      },
-      "required": ["characterId"]
-    },
-    "EmotionalTimelineEntry": {
-      "type": "object",
-      "description": "Emotional tone marker for a specific segment.",
-      "properties": {
-        "segmentIndex": { "type": "integer", "description": "Segment index this entry refers to." },
-        "tone": { "type": "string", "description": "Emotional tone at this point." },
-        "intensity": { "type": "integer", "minimum": 1, "maximum": 10, "description": "Emotional intensity (1-10)." }
-      },
-      "required": ["segmentIndex", "tone"]
-    }
-  }
-}
-```
-
-### GenerationJob
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://dramatix.com/schemas/generation-job.schema.json",
-  "title": "GenerationJob",
-  "type": "object",
-  "description": "Tracks an individual generation task through the pipeline — one job per stage per segment.",
-  "properties": {
-    "jobId": { "type": "string", "description": "Unique job identifier." },
-    "segmentId": { "type": "string", "description": "Associated segment identifier." },
-    "storyId": { "type": "string", "description": "Associated story identifier." },
-    "stage": {
-      "type": "string",
-      "enum": ["stage1", "stage2"],
-      "description": "Which generation stage this job represents."
-    },
-    "modelLabel": { "type": "string", "description": "User-facing model label (Spotlight, Limelight, etc.)." },
-    "provider": { "type": "string", "description": "Actual AI provider used (Kling, Veo, etc.)." },
-    "providerModelId": { "type": "string", "description": "Provider-specific model identifier." },
-    "status": {
-      "type": "string",
-      "enum": ["queued", "running", "completed", "failed", "cancelled"],
-      "description": "Current job status."
-    },
-    "attempt": { "type": "integer", "description": "Retry attempt number (0 = first attempt).", "default": 0 },
-    "parameters": { "type": "object", "description": "Full generation parameters sent to the provider." },
-    "result": { "type": "object", "description": "Generation result metadata (asset URLs, timing, etc.)." },
-    "error": { "type": "string", "description": "Error message if the job failed." },
-    "costEstimate": { "type": "number", "description": "Estimated cost for this generation call." },
-    "requestedAt": { "type": "string", "format": "date-time", "description": "Job request timestamp." },
-    "startedAt": { "type": "string", "format": "date-time", "description": "Job start timestamp." },
-    "completedAt": { "type": "string", "format": "date-time", "description": "Job completion timestamp." }
-  },
-  "required": ["jobId", "segmentId", "storyId", "stage", "modelLabel", "status", "requestedAt"]
-}
-```
-
-### ModelProvider
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://dramatix.com/schemas/model-provider.schema.json",
-  "title": "ModelProvider",
-  "type": "object",
-  "description": "Registered model configuration — maps user-facing model labels to actual AI providers and their capabilities.",
-  "properties": {
-    "providerId": { "type": "string", "description": "Unique provider configuration identifier." },
-    "modelLabel": { "type": "string", "description": "User-facing model name (Spotlight, Limelight, etc.)." },
-    "providerName": { "type": "string", "description": "Actual AI provider (Kling, Veo, Sora, etc.)." },
-    "providerModelId": { "type": "string", "description": "Provider-specific model version identifier." },
-    "stage": {
-      "type": "string",
-      "enum": ["stage1", "stage2", "both"],
-      "description": "Which stage(s) this model handles."
-    },
-    "capabilityDescriptors": {
-      "type": "array",
-      "items": { "type": "string" },
-      "description": "User-facing capability descriptions (e.g., 'Best for expressive faces', 'Fast generation')."
-    },
-    "adapterConfig": {
-      "type": "object",
-      "description": "Provider-specific adapter configuration.",
-      "properties": {
-        "apiEndpoint": { "type": "string", "format": "uri", "description": "Provider API endpoint." },
-        "maxReferenceImages": { "type": "integer", "description": "Maximum reference images accepted.", "default": 3 },
-        "maxDurationSec": { "type": "integer", "description": "Maximum video duration this model supports." },
-        "supportedAspectRatios": {
-          "type": "array",
-          "items": { "type": "string" },
-          "description": "Supported aspect ratios."
-        },
-        "promptMaxLength": { "type": "integer", "description": "Maximum prompt length in characters." },
-        "estimatedLatencySec": { "type": "integer", "description": "Estimated generation latency." },
-        "costPerGeneration": { "type": "number", "description": "Estimated cost per generation call." }
-      }
-    },
-    "fallbackProviderId": { "type": "string", "description": "Fallback provider if this one is unavailable." },
-    "isActive": { "type": "boolean", "description": "Whether this model is currently available.", "default": true },
-    "createdAt": { "type": "string", "format": "date-time" },
-    "updatedAt": { "type": "string", "format": "date-time" }
-  },
-  "required": ["providerId", "modelLabel", "providerName", "stage", "isActive", "createdAt"]
-}
-```
-
-## Data Relationships
+| Layer | Entities | Purpose |
+|-------|----------|---------|
+| **Identity** | `User` | Authentication, preferences, account state |
+| **Creative Intent** | `Story`, `Character`, `CharacterRef`, `Scene` | What the user wants to create |
+| **Generation Process** | `Segment`, `GenerationJob` | How content is being built |
+| **Generated Outputs** | `SceneImage`, `SegmentVideo` | What was produced |
+| **Continuity Bridge** | `ContinuityState` | How segments connect across a story |
+| **Infrastructure Config** | `ModelProvider` | How AI models are routed |
 
 ```mermaid
 erDiagram
@@ -579,44 +36,865 @@ erDiagram
     SceneImage ||--o| ContinuityState : "anchors continuity"
 ```
 
-- **User** owns many **Story** records. A User also has a cast library of reusable **Character** records.
-- **Story** contains multiple **Character** (cast), **Scene**, and exactly one **ContinuityState**.
-- **Character** has multiple **CharacterRef** images for visual anchoring.
-- **Scene** defines the creative intent; one **Segment** is created per scene for generation.
-- **Segment** produces one **SceneImage** (Stage 1) and one **SegmentVideo** (Stage 2).
-- **Segment** spawns multiple **GenerationJob** records (one per stage, per attempt).
-- **GenerationJob** references a **ModelProvider** to know which adapter and API to use.
-- **ContinuityState** references the latest **SceneImage** to feed into the next segment's Stage 1.
-- The scene image chain flows: SceneImage(N) → ContinuityState → Scene(N+1) → SceneImage(N+1).
+---
 
-## Storage Design
+## Entity Definitions
 
-Dramatix uses a serverless-first storage architecture matching the technology stack defined in [Architecture](architecture.md#technology-stack):
+### User
 
-| Entity Group | Storage | Rationale |
-|-------------|---------|-----------|
-| **Users, Stories, Characters, Scenes, Segments, GenerationJobs, ModelProviders** | **Amazon DynamoDB** | Serverless NoSQL — single-table design with GSIs for access patterns. No connection pooling, on-demand capacity, scales to zero. Primary keys use composite keys (`PK` = entity type + ID, `SK` for sorting/relations). |
-| **ContinuityState** | **Amazon ElastiCache (Redis)** or **DynamoDB DAX** | Fast read/write per segment generation cycle. Serialized JSON. DAX provides microsecond latency with DynamoDB compatibility if preferred over Redis. |
-| **Scene Images, Segment Videos, Character Refs, Exports** | **Cloudflare R2** | S3-compatible object store with **zero egress fees** — critical for video delivery economics. Built-in CDN for streaming. |
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dramatix.com/schema/user.schema.json",
+  "title": "User",
+  "description": "A registered Dramatix user. Firebase Auth provides identity; this entity stores application-level profile and preferences.",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique user identifier"
+    },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "description": "User email address (unique, from auth provider)"
+    },
+    "display_name": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Public display name"
+    },
+    "preferences": {
+      "type": "object",
+      "description": "User-level settings (theme, notifications, default language)"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Account creation timestamp (UTC)"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last profile update timestamp (UTC)"
+    },
+    "last_active_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last user activity timestamp (UTC)"
+    }
+  },
+  "required": ["user_id", "email", "display_name", "created_at"]
+}
+```
 
-### Access Patterns (DynamoDB Single-Table Example)
+### Story
 
-| Access Pattern | Primary Key | Sort Key | GSI |
-|---------------|-------------|----------|-----|
-| Get user by ID | `USER#<userId>` | `PROFILE` | — |
-| Get all stories for user | `USER#<userId>` | `STORY#<storyId>` | — |
-| Get all scenes for story | `STORY#<storyId>` | `SCENE#<index>` | — |
-| Get all segments for story | `STORY#<storyId>` | `SEGMENT#<index>` | — |
-| Get segment by status | — | — | `GSI1`: status → segmentId |
-| Get characters in cast library | `USER#<userId>` | `CHAR#<characterId>` | `GSI2`: isCastMember=true |
-| Get generation jobs for segment | `SEGMENT#<segmentId>` | `JOB#<jobId>` | — |
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dramatix.com/schema/story.schema.json",
+  "title": "Story",
+  "description": "A dialogue-driven video story project. Owned by a User, contains Characters, Scenes, and a ContinuityState.",
+  "type": "object",
+  "properties": {
+    "story_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique story identifier"
+    },
+    "user_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Owner of this story",
+      "$ref": "user.schema.json"
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 255,
+      "description": "Story title"
+    },
+    "premise": {
+      "type": "string",
+      "description": "Story concept / premise text"
+    },
+    "genre": {
+      "type": "string",
+      "maxLength": 50,
+      "description": "Story genre (Drama, Comedy, Adventure, etc.)"
+    },
+    "audience": {
+      "type": "string",
+      "maxLength": 50,
+      "description": "Target audience (General, Kids, Teens, Adults)"
+    },
+    "dialogue_style": {
+      "type": "string",
+      "enum": ["casual_banter", "dramatic", "comedic", "formal", "tense", "heartfelt", "educational"],
+      "description": "Overall conversational tone of the dialogue"
+    },
+    "model_selection": {
+      "type": "string",
+      "default": "Spotlight",
+      "description": "AI model tier selected for generation"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "enum": ["9:16", "16:9", "1:1"],
+      "description": "Output video aspect ratio"
+    },
+    "language": {
+      "type": "string",
+      "maxLength": 10,
+      "default": "en",
+      "description": "ISO language code for dialogue"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["draft", "planning", "generating", "completed", "failed"],
+      "description": "Current lifecycle state"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Story creation timestamp (UTC)"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last modification timestamp (UTC)"
+    }
+  },
+  "required": ["story_id", "user_id", "title", "premise", "model_selection", "language", "status", "created_at"]
+}
+```
 
-## Summary
-The schema separates:
-- **Creative intent** (`Story`, `Character`, `Scene`) — what the user wants
-- **Generation process** (`Segment`, `GenerationJob`) — how it's being built
-- **Generated outputs** (`SceneImage`, `SegmentVideo`) — what was produced
-- **Continuity bridge** (`ContinuityState`) — how segments connect
-- **Infrastructure config** (`ModelProvider`) — how models are routed
+### Character
 
-This separation keeps the data model clean, testable, and ready to scale as new models, character attributes, and export formats are added.
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dramatix.com/schema/character.schema.json",
+  "title": "Character",
+  "description": "A character profile with visual, voice, and personality attributes. Belongs to a User's cast library and optionally to a specific Story.",
+  "type": "object",
+  "properties": {
+    "character_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique character identifier"
+    },
+    "user_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Owner of this character profile",
+      "$ref": "user.schema.json"
+    },
+    "story_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Story this character is cast in (null if only in cast library)",
+      "$ref": "story.schema.json"
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Character name"
+    },
+    "role": {
+      "type": "string",
+      "maxLength": 50,
+      "description": "Role descriptor (protagonist, antagonist, supporting, etc.)"
+    },
+    "visual_attributes": {
+      "type": "object",
+      "description": "Appearance, age, style, clothing, body language. Flexible JSON object."
+    },
+    "voice_attributes": {
+      "type": "object",
+      "description": "Tone, accent, pitch, speaking pace, emotional range. Flexible JSON object."
+    },
+    "personality_traits": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Key personality trait labels"
+    },
+    "speech_patterns": {
+      "type": "object",
+      "description": "Catchphrases, vocabulary style, sentence complexity"
+    },
+    "relationships": {
+      "type": "array",
+      "description": "How this character relates to others in the story"
+    },
+    "is_cast_member": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this character is saved to the user's reusable cast library"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Character creation timestamp (UTC)"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last update timestamp (UTC)"
+    }
+  },
+  "required": ["character_id", "user_id", "name", "is_cast_member", "created_at"]
+}
+```
+
+### CharacterRef
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dramatix.com/schema/character-ref.schema.json",
+  "title": "CharacterRef",
+  "description": "A reference image for a Character. Used to anchor visual consistency across generation. Max 3 per character.",
+  "type": "object",
+  "properties": {
+    "ref_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique reference image identifier"
+    },
+    "character_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Character this reference image belongs to",
+      "$ref": "character.schema.json"
+    },
+    "image_url": {
+      "type": "string",
+      "format": "uri",
+      "maxLength": 500,
+      "description": "URL to the reference image in object storage"
+    },
+    "image_type": {
+      "type": "string",
+      "enum": ["portrait", "full_body", "expression_sheet", "action_pose"],
+      "description": "Type of reference image"
+    },
+    "generated_by": {
+      "type": "string",
+      "enum": ["user_uploaded", "system_generated"],
+      "description": "Whether the image was uploaded by the user or auto-generated"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Upload/generation timestamp (UTC)"
+    }
+  },
+  "required": ["ref_id", "character_id", "image_url", "image_type", "generated_by", "created_at"]
+}
+```
+
+### Scene
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dramatix.com/schema/scene.schema.json",
+  "title": "Scene",
+  "description": "A discrete scene within a Story, defined by setting, characters present, and dialogue script. Ordered by index within its story.",
+  "type": "object",
+  "properties": {
+    "scene_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique scene identifier"
+    },
+    "story_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Parent story",
+      "$ref": "story.schema.json"
+    },
+    "index": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Scene order within the story (unique per story)"
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 255,
+      "description": "Optional scene title"
+    },
+    "setting": {
+      "type": "object",
+      "description": "Location, time of day, lighting, atmosphere details"
+    },
+    "mood": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Emotional tone of the scene"
+    },
+    "characters_present": {
+      "type": "array",
+      "items": { "type": "string", "format": "uuid" },
+      "description": "UUIDs of characters appearing in this scene",
+      "$ref": "character.schema.json"
+    },
+    "primary_speaker": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Character with the most dialogue in this scene",
+      "$ref": "character.schema.json"
+    },
+    "primary_listener": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Character primarily being addressed",
+      "$ref": "character.schema.json"
+    },
+    "dialogue_script": {
+      "type": "array",
+      "description": "Ordered dialogue lines with speaker, text, emotion, and pacing"
+    },
+    "actions": {
+      "type": "array",
+      "description": "Non-dialogue events (entrances, exits, gestures)"
+    },
+    "transition_in": {
+      "type": "string",
+      "maxLength": 50,
+      "description": "How this scene begins (cut, fade, etc.)"
+    },
+    "transition_out": {
+      "type": "string",
+      "maxLength": 50,
+      "description": "How this scene ends"
+    },
+    "estimated_duration_sec": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Estimated scene duration based on dialogue and pacing"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Scene creation timestamp (UTC)"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last modification timestamp (UTC)"
+    }
+  },
+  "required": ["scene_id", "story_id", "index", "characters_present", "dialogue_script", "created_at"]
+}
+```
+
+### Segment
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dramatix.com/schema/segment.schema.json",
+  "title": "Segment",
+  "description": "A generation unit — one Scene processed through the two-stage pipeline. Tracks prompts, retries, and status. One segment per scene.",
+  "type": "object",
+  "properties": {
+    "segment_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique segment identifier"
+    },
+    "story_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Parent story",
+      "$ref": "story.schema.json"
+    },
+    "scene_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Scene this segment represents",
+      "$ref": "scene.schema.json"
+    },
+    "index": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Segment order within the story (unique per story)"
+    },
+    "stage1_prompt": {
+      "type": "object",
+      "description": "Structured prompt sent to the image model for scene generation"
+    },
+    "stage2_prompt": {
+      "type": "object",
+      "description": "Structured prompt sent to the video model"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["pending", "stage1_running", "stage1_completed", "stage2_running", "completed", "failed", "user_review"],
+      "description": "Current stage in the two-stage pipeline"
+    },
+    "stage1_retry_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "default": 0,
+      "description": "Number of Stage 1 regeneration attempts"
+    },
+    "stage2_retry_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "default": 0,
+      "description": "Number of Stage 2 regeneration attempts"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Segment creation timestamp (UTC)"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last status change timestamp (UTC)"
+    }
+  },
+  "required": ["segment_id", "story_id", "scene_id", "index", "status", "created_at"]
+}
+```
+
+### SceneImage
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dramatix.com/schema/scene-image.schema.json",
+  "title": "SceneImage",
+  "description": "Stage 1 output — a generated image that captures all characters, setting, and spatial layout for a scene. Serves as the primary visual anchor for Stage 2 video generation.",
+  "type": "object",
+  "properties": {
+    "image_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique image identifier"
+    },
+    "segment_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Segment that produced this image",
+      "$ref": "segment.schema.json"
+    },
+    "story_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Parent story (denormalized for query performance)",
+      "$ref": "story.schema.json"
+    },
+    "image_url": {
+      "type": "string",
+      "format": "uri",
+      "maxLength": 500,
+      "description": "URL to the full-resolution scene image"
+    },
+    "thumbnail_url": {
+      "type": "string",
+      "format": "uri",
+      "maxLength": 500,
+      "description": "URL to a thumbnail version for previews"
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Image width in pixels"
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Image height in pixels"
+    },
+    "model_used": {
+      "type": "string",
+      "description": "AI model label (Spotlight, Limelight, Premiere)"
+    },
+    "provider_used": {
+      "type": "string",
+      "description": "AI provider that generated the image"
+    },
+    "prompt_used": {
+      "type": "string",
+      "description": "The Stage 1 prompt that produced this image"
+    },
+    "generation_time_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Time taken to generate this image in milliseconds"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Generation timestamp (UTC)"
+    }
+  },
+  "required": ["image_id", "segment_id", "story_id", "image_url", "model_used", "generated_at"]
+}
+```
+
+### SegmentVideo
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dramatix.com/schema/segment-video.schema.json",
+  "title": "SegmentVideo",
+  "description": "Stage 2 output — the final animated video segment with synchronized dialogue, lip-sync, and character performance.",
+  "type": "object",
+  "properties": {
+    "video_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique video identifier"
+    },
+    "segment_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Segment that produced this video",
+      "$ref": "segment.schema.json"
+    },
+    "story_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Parent story (denormalized for query performance)",
+      "$ref": "story.schema.json"
+    },
+    "video_url": {
+      "type": "string",
+      "format": "uri",
+      "maxLength": 500,
+      "description": "URL to the video file in object storage / CDN"
+    },
+    "thumbnail_url": {
+      "type": "string",
+      "format": "uri",
+      "maxLength": 500,
+      "description": "Video thumbnail URL"
+    },
+    "duration_ms": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Video duration in milliseconds"
+    },
+    "width": {
+      "type": "integer",
+      "description": "Video width in pixels"
+    },
+    "height": {
+      "type": "integer",
+      "description": "Video height in pixels"
+    },
+    "fps": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Frames per second"
+    },
+    "file_size_bytes": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Video file size in bytes"
+    },
+    "model_used": {
+      "type": "string",
+      "description": "AI model label used for generation"
+    },
+    "provider_used": {
+      "type": "string",
+      "description": "AI provider that generated the video"
+    },
+    "quality_score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "QualityValidator score (0.0 to 1.0)"
+    },
+    "generation_time_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Time taken to generate this video in milliseconds"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Generation timestamp (UTC)"
+    }
+  },
+  "required": ["video_id", "segment_id", "story_id", "video_url", "duration_ms", "model_used", "generated_at"]
+}
+```
+
+### GenerationJob
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dramatix.com/schema/generation-job.schema.json",
+  "title": "GenerationJob",
+  "description": "Records each generation attempt — one job per stage per attempt. Tracks which model was used, parameters sent, and the result.",
+  "type": "object",
+  "properties": {
+    "job_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique job identifier"
+    },
+    "segment_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Segment being generated",
+      "$ref": "segment.schema.json"
+    },
+    "story_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Parent story",
+      "$ref": "story.schema.json"
+    },
+    "stage": {
+      "type": "string",
+      "enum": ["stage1", "stage2"],
+      "description": "Which pipeline stage this job represents"
+    },
+    "model_label": {
+      "type": "string",
+      "description": "User-facing model name (Spotlight, Limelight, Premiere)"
+    },
+    "provider": {
+      "type": "string",
+      "description": "Actual AI provider used"
+    },
+    "provider_model_id": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Provider-specific model identifier"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["queued", "running", "completed", "failed", "cancelled"],
+      "description": "Current job status"
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Attempt number (0 = first attempt)"
+    },
+    "parameters": {
+      "type": "object",
+      "description": "Generation parameters sent to the provider"
+    },
+    "result": {
+      "type": "object",
+      "description": "Normalized result from the provider"
+    },
+    "error": {
+      "type": "string",
+      "description": "Error message if the job failed"
+    },
+    "cost_estimate": {
+      "type": "number",
+      "description": "Estimated cost for this generation attempt"
+    },
+    "requested_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the job was enqueued (UTC)"
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When processing began (UTC)"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the job finished (UTC)"
+    }
+  },
+  "required": ["job_id", "segment_id", "story_id", "stage", "model_label", "status", "attempt", "requested_at"]
+}
+```
+
+### ContinuityState
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dramatix.com/schema/continuity-state.schema.json",
+  "title": "ContinuityState",
+  "description": "Maintains story continuity across segments — the bridge between scenes. One per story. Cached in Redis during generation; canonical copy in PostgreSQL.",
+  "type": "object",
+  "properties": {
+    "state_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique state identifier"
+    },
+    "story_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Story this continuity state tracks (one-to-one)",
+      "$ref": "story.schema.json"
+    },
+    "last_segment_index": {
+      "type": "integer",
+      "minimum": -1,
+      "default": -1,
+      "description": "Index of the last completed segment (-1 if none)"
+    },
+    "last_scene_image_url": {
+      "type": "string",
+      "format": "uri",
+      "maxLength": 500,
+      "description": "URL of the most recent scene image (visual anchor for next segment)"
+    },
+    "last_scene_image_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Reference to the most recent SceneImage",
+      "$ref": "scene-image.schema.json"
+    },
+    "emotional_state": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Current emotional tone (e.g., 'tense', 'joyful', 'melancholic')"
+    },
+    "last_speaker": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Name of the character who spoke last"
+    },
+    "last_action": {
+      "type": "string",
+      "description": "Most recent significant action (e.g., 'Sarah exits left')"
+    },
+    "next_scene_hint": {
+      "type": "string",
+      "description": "Preview of what happens next (for context-aware generation)"
+    },
+    "character_states": {
+      "type": "array",
+      "description": "Per-character state entries (emotional state, position, last line)"
+    },
+    "emotional_timeline": {
+      "type": "array",
+      "description": "Emotional arc across all completed segments"
+    },
+    "plot_summary": {
+      "type": "string",
+      "description": "Rolling plot summary for long-story context compression"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last state update timestamp (UTC)"
+    }
+  },
+  "required": ["state_id", "story_id", "last_segment_index", "updated_at"]
+}
+```
+
+### ModelProvider
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dramatix.com/schema/model-provider.schema.json",
+  "title": "ModelProvider",
+  "description": "Configuration entry mapping a user-facing model label (Spotlight, Limelight, Premiere) to an AI provider and its adapter settings. Infrastructure config, not user-generated data.",
+  "type": "object",
+  "properties": {
+    "provider_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique provider configuration identifier"
+    },
+    "model_label": {
+      "type": "string",
+      "maxLength": 50,
+      "description": "User-facing model name (unique)"
+    },
+    "provider_name": {
+      "type": "string",
+      "maxLength": 50,
+      "description": "AI provider name (Kling, Veo, Sora, etc.)"
+    },
+    "provider_model_id": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Provider-specific model identifier"
+    },
+    "stage": {
+      "type": "string",
+      "enum": ["stage1", "stage2", "both"],
+      "description": "Which pipeline stage(s) this provider handles"
+    },
+    "capability_descriptors": {
+      "type": "array",
+      "description": "Human-readable capability tags (e.g., 'fast turnaround', 'expressive faces')"
+    },
+    "adapter_config": {
+      "type": "object",
+      "description": "Provider-specific adapter configuration"
+    },
+    "fallback_provider_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Alternate provider to use if this one is unavailable",
+      "$ref": "model-provider.schema.json"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether this provider is currently enabled"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Configuration creation timestamp (UTC)"
+    }
+  },
+  "required": ["provider_id", "model_label", "provider_name", "stage", "is_active", "created_at"]
+}
+```
+
+---
+
+## Relationships
+
+| Relationship | From | To | Cardinality | Note |
+|-------------|------|----|-------------|------|
+| User owns Story | `stories.user_id` | `users.user_id` | 1 : N | Cascade delete |
+| User owns Character | `characters.user_id` | `users.user_id` | 1 : N | Cast library + story characters |
+| Story has Characters | `characters.story_id` | `stories.story_id` | 1 : N | Nullable for cast library entries |
+| Story contains Scenes | `scenes.story_id` | `stories.story_id` | 1 : N | Cascade delete, ordered by index |
+| Story tracks ContinuityState | `continuity_states.story_id` | `stories.story_id` | 1 : 1 | Unique constraint |
+| Character has CharacterRefs | `character_refs.character_id` | `characters.character_id` | 1 : N | Max 3 per character |
+| Scene produces Segment | `segments.scene_id` | `scenes.scene_id` | 1 : 1 | One segment per scene |
+| Segment produces SceneImage | `scene_images.segment_id` | `segments.segment_id` | 1 : 0..1 | Stage 1 output |
+| Segment produces SegmentVideo | `segment_videos.segment_id` | `segments.segment_id` | 1 : 0..1 | Stage 2 output |
+| Segment tracked by GenerationJobs | `generation_jobs.segment_id` | `segments.segment_id` | 1 : N | One job per stage per attempt |
+| GenerationJob uses ModelProvider | `generation_jobs.provider` | `model_providers.provider_name` | N : 1 | Logical reference |
+| ModelProvider fallback | `model_providers.fallback_provider_id` | `model_providers.provider_id` | 0..1 : 1 | Self-referential |
+| SceneImage anchors ContinuityState | `continuity_states.last_scene_image_id` | `scene_images.image_id` | 0..1 : 1 | SET NULL on delete |
+
+---
+
+## Implementation Notes
+
+The JSON Schema definitions above are the canonical data model. In the running system, they are implemented as:
+
+- **ORM**: SQLModel (SQLAlchemy + Pydantic unified) — a single Python class serves as the DB table, API validation schema, and OpenAPI contract.
+- **Database**: PostgreSQL (RDS / Aurora Serverless v2) with Alembic migrations.
+- **Key decisions**: UUID primary keys, JSONB for flexible attributes (`visual_attributes`, `voice_attributes`, `personality_traits`), TIMESTAMPTZ for all timestamps, proper foreign keys with CASCADE/SET NULL.
+- **Hot-path caching**: `ContinuityState` is cached in Redis (ElastiCache) during generation; canonical copy in PostgreSQL.
+
+For the full PostgreSQL DDL, index strategy, and migration workflow, see [Architecture](architecture.md#data-model).

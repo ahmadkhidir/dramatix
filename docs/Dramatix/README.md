@@ -62,16 +62,21 @@ Dramatix is not a narrated story generator or a general-purpose text-to-video to
 
 ## Technology Stack
 
-| Layer | Choice |
-|-------|--------|
-| **Frontend** | Flutter (iOS + Android) |
-| **Auth** | Firebase Auth |
-| **Backend** | AWS Lambda + API Gateway (Node.js/TypeScript) |
-| **Database** | DynamoDB |
-| **Job Queue** | AWS SQS |
-| **Storage & CDN** | Cloudflare R2 (zero egress) |
-| **IaC** | SST (TypeScript) |
-| **CI/CD** | GitHub Actions |
+| Layer | Choice | Notes |
+|-------|--------|-------|
+| **Frontend** | Flutter (Dart) | iOS and Android mobile app |
+| **Auth** | Firebase Auth | JWT-based; Apple, Google, email sign-in |
+| **Backend Runtime** | Python 3.12 + FastAPI + Mangum | Modular service classes; Mangum adapts for AWS Lambda |
+| **API Versioning** | URL prefix `/api/v1/` | All endpoints versioned from day one |
+| **Compute** | AWS Lambda (Python 3.12) | Serverless; API + worker functions |
+| **Database** | PostgreSQL (Amazon RDS / Aurora) | Relational schema; Alembic migrations; full local parity |
+| **ORM** | SQLModel (SQLAlchemy + Pydantic) | Single class = DB table + API schema — no duplication |
+| **Cache** | Amazon ElastiCache (Redis) | Continuity state, prompt templates |
+| **Job Queue** | AWS SQS (+ Celery for local dev) | Async generation jobs with dead-letter queue |
+| **Storage & CDN** | Cloudflare R2 (zero egress) | S3-compatible; MinIO for local development |
+| **IaC** | Terraform (HCL) | Modular AWS provisioning; S3 backend + DynamoDB lock |
+| **CI/CD** | GitHub Actions | Flutter build, Python tests + lint, terraform plan/apply |
+| **Local Dev** | Docker Compose | Full stack: FastAPI + PostgreSQL + Redis + MinIO |
 
 *Full stack rationale in [Architecture](architecture.md#technology-stack).*
 
@@ -81,8 +86,9 @@ Dramatix is not a narrated story generator or a general-purpose text-to-video to
 - [Features](features.md): Detailed list of core and advanced capabilities.
 - [User Personas](user_personas.md): Profiles of target customers and their needs.
 - [User Flow](user_flow.md): End-to-end user journey from story creation to export.
-- [Architecture](architecture.md): Technical design, two-stage pipeline, model abstraction, and data flows. Also covers [security](architecture.md#security-architecture), [content moderation](architecture.md#content-moderation-pipeline-risk-l-07-l-01), [CI/CD](architecture.md#cicd-pipeline), and [environments](architecture.md#environments).
-- [Schema](schema.md): Data model entities, relationships, and storage design.
+- [Screens](screens.md): Complete screen inventory and UI specifications.
+- [Architecture](architecture.md): Technical design, service specifications, local development, two-stage pipeline, infrastructure, security, CI/CD, and environments.
+- [Schema](schema.md): JSON Schema 2020-12 data model, entity definitions, relationships, and implementation notes.
 
 ### Business & Strategy
 - [Monetization](monetization.md): Credit-based pricing model, unit economics, and revenue projections.

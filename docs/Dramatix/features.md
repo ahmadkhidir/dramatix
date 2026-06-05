@@ -1,9 +1,6 @@
 # Dramatix Features
 
-## Overview
-Dramatix generates dialogue-driven video stories where characters — not a narrator — carry the story through conversation and performance. A **two-stage pipeline** (scene image generation → unified video generation) works within real model constraints to produce synchronized video, audio, and character animation. Creative effort shifts from production to directing characters and shaping their interactions.
-
-> See [Architecture](architecture.md) for the full pipeline design, reference image rules, and continuity chain.
+> For the product concept and what makes Dramatix different, see [README](README.md).
 
 ## Core Features
 

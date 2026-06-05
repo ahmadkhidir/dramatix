@@ -102,35 +102,6 @@ graph TD
     EXPORT -.-> DUBBING
     DIALOG_EDIT -.-> BRANCH_EDITOR
     SETTINGS -.-> API_KEYS
-
-    SPLASH["Splash"]
-    AUTH["Sign In / Sign Up"]
-    ONBOARD["Onboarding Wizard"]
-    DASH["Dashboard"]
-    STORIES["My Stories"]
-    CAST_LIB["Cast Library"]
-    PROFILE["Profile"]
-    NEW_STORY["New Story Setup"]
-    CHAR_CREATE["Character Creator"]
-    SCENE_PLAN["Scene Planner"]
-    DIALOG_EDIT["Dialogue Editor"]
-    STORY_REVIEW["Story Review & Launch"]
-    GEN_PROG["Generation Progress"]
-    PREVIEW["Preview & Review"]
-    EXPORT["Export & Share"]
-    STORY_DETAIL["Story Detail"]
-    CHAR_DETAIL["Character Detail"]
-    TEMPLATES["Template Gallery"]
-    CREDITS["Credit Management"]
-    SUBSCRIPTION["Subscription Management"]
-    SETTINGS["Settings"]
-    PLATFORM_PUB["Platform Publish"]
-    TEAM_WS["Team Workspace"]
-    COMMENTS["Comment & Review"]
-    MODEL_SEL["Model Selector"]
-    DUBBING["Multi-Language Dubbing"]
-    BRANCH_EDITOR["Branching Dialogue Editor"]
-    API_KEYS["API & Enterprise"]
 ```
 
 > **Key**: Solid lines = Phase 1 primary navigation. Dashed lines = Phase 2/3 additions. Self-loops = repeated steps (e.g., create multiple characters, write multiple scenes).

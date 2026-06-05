@@ -3,6 +3,8 @@
 ## Overview
 This roadmap outlines the phased development of Dramatix, from MVP through advanced features. Dramatix delivers video from day one via its two-stage pipeline — no still-image-only phase. The roadmap balances rapid time-to-market with a foundation that scales to multi-model abstraction, multi-language dubbing, and enterprise features.
 
+> **Architecture v2.0** (June 2026): The backend has transitioned to FastAPI + PostgreSQL with modular service classes and Docker Compose local development. See [Architecture](architecture.md) and [Services](services.md) for current technical design.
+
 > **Note on dates**: The dates shown are aspirational targets assuming development begins in mid-2026. Actual milestones depend on team size, model API availability, and beta feedback velocity. Phases may shift based on real-world constraints — the sequencing and dependencies between phases are more important than specific calendar dates.
 
 ## Timeline Summary
@@ -64,6 +66,7 @@ Launch a functional platform that generates multi-character dialogue video stori
 
 | Milestone | Target | What Ships |
 |-----------|--------|-----------|
+| **M0: Dev Environment** | Month 0 | Docker Compose stack (FastAPI + PostgreSQL + Redis + MinIO), Alembic migrations, CI/CD pipeline, test harness |
 | **M1: Prompt Engine + Character System** | Month 1-2 | Story input, character wizard, structured prompt builder, scene planner |
 | **M2: Single-Model Generation** | Month 3-4 | Stage 1 + Stage 2 integration with one provider, continuity state, basic preview |
 | **M3: Editing + Export** | Month 5-6 | Regeneration, dialogue editing, MP4 export, concatenation |
@@ -152,20 +155,6 @@ Unlock global markets with multi-language dubbing, introduce interactive/branchi
 - API integration partners: >10
 - Enterprise contracts: >5
 - Stories published directly to social platforms: >10K/month
-
----
-
-## Risks & Dependencies
-
-| Risk | Impact | Mitigation | Owner |
-|------|--------|------------|-------|
-| Video model API deprecation (Phase 1) | Blocks generation | Start with 2 providers; build adapter abstraction early | Engineering Lead |
-| Prompt quality inconsistency | Poor video output, high retry rate | Invest in prompt templates + wizards; user feedback loop | AI/ML Lead |
-| High generation cost burns free tier budget | Negative unit economics | Strict free tier limits (3 credits); monitor cost per free user weekly | Product + Finance |
-| Model abstraction complexity delays Phase 2 | Slower feature delivery | Scope Phase 1 to single model; Phase 2 adds abstraction incrementally | Engineering Lead |
-| Multi-language lip-sync quality (Phase 3) | Poor dubbing experience | Research provider capabilities before committing; beta test with 5 languages first | AI/ML Lead |
-| Platform API rate limits (publishing) | Publishing failures | Queue-based publishing with retry; fallback to manual download | Backend Lead |
-| Competition launches similar features | Loss of differentiation | Accelerate unique features (character continuity, cast library); emphasize model abstraction as moat | Product |
 
 ---
 
