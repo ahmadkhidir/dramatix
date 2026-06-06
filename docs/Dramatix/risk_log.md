@@ -32,6 +32,7 @@ Centralized register of identified risks across product, technology, business, a
 | T-05 | **Generation latency exceeds expectations** | Video generation (Stage 2) takes 60+ seconds per segment, frustrating users accustomed to near-instant AI tools | Likely (4) | Moderate (3) | **12** | Streaming progress per stage (thumbnail → video); pre-generate scene images for upcoming segments; model tier selection lets users trade quality for speed | Engineering | 🟡 Mitigating |
 | T-06 | **Continuity state bloat in long stories** | 20+ scene stories accumulate excessive context, exceeding model prompt limits or causing generation drift | Possible (3) | Major (4) | **12** | Continuity state summarization after N segments; user-reviewable context summaries; truncate dialogue history to last 3 scenes only | Engineering | 🟡 Mitigating |
 | T-07 | **Scene image quality as bottleneck** | A poor Stage 1 scene image cascades into a poor Stage 2 video regardless of video model quality | Possible (3) | Major (4) | **12** | Stage 1 retry is cheap (0.2 credits); allow user to upload custom scene images; quality gate before proceeding to Stage 2 | Engineering | 🟡 Mitigating |
+| T-08 | **Firebase Auth single point of failure** | Firebase Auth outage prevents all users from signing in, creating accounts, or validating sessions — blocking 100% of authenticated functionality | Rare (1) | Critical (5) | **5** | Firebase has 99.95%+ SLA; implement cached JWT validation window (1 hour) to survive brief outages; monitor Firebase status page and alert on degradation | Engineering | 🟢 Monitoring |
 
 ### Business Risks
 
@@ -73,6 +74,7 @@ Centralized register of identified risks across product, technology, business, a
 | O-02 | **Concurrent generation overload** | Multiple users generating video simultaneously saturates API rate limits or compute resources | Possible (3) | Major (4) | **12** | Queue-based generation with priority lanes (paid > free); auto-scaling infrastructure; rate limiting on free tier; provider-level rate limit monitoring | Engineering | 🟡 Mitigating |
 | O-03 | **Team lacks video AI / dialogue generation expertise** | Building a two-stage video pipeline with character continuity requires specialized skills not yet on the team | Possible (3) | Major (4) | **12** | Hire or contract ML engineers with video generation experience; start with managed provider APIs (no self-hosted models); leverage provider documentation and support | HR + Engineering | 🟡 Mitigating |
 | O-04 | **Multilingual content moderation gap** | Dialogue moderation works in English but fails for non-English languages, creating safety gaps | Possible (3) | Critical (5) | **15** | Start with English-only launch; add language-specific moderation models before expanding; human review pipeline for reported non-English content | Legal + Engineering | 🟡 Mitigating |
+| O-05 | **Flutter mobile platform limitations** | Flutter video player performance on low-end devices, WebSocket stability on unreliable mobile networks, platform-specific IAP implementation complexity | Likely (4) | Moderate (3) | **12** | Target iOS 15+ / Android 10+ to ensure baseline hardware; test VideoPlayer on representative low-end devices; implement WebSocket reconnection with exponential backoff; use platform-specific IAP plugins (in_app_purchase) | Engineering | 🟡 Mitigating |
 
 ---
 
@@ -132,4 +134,4 @@ Centralized register of identified risks across product, technology, business, a
 ---
 
 ## Summary
-The risk register captures **28 risks** across technology (7), business (6), legal (7), market (4), and operational (4) domains. **18 risks score ≥ 12** and require active mitigation. The top priorities are character consistency (T-01), model provider dependency (T-02), monetization conversion (B-01), cost management (B-02), and copyright compliance (L-01) — all scoring 20 and requiring resolution before or immediately after launch.
+The risk register captures **30 risks** across technology (8), business (6), legal (7), market (4), and operational (5) domains. **19 risks score ≥ 12** and require active mitigation. The top priorities are character consistency (T-01), model provider dependency (T-02), monetization conversion (B-01), cost management (B-02), and copyright compliance (L-01) — all scoring 20 and requiring resolution before or immediately after launch.

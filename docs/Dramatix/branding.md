@@ -86,7 +86,7 @@ Dramatix brings characters to life. Users don't just tell stories — they direc
 ### Error & Edge Cases
 - Generation failure: "This take didn't land. Let's try another." (not "Error: Generation failed")
 - Credit exhaustion: "Your cast needs more stage time. Top up credits to continue."
-- Character limit: "Great cast! The free tier supports up to 5 characters. Upgrade for unlimited."
+- Character limit: "Great cast! Free tier supports up to 4 characters per story and 5 in your cast library. Upgrade for unlimited."
 
 ### Success & Celebration
 - Segment complete: "Scene ready. Watch your characters perform."

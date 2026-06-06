@@ -121,7 +121,7 @@ graph TD
 | 7 | Character Creator | 1 | P0 | All |
 | 8 | Scene Planner | 1 | P0 | All |
 | 9 | Dialogue Editor | 1 | P0 | Storytellers, Writers |
-| 10 | Story Review & Launch | 1 | P1 | All |
+| 10 | Story Review & Launch | 1 | P0 | All |
 | 11 | Generation Progress | 1 | P0 | All |
 | 12 | Preview & Review | 1 | P0 | All |
 | 13 | Export & Share | 1 | P1 | Creators, Marketers |
@@ -189,7 +189,7 @@ These reusable widgets appear across multiple screens. They are described here o
 |-----------|--------|
 | **Purpose** | Authenticate users via Firebase Auth. First screen for unauthenticated users. |
 | **Persona** | All |
-| **Key Elements** | Dramatix logo + tagline ("Your characters are waiting."). Three auth buttons: *Continue with Apple*, *Continue with Google*, *Continue with Email*. Email option expands inline form (email + password for sign-in, adds name + confirm password for sign-up). Toggle link between "Sign In" / "Create Account" modes. |
+| **Key Elements** | Dramatix logo + tagline ("Your characters are waiting."). Three auth buttons: *Continue with Apple*, *Continue with Google*, *Continue with Email*. Email option expands inline form (email + password for sign-in, adds name + confirm password for sign-up). Toggle link between "Sign In" / "Create Account" modes. **Forgot Password?** link on sign-in form triggers Firebase password reset email flow. |
 | **Interactions** | Tap provider button → Firebase OAuth flow. Toggle mode link. Email form validation on submit. |
 | **States** | |
 | | *Default* — Three provider buttons + toggle. |
@@ -259,7 +259,7 @@ These reusable widgets appear across multiple screens. They are described here o
 |-----------|--------|
 | **Purpose** | Define the high-level parameters for a new story project before casting characters or writing scenes. |
 | **Persona** | All |
-| **Key Elements** | **WizardProgress** step indicator (Step 1 of 5). **Title field**: Text input for story title. **Premise field**: Multi-line text area for the story concept. **Genre selector**: Chip row — Drama, Comedy, Adventure, Romance, Mystery, Thriller, Sci-Fi, Fantasy, Historical, Custom. **Audience selector**: Chip row — General, Kids, Teens, Adults. **Dialogue style**: Chip row — Casual Banter, Dramatic, Comedic, Formal, Tense, Romantic. **ModelChip**: Shows Spotlight (Phase 1), with info tooltip explaining the option. **Aspect ratio**: Segmented control — 9:16 (vertical), 16:9 (horizontal), 1:1 (square). **Language**: Dropdown for dialogue language (English default). **Next button**: "Cast Characters →" advances to Character Creator. |
+| **Key Elements** | **WizardProgress** step indicator (Step 1 of 5). **Title field**: Text input for story title. **Premise field**: Multi-line text area for the story concept. **Genre selector**: Chip row — Drama, Comedy, Adventure, Romance, Mystery, Thriller, Sci-Fi, Fantasy, Historical, Custom. **Audience selector**: Chip row — General, Kids, Teens, Adults. **Dialogue style**: Chip row — Casual Banter, Dramatic, Comedic, Formal, Tense, Heartfelt, Educational. **ModelChip**: Shows Spotlight (Phase 1), with info tooltip explaining the option. **Aspect ratio**: Segmented control — 9:16 (vertical), 16:9 (horizontal), 1:1 (square). Free tier: 16:9 and 1:1 are locked with an upgrade prompt ("Unlock all aspect ratios with Creator"). **Language**: Dropdown for dialogue language (English default). **Next button**: "Cast Characters →" advances to Character Creator. |
 | **Interactions** | All fields optional except title. ModelChip shows info sheet on tap. Next button validates title is non-empty. Back exits wizard (confirmation dialog if content entered). |
 | **States** | |
 | | *Default* — Empty fields with placeholder text. |
@@ -350,7 +350,7 @@ These reusable widgets appear across multiple screens. They are described here o
 |-----------|--------|
 | **Purpose** | Live view of the two-stage generation pipeline. Shows per-segment progress with stage-level granularity, driven by WebSocket events. |
 | **Persona** | All |
-| **Key Elements** | **Header**: "Your cast is performing..." with theater-curtain loading animation. **Overall progress bar**: X of Y segments complete. **Segment list**: Vertical scrollable list. Each segment row shows: **Segment number** + scene name. **SegmentStatusBadge** (pending → stage1_running → stage1_complete → stage2_running → completed). **Stage 1 thumbnail**: Scene image appears inline when Stage 1 completes. **Stage 2 progress**: Elapsed time or indeterminate spinner during video generation. **Credit counter**: Live-updating credits consumed so far. **Cancel button**: Stop generation (consumed credits are not refunded). |
+| **Key Elements** | **Header**: "Your cast is performing..." with theater-curtain loading animation. **Overall progress bar**: X of Y segments complete. **Segment list**: Vertical scrollable list. Each segment row shows: **Segment number** + scene name. **SegmentStatusBadge** (pending → stage1_running → stage1_completed → stage2_running → completed). **Stage 1 thumbnail**: Scene image appears inline when Stage 1 completes. **Stage 2 progress**: Elapsed time or indeterminate spinner during video generation. **Credit counter**: Live-updating credits consumed so far. **Cancel button**: Stop generation (consumed credits are not refunded). |
 | **Interactions** | Scroll segment list. Tap a completed segment thumbnail → opens Preview & Review in a sheet overlay (non-blocking). Cancel button with confirmation. |
 | **States** | |
 | | *Generation running* — Active segment pulses blue, completed segments show thumbnails. |
@@ -565,10 +565,11 @@ These reusable widgets appear across multiple screens. They are described here o
 | **Purpose** | Choose between Spotlight, Limelight, and Premiere models with capability descriptions and cost comparisons. |
 | **Persona** | All (paid users for Limelight/Premiere) |
 | **Key Elements** | **Model cards**: Three cards (Spotlight, Limelight, Premiere) with: model name, one-line strength description, capability tags (e.g., "Fast turnaround", "Expressive faces", "Cinematic quality"), estimated speed (e.g., "~30 sec per scene"), per-segment credit cost, sample output thumbnail. **Auto-recommend badge**: System suggests a model based on story characteristics. **Comparison toggle**: Side-by-side view of two models. **Select button**: Sets model for the story. |
-| **Interactions** | Tap model card → select (radio behavior). Compare toggle → side-by-side cards. Free-tier users: Limelight/Premiere cards show "Upgrade to access" overlay. |
+| **Interactions** | Tap model card → select (radio behavior). Compare toggle → side-by-side cards. Free-tier: Limelight and Premiere locked with upgrade prompt. Creator: Premiere locked with upgrade prompt. |
 | **States** | |
 | | *All available* (Pro/Studio) — Three cards selectable. |
-| | *Limited access* (Free/Creator) — Locked models show upgrade prompt. |
+| | *Limited access* (Free) — Spotlight only; Limelight/Premiere show upgrade prompt. |
+| | *Partial access* (Creator) — Spotlight + Limelight selectable; Premiere shows upgrade prompt. |
 | | *Selected* — Card highlighted with Dramatic Crimson border. |
 | **Navigation** | ← New Story Setup. Returns to Story Setup with model selection applied. |
 
@@ -622,7 +623,7 @@ These reusable widgets appear across multiple screens. They are described here o
 | | *Dubbing in progress* — Progress per language. |
 | | *Dubbing complete* — Per-language preview available. |
 | | *Quality warning* — Some languages show low lip-sync score, with regenerate suggestion. |
-| **Edge Cases** | Free tier: dubbing not available. Creator: 3 languages max. Pro/Studio: unlimited or higher cap. |
+| **Edge Cases** | Available on Studio plan only. Features like dubbing and lip-sync adaptation require Studio tier. |
 | **Navigation** | ← Export & Share. |
 
 ---

@@ -1,90 +1,681 @@
 # Dramatix Features
 
-> For the product concept and what makes Dramatix different, see [README](README.md).
+> **How to use this document**: Each feature has a unique ID used across all docs (roadmap slices, user flows, screens). Features are phased, prioritized, and dependency-mapped for parallel work planning. For the product concept, see [README](README.md).
 
-## Core Features
+---
 
-### Story Input & Character Definition
-- **Premise Input**: Provide a story concept, genre, and intended audience. The system plans a dialogue-driven narrative arc.
-- **Character Creation**: Define each character with:
-  - **Visual attributes**: Appearance, age, style, clothing, reference images for consistency
-  - **Voice attributes**: Tone, accent, pitch, speaking pace, emotional range
-  - **Personality traits**: Temperament, mannerisms, speech patterns, relationship to other characters
-  - **MVP limit**: 1-4 characters per story. Lifted to unlimited in Phase 2 with the cast library launch.
-- **Auto-Character Generation**: Let the system generate a cast when users provide only a premise — characters are created with coherent relationships and complementary personalities.
-- **Scene Planning**: Define scene settings (location, time of day, mood) manually, or let the Scene Planner auto-segment your story based on location changes, character entrances/exits, and dialogue beats. Auto-generated scene plans are fully editable — reorder, split, merge, or add scenes as needed.
-- **Dialogue Tone & Style**: Set the overall conversational style — casual banter, dramatic confrontation, comedic timing, formal debate, etc.
+## Feature Catalog
 
-### Structured Prompt Engine
-- **Character Attribute Profiles**: Each character's visual, voice, and behavioral attributes are compiled into a structured prompt profile that anchors generation across all scenes.
-- **Scene Transition Context**: Every generation pass includes context from the previous scene and cues for the next — what characters are doing, feeling, and where they are — to ensure seamless continuity.
-- **Reference Image Strategy**: The system manages reference images within model limits (max 3):
-  - **Scene Image** (1 ref): A generated still that captures all characters, setting, and spatial layout — serves as the primary visual anchor.
-  - **Priority Character Refs** (up to 2): The speaking character and the character they're addressing. In group scenes (3+ characters), only the 2 most relevant characters are referenced; the rest exist in the scene image.
-  - **Adaptive Selection**: References shift dynamically per segment — when a different character speaks, their reference swaps in.
-- **Pacing Controls**: Per-scene controls for dialogue speed, pause duration, and scene length to shape rhythm and dramatic timing.
-- **Prompt Wizards & Templates**: Guided forms for non-technical users — fill in character details and scene description, and the system builds the structured prompt automatically.
+### F-001 — Auth & User Profile
 
-### Model Abstraction Layer
-- **Model Selection (Spotlight, Limelight, etc.)**: Users choose from abstracted model options without seeing the underlying vendor. Each model is described by its strengths (e.g., "Balanced quality and speed," "Best for expressive faces," "Best cinematic quality").
-- **Automatic Model Routing**: The system can recommend or auto-select a model based on the story's requirements — fast-paced dialogue vs. emotional close-ups.
-- **Vendor Independence**: Switching providers (e.g., Kling to Veo) happens under the hood without changing the user experience or prompt structure.
+| Field | Value |
+|-------|-------|
+| **Phase** | 1 — MVP |
+| **Priority** | P0 |
+| **Depends on** | None |
+| **Blocks** | F-002, F-003, F-015 |
 
-### Two-Stage Video Generation
-- **Stage 1 — Scene Image Generation**: An image model generates a single scene frame showing all characters, setting, lighting, and spatial relationships. This collates the full visual context into one reference image, regardless of cast size.
-- **Stage 2 — Unified Video Generation**: A video model receives the scene image + up to 2 character reference images + dialogue + context — and produces the final animated segment with synchronized audio, lip-sync, and emotional performance in one pass.
-- **Segment-Based Workflow**: Stories are broken into scenes/segments. Each segment runs through both stages independently with continuity context to form a cohesive whole.
-- **Multi-Character Rendering**: Scenes with two or more characters are rendered with proper spatial placement, eye contact, and turn-taking dynamics — the scene image establishes positioning, character refs drive focus and animation quality.
-- **Emotional Performance**: Characters express emotions visually (facial expressions, body language) and vocally (tone shifts, pacing changes) aligned with dialogue content.
-- **Adaptive Reference Handling**: The system automatically adjusts which reference images to pass based on the segment (see [Architecture](architecture.md) for full rules):
-  - 0 characters → scene image only (establishing shot)
-  - 1 character → scene image + 1 char ref (monologue)
-  - 2 characters → scene image + 2 char refs (dialogue)
-  - 3+ characters → scene image + speaker + listener (group scene)
+User authentication via Firebase Auth (Apple, Google, Email), user profile management (display name, avatar, preferences), session persistence, and sign-out. Backend validates JWT on all endpoints.
 
-### Dialogue-Driven Continuity
-- **Character State Memory**: Tracks each character's emotional state, physical position, and relationship dynamics across scenes to avoid jarring shifts.
-- **Scene-to-Scene Bridging**: Each generation receives structured context — "Previously, [Character A] was angry at [Character B] and stormed out. Now they meet again at a café."
-- **Voice & Visual Consistency**: Characters look and sound the same across all scenes using the attribute profiles and reference images defined at setup.
-- **Emotional Arc Tracking**: The system maps the intended emotional journey (tension rise, resolution, etc.) and ensures dialogue and performance follow that arc.
+**Acceptance Criteria**:
+- Sign in with Apple / Google / Email on iOS and Android
+- JWT validated by API Gateway and FastAPI middleware
+- User profile CRUD (display name, preferences)
+- Session persists across app restarts
+- Sign out clears session; re-auth required
 
-### User Control & Feedback
-- **Regenerate Per Segment**: If a scene doesn't land, regenerate just that segment — not the entire story.
-- **Mid-Story Adjustments**: Modify character attributes, scene settings, or dialogue direction between segments without breaking continuity.
-- **Dialogue Revision**: Edit generated dialogue lines before final rendering — the system adapts performance to match revised lines.
-- **Scene Reordering**: Drag-and-drop to rearrange scenes; continuity context auto-updates.
-- **Preview Mode**: Watch generated segments immediately with playback controls.
+**Screens**: Splash, Sign In / Sign Up, Profile
 
-## Advanced Features
+---
 
-### Multi-Language Character Dubbing
-- Generate the same scene with characters speaking different languages while preserving voice characteristics, emotional tone, and lip-sync accuracy.
-- Support for 50+ languages at launch, expanding to 160+.
+### F-002 — Story Project Management
 
-### Character Cast Library
-- Save character profiles as reusable "cast members" — define them once, use them across unlimited stories.
-- Cast sharing between users for collaborative or community-driven storytelling.
-- Auto-casting: the system suggests compatible characters from your library based on story premise.
+| Field | Value |
+|-------|-------|
+| **Phase** | 1 — MVP |
+| **Priority** | P0 |
+| **Depends on** | F-001 |
+| **Blocks** | F-003, F-004, F-005 |
 
-### Branching Dialogue & Interactive Stories
-- Define dialogue choice points where a character's response changes the story direction.
-- Generate multiple scene branches from a single decision point.
-- Viewer-facing interactive mode: audiences choose dialogue paths (for educational or entertainment use).
+Full CRUD for story projects: create with title/premise/genre/style/model/aspect ratio/language, retrieve with scene and character joins, update (blocked during generation), soft-delete with cascade, list with filters/pagination, duplicate (deep copy). Dashboard shows recent stories, quick-start templates, and credit balance.
 
-### Export & Distribution
-- **Format Options**: Export in aspect ratios optimized for TikTok/Reels (9:16), YouTube (16:9), and Square (1:1).
-- **Direct Platform Sharing**: One-click publish to major social platforms.
-- **Download**: Full video files, individual segments, or audio-only extracts.
-- **Subtitles**: Auto-generated and editable, with burn-in and SRT file options.
+**Acceptance Criteria**:
+- Create story with all setup fields; saved as `draft`
+- List stories with status filter (draft/planning/generating/completed/failed)
+- Duplicate story copies scenes and characters
+- Delete cascades to scenes and segments (soft delete)
+- Dashboard shows recent stories, template grid, and cast library shortcut
+- Empty state for new users with CTA
 
-### Collaboration
-- **Team Workspaces**: Invite collaborators to co-create stories, share character libraries, and review scenes.
-- **Role-Based Access**: Owner, editor, and viewer roles with appropriate permissions.
-- **Comment & Review**: Leave timestamped feedback on specific scenes or dialogue lines.
+**Screens**: Dashboard, My Stories, Story Detail, New Story Setup
 
-## User Benefits
-- **Performance Over Narration**: Character-driven stories feel alive — like watching a show, not listening to a reading.
-- **Single-Click Video**: No compositing, no separate audio track, no manual syncing. One generation pass produces the final video.
-- **Creative Direction, Not Production**: Users direct characters and shape dialogue — the system handles the heavy lifting of animation, voice, and continuity.
-- **Speed**: From premise to watchable video scene in minutes.
-- **Consistency Without Expertise**: Structured prompts and reference images maintain quality without requiring prompt engineering skills.
+---
+
+### F-003 — Character Creator
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 1 — MVP |
+| **Priority** | P0 |
+| **Depends on** | F-001, F-002 |
+| **Blocks** | F-004, F-005, F-006 |
+
+Define characters with visual attributes (appearance, style), voice attributes (tone, accent, pitch, pace), personality traits, speech patterns, and relationships. Upload or auto-generate up to 3 reference images per character. Per-story character limit: 4 (MVP). Characters can optionally be saved to user's library for reuse.
+
+**Acceptance Criteria**:
+- Create character with all attribute fields
+- Upload reference image from gallery/camera
+- Auto-generate reference image from visual description
+- Set primary speaker/listener roles
+- MVP enforces 1-4 character limit
+- Delete character removes from story
+
+**Screens**: Character Creator (wizard step), Character Detail
+
+---
+
+### F-004 — Scene Planner
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 1 — MVP |
+| **Priority** | P0 |
+| **Depends on** | F-002, F-003 |
+| **Blocks** | F-005, F-010 |
+
+Define story scenes in sequence: setting (location, time, mood), characters present, transition hints. Support manual scene creation and LLM-assisted auto-segmentation from the story premise. Scenes are reorderable via drag-and-drop. Auto-generated scenes are fully editable (split, merge, delete). Validates characters exist in story's cast.
+
+**Acceptance Criteria**:
+- Manual scene creation with all fields
+- Auto-plan generates scenes from premise; user can edit/reorder/delete
+- Drag-and-drop reorder with index update
+- Split and merge scenes
+- Free tier: max 5 scenes
+- CharacterPicker validates against story cast
+
+**Screens**: Scene Planner (wizard step)
+
+---
+
+### F-005 — Dialogue Editor
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 1 — MVP |
+| **Priority** | P0 |
+| **Depends on** | F-002, F-003, F-004 |
+| **Blocks** | F-006, F-010 |
+
+Write dialogue scripts per scene — speaker-assigned lines with emotional annotations (angry, sad, joyful, sarcastic, etc.) and pause controls. Per-scene tab switching, character quick-select for speaker assignment, line add/delete/reorder. Scene duration auto-estimated from line count and pacing. Basic TTS voice preview per line.
+
+**Acceptance Criteria**:
+- Assign speaker per line from scene's character list
+- Set emotion tag and pause duration per line
+- Switch between scenes via tabs; unsaved changes warned
+- Add, delete, and reorder dialogue lines
+- Live duration estimate per scene
+- Voice preview plays TTS of selected line
+
+**Screens**: Dialogue Editor (wizard step)
+
+---
+
+### F-006 — Structured Prompt Engine
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 1 — MVP |
+| **Priority** | P0 |
+| **Depends on** | F-003, F-005 |
+| **Blocks** | F-007, F-008 |
+
+Assembles Stage 1 (scene image) and Stage 2 (video) prompts from scene data, character profiles, continuity context, and model-specific tokens. Manages reference image selection within model limits (max 3: scene image + 2 priority characters). Includes prompt wizards and templates to abstract complexity for non-technical users. Supports retry refinement based on quality validator feedback.
+
+**Acceptance Criteria**:
+- Build Stage 1 prompt: scene setting + all character visual descriptions + mood
+- Build Stage 2 prompt: scene image ref + 2 character refs + full dialogue + voice attributes + emotional context
+- Reference selection adapts per scene (0/1/2/3+ characters)
+- Prompt wizard guides non-technical users through structured input
+- Retry refinement adjusts prompt params based on failure reason
+
+**Screens**: Implemented behind the scenes; exposed via Prompt Wizard overlays
+
+---
+
+### F-007 — Scene Image Generation (Stage 1)
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 1 — MVP |
+| **Priority** | P0 |
+| **Depends on** | F-006 |
+| **Blocks** | F-008, F-010 |
+
+Integrate one image model via adapter to generate scene frames capturing all characters in setting. Generates a single scene image per segment that serves as the primary visual anchor for Stage 2. Generation target: 2-5 seconds. Supports up to 3 retries per segment. Saves result to R2/MinIO with thumbnail. Tracks generation job metadata (model, provider, prompt, timing, cost).
+
+**Acceptance Criteria**:
+- Generate scene image from Stage 1 prompt
+- Image shows all characters present in scene setting
+- Saves full-res + thumbnail to R2
+- Tracks generation metadata (model, provider, prompt, timing)
+- 2-5 second target; Stage 1 thumbnail appears in UI on completion
+- Retry up to 3 times on failure (cost: 0.2 credits per retry)
+
+**Screens**: Generation Progress (Stage 1 status)
+
+---
+
+### F-008 — Video Generation (Stage 2)
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 1 — MVP |
+| **Priority** | P0 |
+| **Depends on** | F-006, F-007 |
+| **Blocks** | F-011, F-013 |
+
+Integrate one video model via adapter to generate animated video segments with synchronized dialogue audio, lip-sync, and character performance. Receives scene image + up to 2 character refs + dialogue script + continuity context. Generation target: 15-45 seconds per ~30s segment. Supports up to 3 retries. Tracks quality score from validator.
+
+**Acceptance Criteria**:
+- Generate video from Stage 2 prompt (scene image + char refs + dialogue + context)
+- Synchronized dialogue audio with reasonable lip-sync
+- Multi-character rendering with proper spatial placement
+- 15-45 second target per 30s segment
+- Retry up to 3 times on failure (cost: 0.5 credits per retry)
+- Tracks quality score from QualityValidator
+
+**Screens**: Generation Progress (Stage 2 status, WebSocket-driven)
+
+---
+
+### F-009 — Continuity Engine
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 1 — MVP |
+| **Priority** | P0 |
+| **Depends on** | F-007, F-008 |
+| **Blocks** | F-010 |
+
+Maintains story continuity across segments — tracks last scene image URL, emotional state, last speaker, last action, character states, and rolling plot summary. Cached in Redis during active generation; persisted in PostgreSQL. Provides continuity context to each generation call. Supports state summarization for long stories (20+ scenes) and edit propagation (when user edits an earlier segment, downstream segments are flagged).
+
+**Acceptance Criteria**:
+- Initialize continuity state on story creation
+- Update after each completed segment (save last image, emotional state, last action)
+- Provide structured context payload to PromptBuilder per segment
+- Summarize state for stories with 20+ segments to prevent context bloat
+- Propagate edits: editing segment N flags segments N+1 onward as stale
+
+**Screens**: Implemented behind the scenes; effects visible in Preview & Review (stale badges)
+
+---
+
+### F-010 — Generation Orchestrator & Progress
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 1 — MVP |
+| **Priority** | P0 |
+| **Depends on** | F-004, F-005, F-006, F-007, F-008, F-009 |
+| **Blocks** | F-011 |
+
+Central orchestrator that coordinates the full two-stage pipeline: scene planning → segment sequencing → Stage 1 → Stage 2 → quality validation → continuity update. Enqueues segments to SQS, processes via worker Lambda, streams progress to Flutter client via WebSocket. Manages segment lifecycle state machine and credit consumption tracking.
+
+**Acceptance Criteria**:
+- Generate story: enqueue all segments, process sequentially with continuity
+- WebSocket events: `generation:status`, `segment:preview`, `story:complete`, `generation:error`, `credit:update`
+- Cancel generation: stops queue, preserves completed segments
+- Credit consumption tracked per segment
+- Segment lifecycle: pending → stage1_running → stage1_completed → stage2_running → completed/failed
+
+**Screens**: Generation Progress, Story Review & Launch
+
+---
+
+### F-011 — Preview & Review Player
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 1 — MVP |
+| **Priority** | P0 |
+| **Depends on** | F-008, F-010 |
+| **Blocks** | F-012, F-013 |
+
+Inline video player with play/pause, scrub bar, and 10s skip. Per-segment review flow: watch, approve, or regenerate. Segment thumbnail selector (horizontal scroll). Supports full-screen playback. Shows segment metadata: scene name, duration, model used, credit cost.
+
+**Acceptance Criteria**:
+- Play video segment with full playback controls
+- Horizontal segment thumbnail selector; tap to switch
+- Approve segment → auto-advance to next unapproved
+- Full-screen playback mode
+- Shows segment info bar (scene, duration, model, cost)
+
+**Screens**: Preview & Review
+
+---
+
+### F-012 — Segment Editing & Regeneration
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 1 — MVP |
+| **Priority** | P1 |
+| **Depends on** | F-011 |
+| **Blocks** | None |
+
+Targeted editing and regeneration of individual segments. Options: regenerate scene image only (Stage 1, 0.2 credits), regenerate video only (Stage 2, 0.5 credits), or full regeneration (1 credit). Dialogue editing triggers segment regeneration. Scene reordering triggers continuity update and flags downstream segments.
+
+**Acceptance Criteria**:
+- Regenerate per segment with stage selection (Stage 1 / Stage 2 / Full)
+- Edit dialogue lines and regenerate affected segment only
+- Reorder scenes and flag downstream segments as stale
+- Character attribute changes update continuity context
+- Credit cost shown for each regeneration option
+
+**Screens**: Preview & Review (regenerate sheet), Dialogue Editor (edit mode)
+
+---
+
+### F-013 — Story Export
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 1 — MVP |
+| **Priority** | P1 |
+| **Depends on** | F-008, F-011 |
+| **Blocks** | None |
+
+Video assembly and export: concatenate approved segments into a single video with optional transitions. Export in 9:16 (TikTok/Reels), 16:9 (YouTube), 1:1 (Instagram). 720p (free), 1080p (paid). Download to device, share via native share sheet. Audio-only MP3 extract. Individual segment downloads.
+
+**Acceptance Criteria**:
+- Concatenate all approved segments into single video
+- Export in 3 aspect ratios (9:16, 16:9, 1:1)
+- Resolution options: 720p (free), 1080p (paid)
+- Download to device storage
+- Share via native OS share sheet
+- Direct publishing to connected TikTok, Instagram, YouTube accounts (OAuth)
+- Audio-only MP3 extract
+- Individual segment video downloads
+
+**Screens**: Export & Share
+
+---
+
+### F-014 — Onboarding & Templates
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 1 — MVP |
+| **Priority** | P1 |
+| **Depends on** | F-001, F-002 |
+| **Blocks** | None |
+
+Guided first-time user experience: 5-step wizard creating a simple 2-character, 1-scene story in under 2 minutes. Template gallery with pre-built stories organized by genre, cast size, and tone. One-tap template start pre-fills story setup. Skip-wizard option for experienced users.
+
+**Acceptance Criteria**:
+- 5-step onboarding wizard: Welcome → Template → Characters → Dialogue → Generate
+- Pre-filled defaults from template; user can edit any field
+- Skip wizard link available on every step
+- Template gallery: browse by genre, preview template details, start with one tap
+- Template detail shows cast, scenes, and estimated credits
+
+**Screens**: Onboarding Wizard, Template Gallery
+
+---
+
+### F-015 — Credit System (Basic)
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 1 — MVP |
+| **Priority** | P1 |
+| **Depends on** | F-001 |
+| **Blocks** | F-104 |
+
+Credit balance tracking: 3 free credits for new users, credit consumption on generation (1 credit/segment Spotlight), balance display in header and dashboard. Low/zero balance states with top-up prompts. Credit packs available for purchase via Stripe (mobile) / IAP (app stores).
+
+**Acceptance Criteria**:
+- 3 free credits granted on sign-up
+- Credit deducted per segment generation (1 credit = 1 Spotlight segment ≤60s)
+- CreditBadge component visible in header and dashboard
+- Low balance (<10) shows amber warning; zero balance blocks generation actions
+- Credit pack purchase flow (Sample: $9/10 credits, Creator: $22/30 credits)
+
+**Screens**: Credit Management (basic), CreditBadge (shared component)
+
+---
+
+### F-016 — Content Moderation (Basic)
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 1 — MVP |
+| **Priority** | P1 |
+| **Depends on** | F-001 |
+| **Blocks** | None |
+
+Input text filtering for story premises, character descriptions, and dialogue scripts. Regex and ML classifier detects hate speech, harassment, and explicit violence. Output content scan on generated video/images. Blocked content is rejected with explanation; ambiguous content enters human review queue.
+
+**Acceptance Criteria**:
+- Input text filter on story/character/dialogue submissions
+- Block hate speech, harassment, and explicit violence
+- Generated content scan on video output
+- Blocked: reject with explanation
+- Flagged: queue for human review
+
+**Screens**: Error states and moderation notices (no dedicated screen in MVP)
+
+---
+
+## Phase 2 — Growth Features
+
+### F-101 — Model Abstraction Layer
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 2 — Growth |
+| **Priority** | P0 |
+| **Depends on** | F-007, F-008 |
+| **Blocks** | F-103 |
+
+Adapter pattern supporting multiple AI providers behind user-friendly labels (Spotlight/Limelight/Premiere). Automatic model routing based on scene requirements. Fallback routing on provider failure. Users select model tier per story with capability descriptions and cost comparison.
+
+**Acceptance Criteria**:
+- 3 model tiers: Spotlight (balanced), Limelight (expressive faces), Premiere (cinematic)
+- Adapter pattern isolates provider-specific logic
+- Auto-routing recommends model based on scene characteristics
+- Fallback to alternate provider on primary failure
+- Model selector UI with capability tags and cost comparison
+
+**Screens**: Model Selector
+
+---
+
+### F-102 — Cast Library
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 2 — Growth |
+| **Priority** | P0 |
+| **Depends on** | F-003 |
+| **Blocks** | F-105 |
+
+Save characters as reusable "cast members" across unlimited stories. Browse, search, and import characters from library. Auto-casting suggests compatible characters from user's library based on story premise. Cast sharing between collaborators (Phase 2). Limits: Free tier (5), Credit Packs (20), Creator (50), Pro/Studio (unlimited).
+
+**Acceptance Criteria**:
+- Save character to cast library (toggle)
+- Browse/search cast library by name, trait, voice type
+- Import character into new or existing story
+- Auto-casting suggests characters from library based on premise
+- Character detail shows story usage count
+- Free tier limit: 5; Credit Packs: 20; Creator: 50; Pro/Studio: unlimited
+
+**Screens**: Cast Library, Character Detail
+
+---
+
+### F-103 — Quality Validator
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 2 — Growth |
+| **Priority** | P1 |
+| **Depends on** | F-101 |
+| **Blocks** | None |
+
+Automated quality scoring (0.0-1.0) for generated outputs. Checks: character presence (≤1 missing → retry Stage 1; >1 missing → user review), dialogue detection (<80% lines → retry Stage 2), lip-sync quality, minimum resolution. Stage-isolated retry logic with budget management. User-facing quality indicator per segment.
+
+**Acceptance Criteria**:
+- Quality score 0.0-1.0 per segment
+- Character presence check comparing output to expected character list
+- Dialogue detection threshold: ≥80% lines detected
+- Stage-isolated retry: only retry the failing stage
+- Quality indicator badge on segment in Preview & Review
+
+**Screens**: Preview & Review (quality badge, implemented behind the scenes)
+
+---
+
+### F-104 — Monetization System (Full)
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 2 — Growth |
+| **Priority** | P0 |
+| **Depends on** | F-015 |
+| **Blocks** | None |
+
+Full credit-based monetization: credit packs (Sample/Creator/Pro/Studio), subscription plans (Creator $19/mo, Pro $49/mo, Studio $129/mo), credit rollover/expiry, payment processing via Stripe + IAP, subscription lifecycle (upgrade/downgrade/cancel/dunning), transaction history, usage analytics. See [Monetization](monetization.md) for full pricing.
+
+**Acceptance Criteria**:
+- Credit pack purchase and subscription sign-up flows
+- Payment processing: Stripe (web) + Apple/Google IAP (mobile)
+- Plan upgrade mid-cycle: prorated credit top-up
+- Plan downgrade: takes effect next billing cycle
+- Payment failure dunning: retry at 3, 7 days; pause at 30 days
+- Transaction history with date, amount, description, balance
+- Free tier watermark on exports
+
+**Screens**: Credit Management (full), Subscription Management
+
+---
+
+### F-105 — Team Collaboration
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 2 — Growth |
+| **Priority** | P1 |
+| **Depends on** | F-001, F-102 |
+| **Blocks** | None |
+
+Team workspaces with role-based access (Owner/Editor/Viewer). Invite collaborators via email. Shared stories and cast libraries. Per-member role management. Activity feed showing recent actions. Comment and review on specific scenes and dialogue lines with timestamped feedback.
+
+**Acceptance Criteria**:
+- Invite team members via email with role assignment
+- Editor: can edit scenes, dialogue, characters, launch generation
+- Viewer: can view scenes, preview videos, leave comments
+- Shared cast library visible to all team members
+- Activity feed: who edited what, comments added, segments generated
+- Timestamped comments on specific scenes/lines with resolve workflow
+- Pro plan: 3 seats; Studio: 10 seats
+
+**Screens**: Team Workspace, Comment & Review
+
+---
+
+### F-106 — Subtitles & Captions
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 2 — Growth |
+| **Priority** | P1 |
+| **Depends on** | F-008, F-013 |
+| **Blocks** | None |
+
+Auto-generate subtitles from dialogue script. Burn-in rendering on video export. SRT file download for external use. Editable subtitle text and timing before export. Credit cost: 0.5 credits per story for burn-in.
+
+**Acceptance Criteria**:
+- Auto-generate subtitles from dialogue script text and timing
+- Burn-in subtitles on video during export
+- SRT file download option
+- Edit subtitle text and timing before export
+- Included in Pro/Studio subscriptions; 0.5 credits per story otherwise
+
+**Screens**: Export & Share (subtitle toggle + editor)
+
+---
+
+## Phase 3 — Advanced Features
+
+### F-201 — Multi-Language Dubbing
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 3 — Advanced |
+| **Priority** | P1 |
+| **Depends on** | F-008, F-101 |
+| **Blocks** | None |
+
+Generate alternate language versions of a story with translated dialogue, preserved voice characteristics, and adapted lip-sync. Support 50+ languages. Per-language preview before export. Credit cost: 1 credit per segment per language. Available on Studio plan only.
+
+**Acceptance Criteria**:
+- Select target language(s) from 50+ supported
+- Generate dubbed audio with voice characteristic preservation
+- Lip-sync adaptation per language
+- Preview dubbed segments per language before export
+- Export individual language tracks or multi-track video
+- Studio plan only (available on Studio and Enterprise tiers)
+
+**Screens**: Multi-Language Dubbing
+
+---
+
+### F-202 — Branching Dialogue
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 3 — Advanced |
+| **Priority** | P2 |
+| **Depends on** | F-005, F-008 |
+| **Blocks** | None |
+
+Define dialogue choice points where character responses create alternate story branches. Visual tree editor for non-linear narratives. Generate all branches independently. Viewer-facing interactive mode for choose-your-own-adventure exports.
+
+**Acceptance Criteria**:
+- Define choice points in dialogue: "Character says X → Branch A; Character says Y → Branch B"
+- Visual branch tree showing main story line with branches at choice points
+- Generate all branches independently with credit cost per branch
+- Export as interactive video with clickable choices
+- Export individual branch as standalone video
+
+**Screens**: Branching Dialogue Editor
+
+---
+
+### F-203 — API Access & Enterprise
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 3 — Advanced |
+| **Priority** | P2 |
+| **Depends on** | F-010, F-104 |
+| **Blocks** | None |
+
+REST API for developers with API key management, rate limiting, and webhook callbacks on generation completion. SDK wrappers (JS, Python). Enterprise features: SSO (SAML/OIDC), white-label export (custom watermark, branded footer), dedicated support SLA, volume licensing, usage analytics dashboard.
+
+**Acceptance Criteria**:
+- REST API with API key creation/revocation and permission scopes
+- Webhook callbacks: generation completion, segment status change
+- Rate limiting per API key with usage dashboard
+- SSO: SAML/OIDC metadata upload, domain verification, enforced SSO toggle
+- White-label: custom watermark, branded export footer, custom color override
+- Dedicated support SLA for enterprise contracts
+
+**Screens**: API & Enterprise
+
+---
+
+### F-204 — Web App & Template Marketplace
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 3 — Advanced |
+| **Priority** | P2 |
+| **Depends on** | F-002, F-014 |
+| **Blocks** | None |
+
+Responsive Flutter web application for desktop/tablet access with feature parity to mobile. Keyboard shortcuts for power users. Deep linking for shared stories. User-submitted template marketplace with browse by genre/cast/duration, one-click remix, and creator revenue share.
+
+**Acceptance Criteria**:
+- Full responsive web build from Flutter codebase
+- Desktop-optimized layouts: multi-column dashboard, two-pane dialogue editor, sidebar segment selector
+- Keyboard shortcuts (Ctrl+Enter to generate, etc.)
+- Deep linking: `dramatix.com/story/[id]`
+- Template marketplace: submit, browse, remix templates
+- Creator revenue share on template usage
+
+**Screens**: Web App (all screens responsive), Template Marketplace
+
+---
+
+## Feature Dependency Graph
+
+```mermaid
+graph TD
+    subgraph "Phase 1 — MVP"
+        F001["F-001 Auth"] --> F002["F-002 Story Mgmt"]
+        F001 --> F003["F-003 Character Creator"]
+        F002 --> F003
+        F002 --> F004["F-004 Scene Planner"]
+        F003 --> F004
+        F003 --> F005["F-005 Dialogue Editor"]
+        F004 --> F005
+        F003 --> F006["F-006 Prompt Engine"]
+        F005 --> F006
+        F006 --> F007["F-007 Stage 1: Image"]
+        F006 --> F008["F-008 Stage 2: Video"]
+        F007 --> F008
+        F007 --> F009["F-009 Continuity"]
+        F008 --> F009
+        F004 --> F010["F-010 Orchestrator"]
+        F005 --> F010
+        F006 --> F010
+        F007 --> F010
+        F008 --> F010
+        F009 --> F010
+        F010 --> F011["F-011 Preview"]
+        F008 --> F011
+        F011 --> F012["F-012 Editing"]
+        F008 --> F013["F-013 Export"]
+        F011 --> F013
+        F001 --> F014["F-014 Onboarding"]
+        F002 --> F014
+        F001 --> F015["F-015 Credits"]
+        F001 --> F016["F-016 Moderation"]
+    end
+
+    subgraph "Phase 2 — Growth"
+        F007 --> F101["F-101 Model Abstraction"]
+        F008 --> F101
+        F101 --> F103["F-103 Quality Validator"]
+        F003 --> F102["F-102 Cast Library"]
+        F015 --> F104["F-104 Monetization"]
+        F001 --> F105["F-105 Collaboration"]
+        F102 --> F105
+        F008 --> F106["F-106 Subtitles"]
+        F013 --> F106
+    end
+
+    subgraph "Phase 3 — Advanced"
+        F008 --> F201["F-201 Dubbing"]
+        F101 --> F201
+        F005 --> F202["F-202 Branching"]
+        F008 --> F202
+        F010 --> F203["F-203 API/Enterprise"]
+        F104 --> F203
+        F002 --> F204["F-204 Web/Marketplace"]
+        F014 --> F204
+    end
+```
+
+---
+
+## Features by Phase
+
+| Phase | Features | Count |
+|-------|----------|-------|
+| **1 — MVP** | F-001 through F-016 | 16 |
+| **2 — Growth** | F-101 through F-106 | 6 |
+| **3 — Advanced** | F-201 through F-204 | 4 |
+| **Total** | | **26** |
+
+---
+
+## Related Documents
+
+- [Roadmap](roadmap.md): Development slices referencing these feature IDs
+- [User Flow](user_flow.md): User journeys mapped to features
+- [Screens](screens.md): UI implementation of features
+- [Schema](schema.md): Data model supporting features
+- [Architecture](architecture.md): Technical implementation of features

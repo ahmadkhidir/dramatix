@@ -2,8 +2,8 @@
 
 This document defines the **Dramatix data model** using JSON Schema 2020-12. Each entity is specified with its properties, constraints, and relationships. For implementation details (PostgreSQL DDL, migrations, SQLModel), see [Architecture](architecture.md#data-model).
 
-**Schema Version**: 3.0 — JSON Schema 2020-12  
-**Last Updated**: 2026-06-05
+**Schema Version**: 3.1 — JSON Schema 2020-12  
+**Last Updated**: 2026-06-06
 
 ---
 
@@ -16,22 +16,26 @@ Dramatix's data model separates concerns into six layers:
 | **Identity** | `User` | Authentication, preferences, account state |
 | **Creative Intent** | `Story`, `Character`, `CharacterRef`, `Scene` | What the user wants to create |
 | **Generation Process** | `Segment`, `GenerationJob` | How content is being built |
-| **Generated Outputs** | `SceneImage`, `SegmentVideo` | What was produced |
+| **Generated Outputs** | `SceneImage`, `SegmentVideo`, `Export` | What was produced |
 | **Continuity Bridge** | `ContinuityState` | How segments connect across a story |
 | **Infrastructure Config** | `ModelProvider` | How AI models are routed |
+| **Business** | `CreditTransaction` | Credit balance and financial records |
 
 ```mermaid
 erDiagram
     User ||--o{ Story : "creates"
+    User ||--o{ CreditTransaction : "has balance"
     Story ||--o{ Character : "has cast"
     Story ||--o{ Scene : "contains"
     Story ||--|| ContinuityState : "tracks state"
+    Story ||--o{ Export : "exports"
     User ||--o{ Character : "cast library"
     Character ||--o{ CharacterRef : "reference images"
     Scene ||--|| Segment : "generates"
     Segment ||--o| SceneImage : "stage1 output"
     Segment ||--o| SegmentVideo : "stage2 output"
     Segment ||--o{ GenerationJob : "tracks jobs"
+    Segment ||--o{ CreditTransaction : "consumes credits"
     GenerationJob }o--|| ModelProvider : "uses"
     SceneImage ||--o| ContinuityState : "anchors continuity"
 ```
@@ -355,7 +359,47 @@ erDiagram
     },
     "dialogue_script": {
       "type": "array",
-      "description": "Ordered dialogue lines with speaker, text, emotion, and pacing"
+      "description": "Ordered dialogue lines with speaker, text, emotion, and pacing",
+      "items": {
+        "type": "object",
+        "properties": {
+          "speaker_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Character delivering this line"
+          },
+          "line_text": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "The dialogue text spoken by the character"
+          },
+          "emotion": {
+            "type": "string",
+            "enum": ["neutral", "angry", "sad", "joyful", "scared", "sarcastic", "surprised", "thoughtful", "tense", "playful", "serious", "amused", "confused", "dismissive", "pleading"],
+            "default": "neutral",
+            "description": "Emotional delivery annotation"
+          },
+          "pause_before_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "Pause duration before this line in milliseconds"
+          },
+          "pause_after_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "Pause duration after this line in milliseconds"
+          },
+          "intensity": {
+            "type": "string",
+            "enum": ["low", "medium", "high"],
+            "default": "medium",
+            "description": "Delivery intensity"
+          }
+        },
+        "required": ["speaker_id", "line_text"]
+      }
     },
     "actions": {
       "type": "array",
@@ -632,6 +676,93 @@ erDiagram
 }
 ```
 
+### Export
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dramatix.com/schema/export.schema.json",
+  "title": "Export",
+  "description": "A video export job — concatenation, transcoding, and delivery of generated story segments into a final deliverable.",
+  "type": "object",
+  "properties": {
+    "export_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique export identifier"
+    },
+    "story_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Story being exported",
+      "$ref": "story.schema.json"
+    },
+    "user_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "User who initiated the export",
+      "$ref": "user.schema.json"
+    },
+    "format": {
+      "type": "string",
+      "enum": ["full_story", "individual_scenes", "audio_only"],
+      "description": "Export format type"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "enum": ["9:16", "16:9", "1:1"],
+      "description": "Output aspect ratio"
+    },
+    "resolution": {
+      "type": "string",
+      "enum": ["720p", "1080p", "4K"],
+      "description": "Output resolution"
+    },
+    "subtitle_included": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether subtitles are burned into the video"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["queued", "processing", "completed", "failed"],
+      "description": "Current export job status"
+    },
+    "output_url": {
+      "type": "string",
+      "format": "uri",
+      "maxLength": 500,
+      "description": "URL to the exported file in object storage"
+    },
+    "file_size_bytes": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Exported file size in bytes"
+    },
+    "credits_consumed": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Credits consumed by this export (subtitle burn-in, resolution upcharge)"
+    },
+    "error_message": {
+      "type": "string",
+      "description": "Error details if export failed"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Export request timestamp (UTC)"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Export completion timestamp (UTC)"
+    }
+  },
+  "required": ["export_id", "story_id", "user_id", "format", "aspect_ratio", "resolution", "status", "created_at"]
+}
+```
+
 ### GenerationJob
 
 ```json
@@ -866,6 +997,65 @@ erDiagram
 }
 ```
 
+### CreditTransaction
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dramatix.com/schema/credit-transaction.schema.json",
+  "title": "CreditTransaction",
+  "description": "Records every credit balance change — additions (purchases, grants, referrals, subscription renewals) and deductions (generation, regeneration, exports). Provides a full audit trail for billing and support.",
+  "type": "object",
+  "properties": {
+    "transaction_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique transaction identifier"
+    },
+    "user_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "User whose balance changed",
+      "$ref": "user.schema.json"
+    },
+    "type": {
+      "type": "string",
+      "enum": ["grant", "purchase", "subscription_renewal", "referral_bonus", "generation", "regeneration", "export", "refund", "expiry", "admin_adjustment"],
+      "description": "Category of credit change"
+    },
+    "amount": {
+      "type": "number",
+      "description": "Number of credits added (positive) or consumed (negative). Supports fractional credits (e.g., 0.2, 0.5, 1.5)."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 255,
+      "description": "Human-readable description (e.g., 'Segment generation: Story X, Scene 3')"
+    },
+    "balance_after": {
+      "type": "number",
+      "description": "User's total credit balance after this transaction"
+    },
+    "reference_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Optional reference to the related entity (story_id, segment_id, payment_intent_id)"
+    },
+    "reference_type": {
+      "type": "string",
+      "enum": ["story", "segment", "export", "payment", "referral", "subscription"],
+      "description": "Type of entity referenced by reference_id"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Transaction timestamp (UTC)"
+    }
+  },
+  "required": ["transaction_id", "user_id", "type", "amount", "balance_after", "created_at"]
+}
+```
+
 ---
 
 ## Relationships
@@ -885,6 +1075,10 @@ erDiagram
 | GenerationJob uses ModelProvider | `generation_jobs.provider` | `model_providers.provider_name` | N : 1 | Logical reference |
 | ModelProvider fallback | `model_providers.fallback_provider_id` | `model_providers.provider_id` | 0..1 : 1 | Self-referential |
 | SceneImage anchors ContinuityState | `continuity_states.last_scene_image_id` | `scene_images.image_id` | 0..1 : 1 | SET NULL on delete |
+| User has CreditTransactions | `credit_transactions.user_id` | `users.user_id` | 1 : N | Audit trail, never deleted |
+| Segment consumes credits (CreditTransaction) | `credit_transactions.reference_id` | `segments.segment_id` | 0..1 : N | Optional reference when type=generation/regeneration |
+| Story produces Exports | `exports.story_id` | `stories.story_id` | 1 : N | Cascade delete |
+| User initiates Exports | `exports.user_id` | `users.user_id` | 1 : N | Export history per user |
 
 ---
 

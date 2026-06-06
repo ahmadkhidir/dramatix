@@ -28,7 +28,7 @@ Dramatix uses a **credit-based model** where users purchase credit packs and spe
 | Regenerate Stage 2 only (video) | 0.5 | Discounted video-only retry |
 | Generate character reference image | 0.2 | Per character, per image |
 | Export with subtitles (burn-in) | 0.5 | Per story |
-| Multi-language dubbing (per language) | 1 per segment | Generates alternate audio + lip-sync |
+| Multi-language dubbing (per language) | 1 per segment | Studio-only; draws from monthly subscription credits |
 
 ---
 
@@ -50,6 +50,8 @@ Dramatix uses a **credit-based model** where users purchase credit packs and spe
 | **Purpose** | Onboarding, trial, shareable samples |
 
 ### Credit Packs (Core Revenue)
+
+> **MVP (Phase 1)**: Only Sample and Creator packs are available at launch. Pro and Studio packs are introduced in Phase 2 alongside the full monetization system (F-104).
 
 | Pack | Credits | Price | Price/Credit | Best For |
 |------|---------|-------|-------------|----------|
@@ -145,8 +147,8 @@ Dramatix uses a **credit-based model** where users purchase credit packs and spe
 | Export resolution | 720p | 1080p | 1080p | 1080p | 4K |
 | Watermark | Yes | No (paid packs) | No | No | No (custom optional) |
 | Cast library size | 5 chars | 20 chars | 50 chars | Unlimited | Unlimited |
-| Subtitles (burn-in) | No | $0.50/story | No | Yes | Yes |
-| Multi-language dubbing | No | $1/seg | No | 3 languages | Unlimited |
+| Subtitles (burn-in) | No | 0.5 credits/story | No | Yes | Yes |
+| Multi-language dubbing | No | No | No | No | Included |
 | Team workspaces | No | No | No | 3 seats | 10+ seats |
 | Priority generation | No | No | Yes | Yes | Yes |
 | API access | No | No | No | No | Yes |

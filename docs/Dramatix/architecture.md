@@ -455,6 +455,23 @@ Streams generation status to the Flutter client without polling.
 
 ---
 
+## Push Notifications
+
+Dramatix uses Firebase Cloud Messaging (FCM) for push notifications on both iOS and Android, triggered by backend events:
+
+| Trigger | Notification | Recipient |
+|---------|-------------|-----------|
+| Generation complete (`story:complete`) | "Your story is ready — watch your characters perform." | Story owner |
+| Segment ready for review | "Scene X is ready for review." | Story owner / collaborators |
+| Credit balance low (<10 credits) | "Top up your credits to keep directing." | User |
+| Team invite received | "[Name] invited you to collaborate on Dramatix." | Invited user |
+| Export complete | "Your video is ready to download and share." | Story owner |
+| Subscription renewal / payment failure | "Your subscription renews soon." / "Payment failed — update your method." | Subscriber |
+
+**Implementation**: Backend services publish to an FCM topic per user (`user:{user_id}`). The Flutter app subscribes on sign-in. Notification preferences are respected per user settings (see [Screens](screens.md#21-settings)).
+
+---
+
 ## Security Architecture
 
 ### Authentication & Authorization

@@ -1,22 +1,37 @@
 # Dramatix User Flow
 
-> For the product concept, see [README](README.md). For detailed screen designs, see [Screens](screens.md).
+> For the product concept, see [README](README.md). For detailed screen designs, see [Screens](screens.md). Feature IDs (e.g., `[F-001]`) reference [Features](features.md).
+
+## Feature-to-Flow Mapping
+
+| Step | Feature IDs | Features Involved |
+|------|-------------|-------------------|
+| 1. Onboarding & Discovery | F-001, F-014 | Auth & User Profile, Onboarding & Templates |
+| 2. Story Setup | F-002 | Story Project Management |
+| 3. Character Creation & Casting | F-003, F-102 | Character Creator, Cast Library (Phase 2) |
+| 4. Scene Definition | F-004, F-005 | Scene Planner, Dialogue Editor |
+| 5. Generation Review & Launch | F-010, F-015 | Orchestrator, Credit System |
+| 6. Segment Generation | F-006, F-007, F-008, F-009, F-010 | Prompt Engine, Stage 1 & 2, Continuity, Orchestrator |
+| 7. Preview, Review & Edit | F-011, F-012 | Preview Player, Segment Editing |
+| 8. Final Assembly & Export | F-013, F-106 | Story Export, Subtitles (Phase 2) |
+
+---
 
 ## Key User Steps
 
-### 1. Onboarding & Discovery
-- User signs up or logs in.
+### 1. Onboarding & Discovery `[F-001, F-014]`
+- User signs up or logs in. Forgot Password flow handles email-based account recovery via Firebase.
 - Lands on the dashboard showing: recent stories, saved character casts, quick-start templates.
 - Can browse a template gallery (e.g., "Two friends argue at a café," "Detective interrogates suspect," "Bedtime adventure with talking animals").
 - First-time users see a guided wizard that walks through creating a simple 2-character, 1-scene story in under 2 minutes.
 
-### 2. Story Setup
+### 2. Story Setup `[F-002]`
 - User creates a new story: provides a title, premise, genre, audience, and dialogue style (casual banter, dramatic, comedic, etc.).
-- Selects the target model (Spotlight, Limelight, etc.) and video aspect ratio (9:16, 16:9, 1:1).
+- Selects the target model (Spotlight, Limelight, etc.) and video aspect ratio (9:16, 16:9, 1:1). Free tier restricted to 9:16 only — other ratios show an upgrade prompt.
 - Chooses language for dialogue generation.
 - Result: A story project shell is created, ready for character and scene definition.
 
-### 3. Character Creation & Casting
+### 3. Character Creation & Casting `[F-003, F-102]`
 - User creates characters one by one, or imports from their cast library.
 - For each character, the user provides:
   - **Visual attributes**: Appearance description, style, body language.
@@ -27,7 +42,7 @@
 - Characters can be saved to the cast library for reuse in future stories.
 - Auto-casting option: the system suggests characters from the user's library based on the story premise.
 
-### 4. Scene Definition
+### 4. Scene Definition `[F-004, F-005]`
 - User defines story scenes in sequence.
 - For each scene, the user provides:
   - **Setting**: Location, time of day, lighting, atmosphere.
@@ -38,12 +53,12 @@
 - The system estimates scene duration based on dialogue length and pacing.
 - Scenes can be reordered via drag-and-drop.
 
-### 5. Generation Review & Launch
+### 5. Generation Review & Launch `[F-010, F-015]`
 - User reviews the full scene plan: character list, scene count, estimated total duration, model selection, and estimated credit cost.
 - A cost preview shows estimated credits needed based on scene count, model selection, and expected duration.
 - User confirms and launches generation.
 
-### 6. Segment Generation (Two-Stage)
+### 6. Segment Generation (Two-Stage) `[F-006, F-007, F-008, F-009, F-010]`
 Generation proceeds segment-by-segment through the pipeline:
 
 ```
@@ -58,7 +73,7 @@ Scene N → [Stage 1: Scene Image] → [Stage 2: Video] → Preview → Next Sce
 - Generation status is shown per segment: pending → stage1_running → stage1_completed → stage2_running → completed.
 - If generation fails, the system retries the failing stage only (up to 3 attempts). Failed segments are flagged for user review.
 
-### 7. Preview, Review & Edit
+### 7. Preview, Review & Edit `[F-011, F-012]`
 - User watches completed segments in an inline video player with playback controls.
 - For each segment, the user can:
   - **Approve**: Mark as done, proceed to next segment.
@@ -68,7 +83,7 @@ Scene N → [Stage 1: Scene Image] → [Stage 2: Video] → Preview → Next Sce
   - **Reorder scenes**: Drag-and-drop reordering — continuity context auto-updates; optionally regenerates affected segments.
 - Changes to an earlier segment propagate: downstream segments are flagged for regeneration with updated continuity context.
 
-### 8. Final Assembly & Export
+### 8. Final Assembly & Export `[F-013, F-106]`
 - Once all segments are approved, the system concatenates them into a single continuous video with optional transition effects.
 - Export options:
   - **Aspect ratios**: 9:16 (TikTok/Reels), 16:9 (YouTube), 1:1 (Instagram feed).
@@ -168,24 +183,24 @@ sequenceDiagram
 
 ## User Experience Highlights
 
-| Principle | Implementation |
-|-----------|---------------|
-| **Character-First** | Define characters once, use across all scenes. Cast library enables reuse across stories. |
-| **Dialogue-Centric Input** | Users write what characters say — the system handles how they look and sound saying it. |
-| **Guided Complexity** | Prompt wizards and templates abstract the structured prompt system for non-technical users. |
-| **Stage Visibility** | Users see generation progress per stage (scene image thumbnail → video), not a single spinner. |
-| **Isolated Retries** | Fix only what's broken — dialogue edit regenerates only that segment; scene image regen skips Stage 2 rework. |
-| **Cost Transparency** | Estimated credit cost shown before generation; per-segment cost tracked during production. |
-| **Platform-Native Export** | One-click publish in the correct aspect ratio for TikTok, Reels, Shorts, or YouTube. |
+| Principle | Implementation | Feature IDs |
+|-----------|---------------|-------------|
+| **Character-First** | Define characters once, use across all scenes. Cast library enables reuse across stories. | F-003, F-102 |
+| **Dialogue-Centric Input** | Users write what characters say — the system handles how they look and sound saying it. | F-005, F-006 |
+| **Guided Complexity** | Prompt wizards and templates abstract the structured prompt system for non-technical users. | F-006, F-014 |
+| **Stage Visibility** | Users see generation progress per stage (scene image thumbnail → video), not a single spinner. | F-010 |
+| **Isolated Retries** | Fix only what's broken — dialogue edit regenerates only that segment; scene image regen skips Stage 2 rework. | F-012 |
+| **Cost Transparency** | Estimated credit cost shown before generation; per-segment cost tracked during production. | F-015 |
+| **Platform-Native Export** | One-click publish in the correct aspect ratio for TikTok, Reels, Shorts, or YouTube. | F-013 |
 
 ## Edge Cases & Error Handling
 
-| Scenario | User Experience |
-|----------|----------------|
-| **Generation fails (all retries exhausted)** | Segment shows "Needs review" state. User can edit prompt parameters or scene definition and retry. |
-| **Character reference image missing** | System auto-generates a reference image from the visual description on first use. User can replace it. |
-| **3+ character group scene** | System auto-selects primary speaker + primary listener as priority refs. Other characters appear in scene image. |
-| **User reorders scenes mid-generation** | Current segment finishes. Reordered segments get updated continuity context. Pending segments regenerate. |
-| **Credit balance runs out mid-story** | Generation pauses. User tops up credits and resumes from the last completed segment. |
-| **Export fails** | Partial export available (segments up to the failure point). Retry with error details. |
-| **Long story (20+ scenes)** | Continuity state summarized to prevent context bloat. User can review and adjust summaries. |
+| Scenario | User Experience | Feature IDs |
+|----------|----------------|-------------|
+| **Generation fails (all retries exhausted)** | Segment shows "Needs review" state. User can edit prompt parameters or scene definition and retry. | F-007, F-008, F-012 |
+| **Character reference image missing** | System auto-generates a reference image from the visual description on first use. User can replace it. | F-003 |
+| **3+ character group scene** | System auto-selects primary speaker + primary listener as priority refs. Other characters appear in scene image. | F-006 |
+| **User reorders scenes mid-generation** | Current segment finishes. Reordered segments get updated continuity context. Pending segments regenerate. | F-009, F-012 |
+| **Credit balance runs out mid-story** | Generation pauses. User tops up credits and resumes from the last completed segment. | F-015 |
+| **Export fails** | Partial export available (segments up to the failure point). Retry with error details. | F-013 |
+| **Long story (20+ scenes)** | Continuity state summarized to prevent context bloat. User can review and adjust summaries. | F-009 |

@@ -99,5 +99,3 @@ Dramatix is not a narrated story generator or a general-purpose text-to-video to
 
 ### Brand & Experience
 - [Branding & Style Guidelines](branding.md): Product voice, visual direction, color palette, and brand rules.
-
-*Additional documents will be added as the product concept evolves.*
