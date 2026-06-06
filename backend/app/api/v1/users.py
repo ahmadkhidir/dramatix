@@ -16,6 +16,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.orm.attributes import flag_modified
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.database import get_db
@@ -159,9 +160,10 @@ async def update_my_profile(
 
     if body.preferences is not None:
         user.preferences = {**user.preferences, **body.preferences}
+        # JSON columns need explicit dirty-flag for SQLAlchemy change tracking.
+        flag_modified(user, "preferences")
 
     user.updated_at = datetime.now(timezone.utc)
-    db.add(user)
     await db.commit()
     await db.refresh(user)
 

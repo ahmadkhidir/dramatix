@@ -10,6 +10,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Optional
 
+import sqlalchemy as sa
 from sqlalchemy import Column
 from sqlalchemy.dialects.postgresql import UUID
 from sqlmodel import Field, SQLModel
@@ -81,13 +82,16 @@ class Story(SQLModel, table=True):
     )
     created_at: datetime = Field(
         default_factory=lambda: datetime.now(timezone.utc),
+        sa_column=Column(sa.DateTime(timezone=True), nullable=False),
         description="Story creation timestamp (UTC)",
     )
     updated_at: datetime = Field(
         default_factory=lambda: datetime.now(timezone.utc),
+        sa_column=Column(sa.DateTime(timezone=True), nullable=False),
         description="Last modification timestamp (UTC)",
     )
     deleted_at: Optional[datetime] = Field(
         default=None,
+        sa_column=Column(sa.DateTime(timezone=True), nullable=True),
         description="Soft-delete timestamp (null = active)",
     )
