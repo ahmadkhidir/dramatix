@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from mangum import Mangum
 
+from app.api.v1.characters import router as characters_router
 from app.api.v1.dashboard import router as dashboard_router
 from app.api.v1.health import router as health_router
 from app.api.v1.stories import router as stories_router
@@ -54,6 +55,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router, prefix="/api/v1", tags=["health"])
     app.include_router(users_router, prefix="/api/v1", tags=["users"])
     app.include_router(stories_router, prefix="/api/v1", tags=["stories"])
+    app.include_router(characters_router, prefix="/api/v1", tags=["characters"])
     app.include_router(dashboard_router, prefix="/api/v1", tags=["dashboard"])
 
     return app

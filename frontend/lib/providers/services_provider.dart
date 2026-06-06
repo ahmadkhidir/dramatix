@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
+import '../services/character_service.dart';
 import '../services/story_service.dart';
 import '../services/user_service.dart';
 
@@ -20,17 +21,22 @@ class ServicesProvider extends ChangeNotifier {
       : _apiClient = ApiClient(authService: authService) {
     _userService = UserService(apiClient: _apiClient);
     _storyService = StoryService(apiClient: _apiClient);
+    _characterService = CharacterService(apiClient: _apiClient);
   }
 
   late final ApiClient _apiClient;
   late final UserService _userService;
   late final StoryService _storyService;
+  late final CharacterService _characterService;
 
   /// Service for user profile operations.
   UserService get userService => _userService;
 
   /// Service for story CRUD and dashboard data.
   StoryService get storyService => _storyService;
+
+  /// Service for character CRUD and reference image management.
+  CharacterService get characterService => _characterService;
 
   @override
   void dispose() {

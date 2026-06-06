@@ -4,6 +4,8 @@
 /// Each component is implemented as a standalone widget file in this folder.
 library;
 
+export 'character_card.dart';
+export 'character_picker.dart';
 export 'credit_badge.dart';
 export 'empty_state.dart';
 export 'model_chip.dart';

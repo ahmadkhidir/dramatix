@@ -14,6 +14,9 @@ import 'package:go_router/go_router.dart';
 
 import '../providers/auth_provider.dart';
 import '../screens/app_shell.dart';
+import '../screens/cast_library_screen.dart';
+import '../screens/character_create_screen.dart';
+import '../screens/character_detail_screen.dart';
 import '../screens/dashboard_screen.dart';
 import '../screens/my_stories_screen.dart';
 import '../screens/new_story_screen.dart';
@@ -110,15 +113,13 @@ class AppRouter {
               ],
             ),
 
-            // Branch 2 — Cast Library (placeholder until Slice 1.4)
+            // Branch 2 — Cast Library
             StatefulShellBranch(
               routes: [
                 GoRoute(
                   path: '/cast-library',
                   name: 'castLibrary',
-                  builder: (context, state) => const TabPlaceholderScreen(
-                    title: 'Cast Library',
-                  ),
+                  builder: (context, state) => const CastLibraryScreen(),
                 ),
               ],
             ),
@@ -147,6 +148,28 @@ class AppRouter {
           name: 'storyDetail',
           builder: (context, state) => StoryDetailScreen(
             storyId: state.pathParameters['id']!,
+          ),
+        ),
+
+        // Character routes
+        GoRoute(
+          path: '/character/new',
+          name: 'characterNew',
+          builder: (context, state) => const CharacterCreateScreen(),
+        ),
+        GoRoute(
+          path: '/character/:id',
+          name: 'characterDetail',
+          builder: (context, state) => CharacterDetailScreen(
+            characterId: state.pathParameters['id']!,
+          ),
+        ),
+        GoRoute(
+          path: '/character/:id/edit',
+          name: 'characterEdit',
+          builder: (context, state) => CharacterCreateScreen(
+            storyId:
+                state.uri.queryParameters['story_id'],
           ),
         ),
 
