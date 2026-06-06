@@ -1,0 +1,42 @@
+# Root .gitignore — applies to the entire monorepo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment files
+.env
+*.env.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Terraform (see also infra/.gitignore)
+*.tfstate
+*.tfstate.*
+.terraform/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Dart / Flutter
+.dart_tool/
+.packages
+build/
+*.iml
+pubspec.lock
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Node (if needed for tools)
+node_modules/

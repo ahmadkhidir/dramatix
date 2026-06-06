@@ -1,0 +1,4 @@
+# Production environment Terraform variables — placeholder
+aws_region = "eu-central-1"
+environment = "prod"
+project_name = "dramatix-prod"

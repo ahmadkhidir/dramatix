@@ -1,0 +1,131 @@
+# Docker Compose — full local development stack
+#
+# Services:
+#   - api:      FastAPI application (hot reload)
+#   - db:       PostgreSQL 16
+#   - redis:    Redis 7 for caching
+#   - minio:    S3-compatible storage (simulates Cloudflare R2)
+#   - worker:   Background task processor (SQS local → Celery)
+
+services:
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: dramatix-api
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    environment:
+      - DRAMATIX_DATABASE_URL=postgresql+asyncpg://dramatix:dramatix@db:5432/dramatix
+      - DRAMATIX_DATABASE_URL_SYNC=postgresql://dramatix:dramatix@db:5432/dramatix
+      - DRAMATIX_REDIS_URL=redis://redis:6379/0
+      - DRAMATIX_R2_ENDPOINT=http://minio:9000
+      - DRAMATIX_R2_ACCESS_KEY=minioadmin
+      - DRAMATIX_R2_SECRET_KEY=minioadmin
+      - DRAMATIX_R2_BUCKET=dramatix-dev
+      - DRAMATIX_R2_PUBLIC_URL=http://localhost:9000/dramatix-dev
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      minio:
+        condition: service_started
+    command: >
+      uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  db:
+    image: postgres:16-alpine
+    container_name: dramatix-db
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: dramatix
+      POSTGRES_PASSWORD: dramatix
+      POSTGRES_DB: dramatix
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dramatix -d dramatix"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: dramatix-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  minio:
+    image: minio/minio:latest
+    container_name: dramatix-minio
+    ports:
+      - "9000:9000"   # API
+      - "9001:9001"   # Console
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - miniodata:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # MinIO bucket initialization — creates the dramatix-dev bucket on startup
+  minio-init:
+    image: minio/mc:latest
+    container_name: dramatix-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 minioadmin minioadmin;
+      mc mb local/dramatix-dev --ignore-existing;
+      mc anonymous set public local/dramatix-dev;
+      exit 0;
+      "
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: dramatix-worker
+    env_file:
+      - ./backend/.env
+    environment:
+      - DRAMATIX_DATABASE_URL=postgresql+asyncpg://dramatix:dramatix@db:5432/dramatix
+      - DRAMATIX_REDIS_URL=redis://redis:6379/0
+      - DRAMATIX_R2_ENDPOINT=http://minio:9000
+      - DRAMATIX_R2_ACCESS_KEY=minioadmin
+      - DRAMATIX_R2_SECRET_KEY=minioadmin
+      - DRAMATIX_R2_BUCKET=dramatix-dev
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    command: >
+      celery -A app.worker.celery_app worker --loglevel=info --concurrency=2
+
+volumes:
+  pgdata:
+  redisdata:
+  miniodata:

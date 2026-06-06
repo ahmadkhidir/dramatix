@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "295245019860",
+    "project_id": "dramatix-ai-video-gen",
+    "storage_bucket": "dramatix-ai-video-gen.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:295245019860:android:c63826de22ac737ac39941",
+        "android_client_info": {
+          "package_name": "com.vanguardop.dramatix"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "295245019860-gujc230m5thjmv7mr6lr1247peupnp1o.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.vanguardop.dramatix",
+            "certificate_hash": "43b2b694feab31ac0abe9736364d4eeed5ea6298"
+          }
+        },
+        {
+          "client_id": "295245019860-dmliik57fqsn8pknlvolu3i2lee61jrl.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDmbw6TWXP4ebgAGG8k99rW93lf7TsCNg8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "295245019860-dmliik57fqsn8pknlvolu3i2lee61jrl.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "295245019860-s4brqto7q7vhljlkrhcusa521ountnc0.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.vanguardop.dramatix"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

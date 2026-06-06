@@ -27,6 +27,7 @@
 | **WebSocket** | AWS API Gateway WebSocket API | Generation progress streaming to Flutter client |
 | **Push Notifications** | Firebase Cloud Messaging (FCM) | iOS + Android push notifications |
 | **Payments** | Stripe (Checkout + Billing) + IAP | Credit packs + subscriptions |
+| **Typography** | Google Fonts (`google_fonts` package) | Playfair Display (headings), Inter (body/UI); no bundled .ttf files |
 | **Monitoring** | AWS CloudWatch + Firebase Crashlytics | Lambda logs/metrics + Flutter crash reporting |
 
 ---
@@ -159,6 +160,7 @@ dramatix/
 - **Widget structure**: One widget per file (with private sub-widgets in the same file when they are only used there).
 - **Routing**: `go_router` with typed routes. Route paths mirror screen names (e.g., `/dashboard`, `/story/:id`).
 - **Models**: `fromJson`/`toJson` factory constructors. Use `json_serializable` for codegen if model count grows.
+- **Typography**: Load fonts via `google_fonts` — never bundle `.ttf` files in `assets/fonts/`. Headings: `GoogleFonts.playfairDisplay()`. Body/UI: `GoogleFonts.inter()`. Dialogue editor text: monospace/serif styling (future Phase 1 slice).
 - **Theme**: Use `ThemeData` with the color palette from [Branding](docs/Dramatix/branding.md#color-palette). Tokens: `DramaticCrimson`, `StageGold`, `BackstageBlack`, `ScriptWhite`, `SceneGray`.
 - **Widget naming**: Match the shared component names in [Screens](docs/Dramatix/screens.md#shared-components) (e.g., `CreditBadge`, `CharacterCard`, `CharacterPicker`, `DialogueLine`).
 - **File naming**: `snake_case` for Dart files. Screen files prefixed with screen name (e.g., `dashboard_screen.dart`).

@@ -1,0 +1,15 @@
+# Dev environment Terraform variables.
+# Copy to terraform.tfvars and fill in secrets.
+
+aws_region = "eu-central-1"
+environment = "dev"
+project_name = "dramatix-dev"
+
+vpc_cidr = "10.0.0.0/16"
+
+db_instance_class = "db.t4g.micro"
+db_name = "dramatix_dev"
+# db_username = "dramatix_admin"
+# db_password = ""
+
+redis_node_type = "cache.t4g.micro"

@@ -1,0 +1,40 @@
+# Flutter
+.dart_tool/
+.packages
+build/
+*.iml
+*.ipr
+*.iws
+.idea/
+.flutter-plugins
+.flutter-plugins-dependencies
+pubspec.lock
+
+# Android
+*.apk
+*.aab
+*.dex
+*.class
+gradle-wrapper.jar
+local.properties
+.gradle/
+android/.gradle/
+android/key.properties
+
+# iOS
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/.last_build_id
+*.xcworkspace
+*.xcuserdata
+
+# Generated
+lib/generated_plugin_registrant.dart
+*.g.dart
+*.freezed.dart
+
+# Assets
+assets/images/
+
+# FVM Version Cache
+.fvm/

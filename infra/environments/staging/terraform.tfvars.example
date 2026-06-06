@@ -1,0 +1,4 @@
+# Staging environment Terraform variables — placeholder
+aws_region = "eu-central-1"
+environment = "staging"
+project_name = "dramatix-staging"
