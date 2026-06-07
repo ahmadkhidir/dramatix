@@ -55,11 +55,9 @@ class SceneCard extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: highlighted
-            ? const BorderSide(
-                color: AppColors.dramaticCrimson, width: 2)
+            ? const BorderSide(color: AppColors.dramaticCrimson, width: 2)
             : showCharacterWarning
-                ? const BorderSide(
-                    color: AppColors.warningAmber, width: 2)
+                ? const BorderSide(color: AppColors.warningAmber, width: 2)
                 : BorderSide.none,
       ),
       child: InkWell(
@@ -134,29 +132,34 @@ class SceneCard extends StatelessWidget {
                     Row(
                       children: [
                         // Character count badge
-                        _Badge(
-                          icon: Icons.people_outline,
-                          label: characters.isEmpty
-                              ? 'Establishing shot'
-                              : '${characters.length} character${characters.length == 1 ? '' : 's'}',
-                          highlight: showCharacterWarning,
+                        Expanded(
+                          child: _Badge(
+                            icon: Icons.people_outline,
+                            label: characters.isEmpty
+                                ? 'Establishing shot'
+                                : '${characters.length} character${characters.length == 1 ? '' : 's'}',
+                            highlight: showCharacterWarning,
+                          ),
                         ),
                         const SizedBox(width: 8),
 
                         // Mood badge (if set)
-                        if (scene.mood != null &&
-                            scene.mood!.isNotEmpty)
-                          _Badge(
-                            icon: Icons.mood,
-                            label: scene.mood!,
+                        if (scene.mood != null && scene.mood!.isNotEmpty)
+                          Expanded(
+                            child: _Badge(
+                              icon: Icons.mood,
+                              label: scene.mood!,
+                            ),
                           ),
                         const SizedBox(width: 8),
 
                         // Duration estimate
                         if (scene.estimatedDurationSec != null)
-                          _Badge(
-                            icon: Icons.timer_outlined,
-                            label: '${scene.estimatedDurationSec}s',
+                          Expanded(
+                            child: _Badge(
+                              icon: Icons.timer_outlined,
+                              label: '${scene.estimatedDurationSec}s',
+                            ),
                           ),
                       ],
                     ),
@@ -188,8 +191,7 @@ class SceneCard extends StatelessWidget {
                         child: Row(
                           children: [
                             Icon(Icons.call_split,
-                                size: 18,
-                                color: AppColors.sceneGray),
+                                size: 18, color: AppColors.sceneGray),
                             SizedBox(width: 8),
                             Text('Split Scene'),
                           ],
@@ -201,8 +203,7 @@ class SceneCard extends StatelessWidget {
                         child: Row(
                           children: [
                             Icon(Icons.merge,
-                                size: 18,
-                                color: AppColors.sceneGray),
+                                size: 18, color: AppColors.sceneGray),
                             SizedBox(width: 8),
                             Text('Merge with Next'),
                           ],
@@ -214,12 +215,10 @@ class SceneCard extends StatelessWidget {
                         child: Row(
                           children: [
                             Icon(Icons.delete_outline,
-                                size: 18,
-                                color: AppColors.errorRed),
+                                size: 18, color: AppColors.errorRed),
                             SizedBox(width: 8),
                             Text('Delete Scene',
-                                style: TextStyle(
-                                    color: AppColors.errorRed)),
+                                style: TextStyle(color: AppColors.errorRed)),
                           ],
                         ),
                       ),
@@ -254,12 +253,16 @@ class _Badge extends StatelessWidget {
       children: [
         Icon(icon, size: 12, color: color),
         const SizedBox(width: 3),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            color: color,
-            fontWeight: highlight ? FontWeight.w600 : FontWeight.normal,
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              color: color,
+              fontWeight: highlight ? FontWeight.w600 : FontWeight.normal,
+            ),
+            overflow: TextOverflow.ellipsis,
+            maxLines: 1,
           ),
         ),
       ],
