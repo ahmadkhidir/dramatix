@@ -128,6 +128,12 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
   Set<String> _selectedTraits = {};
   bool _saveToCastLibrary = false;
 
+  /// Counter for generating temporary local IDs for unsaved drafts.
+  int _localIdCounter = 0;
+
+  /// Character IDs that exist only locally (not yet persisted to backend).
+  final Set<String> _draftIds = {};
+
   @override
   void initState() {
     super.initState();
@@ -252,36 +258,38 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
   // Character CRUD
   // -----------------------------------------------------------------------
 
-  Future<void> _addNewCharacter() async {
+  void _addNewCharacter() {
     if (_characters.length >= kMaxCharactersPerStory) return;
 
+    // Save current form state before switching to the new character
     _saveCurrentToCharacter();
 
-    setState(() => _isSaving = true);
-    try {
-      final service =
-          context.read<ServicesProvider>().characterService;
-      final newChar = await service.createCharacter(
-        name: 'New Character',
-        storyId: widget.storyId,
-        isCastMember: _saveToCastLibrary,
-      );
-      setState(() {
-        _characters.add(newChar);
-        _selectedIndex = _characters.length - 1;
-        _populateForm(newChar);
-        _isSaving = false;
-      });
-    } catch (e) {
-      setState(() {
-        _error = e.toString();
-        _isSaving = false;
-      });
-    }
+    // Create a local draft — no API call until explicit save
+    _localIdCounter++;
+    final localId = 'draft_$_localIdCounter';
+    final draft = Character(
+      characterId: localId,
+      userId: '',
+      storyId: widget.storyId,
+      name: 'New Character',
+      isCastMember: _saveToCastLibrary,
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
+
+    setState(() {
+      _characters.add(draft);
+      _draftIds.add(localId);
+      _selectedIndex = _characters.length - 1;
+      _populateForm(draft);
+    });
   }
 
   Future<void> _deleteCharacter(int index) async {
     final character = _characters[index];
+    final isLocal = _draftIds.contains(character.characterId);
+
+    // Confirm deletion
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -307,8 +315,19 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
     if (confirmed != true) return;
 
     _saveCurrentToCharacter();
-    setState(() => _isSaving = true);
 
+    // If it's a local draft, just remove from the list — no API call.
+    if (isLocal) {
+      setState(() {
+        _draftIds.remove(character.characterId);
+        _characters.removeAt(index);
+        _updateSelectionAfterDelete(index);
+      });
+      return;
+    }
+
+    // Persisted character — delete via API.
+    setState(() => _isSaving = true);
     try {
       final service =
           context.read<ServicesProvider>().characterService;
@@ -317,18 +336,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
       setState(() {
         _characters.removeAt(index);
         _isSaving = false;
-        if (_characters.isEmpty) {
-          _selectedIndex = null;
-          _clearForm();
-        } else if (_selectedIndex != null && _selectedIndex! >= _characters.length) {
-          _selectedIndex = _characters.length - 1;
-          _populateForm(_characters[_selectedIndex!]);
-        } else if (_selectedIndex == index) {
-          _selectedIndex = index < _characters.length ? index : null;
-          if (_selectedIndex != null) {
-            _populateForm(_characters[_selectedIndex!]);
-          }
-        }
+        _updateSelectionAfterDelete(index);
       });
     } catch (e) {
       setState(() {
@@ -338,44 +346,99 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
     }
   }
 
-  Future<void> _saveCurrentCharacter() async {
+  /// Update the selected index after a character is removed.
+  void _updateSelectionAfterDelete(int removedIndex) {
+    if (_characters.isEmpty) {
+      _selectedIndex = null;
+      _clearForm();
+    } else if (_selectedIndex != null &&
+        _selectedIndex! >= _characters.length) {
+      _selectedIndex = _characters.length - 1;
+      if (_selectedIndex != null) {
+        _populateForm(_characters[_selectedIndex!]);
+      }
+    } else if (_selectedIndex == removedIndex) {
+      _selectedIndex =
+          removedIndex < _characters.length ? removedIndex : null;
+      if (_selectedIndex != null) {
+        _populateForm(_characters[_selectedIndex!]);
+      }
+    }
+  }
+
+  Future<bool> _saveCurrentCharacter() async {
     if (_selectedIndex == null || _selectedIndex! >= _characters.length) {
-      return;
+      return false;
     }
     _saveCurrentToCharacter();
     final character = _characters[_selectedIndex!];
+    final isLocal = _draftIds.contains(character.characterId);
+
+    // Skip save if the character has no meaningful data yet
+    if (character.name.isEmpty || character.name == 'New Character') {
+      return false;
+    }
 
     setState(() => _isSaving = true);
     try {
       final service =
           context.read<ServicesProvider>().characterService;
-      final updated = await service.updateCharacter(
-        character.characterId,
-        name: character.name,
-        role: character.role,
-        visualAttributes: character.visualAttributes,
-        voiceAttributes: character.voiceAttributes,
-        personalityTraits: character.personalityTraits,
-        relationships: character.relationships,
-        isCastMember: character.isCastMember,
-      );
+
+      Character saved;
+      if (isLocal) {
+        // Draft → create via POST
+        saved = await service.createCharacter(
+          name: character.name,
+          storyId: character.storyId,
+          role: character.role,
+          visualAttributes: character.visualAttributes,
+          voiceAttributes: character.voiceAttributes,
+          personalityTraits: character.personalityTraits,
+          speechPatterns: character.speechPatterns,
+          relationships: character.relationships,
+          isCastMember: character.isCastMember,
+        );
+        // Replace the local draft with the persisted character
+        _draftIds.remove(character.characterId);
+      } else {
+        // Persisted → update via PATCH
+        saved = await service.updateCharacter(
+          character.characterId,
+          name: character.name,
+          role: character.role,
+          visualAttributes: character.visualAttributes,
+          voiceAttributes: character.voiceAttributes,
+          personalityTraits: character.personalityTraits,
+          relationships: character.relationships,
+          isCastMember: character.isCastMember,
+        );
+      }
+
       setState(() {
-        _characters[_selectedIndex!] = updated;
+        _characters[_selectedIndex!] = saved;
         _isSaving = false;
       });
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Character saved'),
-            duration: Duration(seconds: 1),
+          SnackBar(
+            content: Text(isLocal ? 'Character created' : 'Character saved'),
+            duration: const Duration(seconds: 1),
           ),
         );
       }
+      return true;
     } catch (e) {
       setState(() {
         _error = e.toString();
         _isSaving = false;
       });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Save failed: $e')),
+        );
+      }
+      return false;
     }
   }
 
@@ -390,6 +453,162 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
     _pace = 0.5;
     _selectedTraits = {};
     _saveToCastLibrary = false;
+    _draftIds.clear();
+    _localIdCounter = 0;
+  }
+
+  // -----------------------------------------------------------------------
+  // "Other" custom value dialog
+  // -----------------------------------------------------------------------
+
+  /// Show a dialog allowing the user to type a custom value
+  /// that isn't in the predefined options list.
+  Future<String?> _showOtherDialog({
+    required String title,
+    required String label,
+    String hint = 'Type your own...',
+    String? initialValue,
+  }) {
+    final controller = TextEditingController(text: initialValue ?? '');
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: TextField(
+          controller: controller,
+          decoration: InputDecoration(
+            labelText: label,
+            hintText: hint,
+            border: const OutlineInputBorder(),
+          ),
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          onSubmitted: (value) {
+            if (value.trim().isNotEmpty) {
+              Navigator.pop(ctx, value.trim());
+            }
+          },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              final value = controller.text.trim();
+              if (value.isNotEmpty) {
+                Navigator.pop(ctx, value);
+              }
+            },
+            child: const Text('Add'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Build a small outlined "Other..." chip that triggers the custom input dialog.
+  Widget _buildOtherChip({
+    required String label,
+    required Future<void> Function() onTap,
+  }) {
+    return ActionChip(
+      avatar: const Icon(Icons.add, size: 16),
+      label: Text(label),
+      onPressed: onTap,
+      side: BorderSide(
+        color: AppColors.sceneGray.withValues(alpha: 0.5),
+      ),
+      backgroundColor: Colors.transparent,
+    );
+  }
+
+  /// Build the role chips including any custom value.
+  List<Widget> _buildRoleChips() {
+    final chips = <Widget>[];
+    for (final role in kRoles) {
+      final isSelected = _selectedRole == role;
+      chips.add(ChoiceChip(
+        label: Text(role),
+        selected: isSelected,
+        onSelected: (selected) {
+          setState(() => _selectedRole = selected ? role : null);
+        },
+      ));
+    }
+    // Show custom role as a selected chip if present
+    if (_selectedRole != null && !kRoles.contains(_selectedRole!)) {
+      chips.add(ChoiceChip(
+        label: Text(_selectedRole!),
+        selected: true,
+        onSelected: (_) {
+          setState(() => _selectedRole = null);
+        },
+      ));
+    }
+    return chips;
+  }
+
+  /// Build the voice tone chips including any custom value.
+  List<Widget> _buildToneChips() {
+    final chips = <Widget>[];
+    for (final tone in kVoiceTones) {
+      final isSelected = _selectedTone == tone;
+      chips.add(ChoiceChip(
+        label: Text(tone),
+        selected: isSelected,
+        onSelected: (selected) {
+          setState(() => _selectedTone = selected ? tone : null);
+        },
+      ));
+    }
+    // Show custom tone as a selected chip if present
+    if (_selectedTone != null && !kVoiceTones.contains(_selectedTone!)) {
+      chips.add(ChoiceChip(
+        label: Text(_selectedTone!),
+        selected: true,
+        onSelected: (_) {
+          setState(() => _selectedTone = null);
+        },
+      ));
+    }
+    return chips;
+  }
+
+  /// Build the personality trait chips including any custom values.
+  List<Widget> _buildTraitChips() {
+    final chips = <Widget>[];
+    // Predefined traits
+    for (final trait in kPersonalityTraits) {
+      final isSelected = _selectedTraits.contains(trait);
+      chips.add(FilterChip(
+        label: Text(trait),
+        selected: isSelected,
+        onSelected: (selected) {
+          setState(() {
+            if (selected) {
+              _selectedTraits.add(trait);
+            } else {
+              _selectedTraits.remove(trait);
+            }
+          });
+        },
+      ));
+    }
+    // Custom traits
+    for (final trait in _selectedTraits) {
+      if (!kPersonalityTraits.contains(trait)) {
+        chips.add(FilterChip(
+          label: Text(trait),
+          selected: true,
+          onSelected: (_) {
+            setState(() => _selectedTraits.remove(trait));
+          },
+        ));
+      }
+    }
+    return chips;
   }
 
   // -----------------------------------------------------------------------
@@ -644,18 +863,26 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: kRoles.map((role) {
-              final isSelected = _selectedRole == role;
-              return ChoiceChip(
-                label: Text(role),
-                selected: isSelected,
-                onSelected: (selected) {
-                  setState(() {
-                    _selectedRole = selected ? role : null;
-                  });
+            children: [
+              ..._buildRoleChips(),
+              _buildOtherChip(
+                label: 'Other...',
+                onTap: () async {
+                  final custom = await _showOtherDialog(
+                    title: 'Custom Role',
+                    label: 'Role',
+                    hint: 'e.g. Anti-Hero, Narrator...',
+                    initialValue: _selectedRole != null &&
+                            !kRoles.contains(_selectedRole)
+                        ? _selectedRole
+                        : null,
+                  );
+                  if (custom != null && mounted) {
+                    setState(() => _selectedRole = custom);
+                  }
                 },
-              );
-            }).toList(),
+              ),
+            ],
           ),
           const SizedBox(height: 20),
 
@@ -686,18 +913,26 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: kVoiceTones.map((tone) {
-              final isSelected = _selectedTone == tone;
-              return ChoiceChip(
-                label: Text(tone),
-                selected: isSelected,
-                onSelected: (selected) {
-                  setState(() {
-                    _selectedTone = selected ? tone : null;
-                  });
+            children: [
+              ..._buildToneChips(),
+              _buildOtherChip(
+                label: 'Other...',
+                onTap: () async {
+                  final custom = await _showOtherDialog(
+                    title: 'Custom Voice Tone',
+                    label: 'Tone',
+                    hint: 'e.g. Whispery, Nasal, Hoarse...',
+                    initialValue: _selectedTone != null &&
+                            !kVoiceTones.contains(_selectedTone)
+                        ? _selectedTone
+                        : null,
+                  );
+                  if (custom != null && mounted) {
+                    setState(() => _selectedTone = custom);
+                  }
                 },
-              );
-            }).toList(),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
 
@@ -750,22 +985,22 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: kPersonalityTraits.map((trait) {
-              final isSelected = _selectedTraits.contains(trait);
-              return FilterChip(
-                label: Text(trait),
-                selected: isSelected,
-                onSelected: (selected) {
-                  setState(() {
-                    if (selected) {
-                      _selectedTraits.add(trait);
-                    } else {
-                      _selectedTraits.remove(trait);
-                    }
-                  });
+            children: [
+              ..._buildTraitChips(),
+              _buildOtherChip(
+                label: 'Other...',
+                onTap: () async {
+                  final custom = await _showOtherDialog(
+                    title: 'Custom Personality Trait',
+                    label: 'Trait',
+                    hint: 'e.g. Quirky, Melancholic, Fearless...',
+                  );
+                  if (custom != null && mounted) {
+                    setState(() => _selectedTraits.add(custom));
+                  }
                 },
-              );
-            }).toList(),
+              ),
+            ],
           ),
           const SizedBox(height: 20),
 
@@ -931,8 +1166,9 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
           onPressed: _isSaving
               ? null
               : () async {
-                  await _saveCurrentCharacter();
-                  if (mounted && widget.onProceedToScenes != null) {
+                  // Save all drafts before proceeding
+                  final ok = await _saveCurrentCharacter();
+                  if (ok && mounted && widget.onProceedToScenes != null) {
                     widget.onProceedToScenes!();
                   }
                 },

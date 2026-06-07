@@ -6,6 +6,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/character.dart';
@@ -375,9 +376,9 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
     switch (action) {
       case 'edit':
         if (_character != null) {
-          await Navigator.pushNamed(
-            context,
-            '/character/${_character!.characterId}/edit',
+          await context.pushNamed(
+            'characterEdit',
+            pathParameters: {'id': _character!.characterId},
           );
           _load(); // Reload after edit
         }

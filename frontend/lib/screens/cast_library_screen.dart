@@ -6,6 +6,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/character.dart';
@@ -237,11 +238,11 @@ class _CastLibraryScreenState extends State<CastLibraryScreen> {
   }
 
   void _navigateToCreator() {
-    Navigator.pushNamed(context, '/character/new').then((_) => _load());
+    context.pushNamed('characterNew').then((_) => _load());
   }
 
   void _navigateToDetail(String characterId) {
-    Navigator.pushNamed(context, '/character/$characterId')
+    context.pushNamed('characterDetail', pathParameters: {'id': characterId})
         .then((_) => _load());
   }
 
@@ -257,9 +258,9 @@ class _CastLibraryScreenState extends State<CastLibraryScreen> {
               title: const Text('Edit'),
               onTap: () {
                 Navigator.pop(ctx);
-                Navigator.pushNamed(
-                  context,
-                  '/character/${character.characterId}/edit',
+                context.pushNamed(
+                  'characterEdit',
+                  pathParameters: {'id': character.characterId},
                 ).then((_) => _load());
               },
             ),
