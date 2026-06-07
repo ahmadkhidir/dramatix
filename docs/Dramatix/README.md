@@ -54,8 +54,8 @@ Dramatix is not a narrated story generator or a general-purpose text-to-video to
 - **First-Mover in Dialogue-Only Video Generation**: While many tools generate narrated content or talking-head videos, few focus specifically on multi-character dialogue scenes — a differentiated niche with less competition.
 
 ### Threats
-- **Big Tech Entry**: OpenAI (Sora), Google (Veo), Meta, and others are rapidly advancing video generation. They could add multi-character dialogue features to their platforms, absorbing Dramatix's niche.
-- **Model Deprecation Risk**: Dramatix abstracts the underlying model from users — but if a key provider like Kling or Veo changes pricing, deprecates an API, or restricts usage, it could break the product experience.
+- **Big Tech Entry**: OpenAI (Sora), Google (Veo, Gemini), Meta, and others are rapidly advancing video generation. They could add multi-character dialogue features to their platforms, absorbing Dramatix's niche.
+- **Model Deprecation Risk**: Dramatix abstracts the underlying model from users — but if a key provider like Kling, Gemini, or Veo changes pricing, deprecates an API, or restricts usage, it could break the product experience.
 - **Content Moderation Complexity**: Character dialogue introduces new moderation challenges — characters could be prompted to say harmful things, requiring robust input/output filtering beyond what simple narration needs.
 - **Copyright & Likeness Issues**: Users may try to generate characters resembling celebrities or IP-protected figures. Legal exposure is higher with visual character performance than with narrated audio.
 - **Adoption Friction**: Users familiar with simple text-to-video tools may find Dramatix's structured prompt system (character attributes, scene references, transition context) too complex, limiting mainstream adoption.

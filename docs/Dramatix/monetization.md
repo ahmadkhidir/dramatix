@@ -79,7 +79,7 @@ Dramatix uses a **credit-based model** where users purchase credit packs and spe
 
 | Stage | Component | Provider | Est. Cost | Notes |
 |-------|-----------|----------|-----------|-------|
-| **Stage 1** | Scene image gen | Image model (SDXL-tier) | $0.01 – $0.05 | One image per segment |
+| **Stage 1** | Scene image gen | Image model (Gemini / SDXL-tier) | $0.01 – $0.05 | One image per segment |
 | **Stage 2** | Video gen (30 sec) | Video model (Kling/Veo-tier) | $0.08 – $0.30 | Model-dependent; bulk discounts |
 | **Overhead** | Prompt building, routing, storage, CDN | Internal infra | $0.02 – $0.05 | Compute + bandwidth + storage |
 | **Total per segment** | | | **$0.11 – $0.40** | Varies by model, provider, duration |

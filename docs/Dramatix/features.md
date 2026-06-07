@@ -151,7 +151,7 @@ Assembles Stage 1 (scene image) and Stage 2 (video) prompts from scene data, cha
 | **Depends on** | F-006 |
 | **Blocks** | F-008, F-010 |
 
-Integrate one image model via adapter to generate scene frames capturing all characters in setting. Generates a single scene image per segment that serves as the primary visual anchor for Stage 2. Generation target: 2-5 seconds. Supports up to 3 retries per segment. Saves result to R2/MinIO with thumbnail. Tracks generation job metadata (model, provider, prompt, timing, cost).
+Integrate one image model via adapter to generate scene frames capturing all characters in setting. Generates a single scene image per segment that serves as the primary visual anchor for Stage 2. Multiple image model options available (including Gemini for high-quality stills). Generation target: 2-5 seconds. Supports up to 3 retries per segment. Saves result to R2/MinIO with thumbnail. Tracks generation job metadata (model, provider, prompt, timing, cost).
 
 **Acceptance Criteria**:
 - Generate scene image from Stage 1 prompt
@@ -378,7 +378,7 @@ Input text filtering for story premises, character descriptions, and dialogue sc
 | **Depends on** | F-007, F-008 |
 | **Blocks** | F-103 |
 
-Adapter pattern supporting multiple AI providers behind user-friendly labels (Spotlight/Limelight/Premiere). Automatic model routing based on scene requirements. Fallback routing on provider failure. Users select model tier per story with capability descriptions and cost comparison.
+Adapter pattern supporting multiple AI providers behind user-friendly labels (Spotlight/Limelight/Premiere). Each provider declares its capabilities (image generation, video generation, or both) via `get_capabilities()`. Providers include Kling (image + video), Veo (video), Sora (video), and Gemini (image only). Automatic model routing based on scene requirements and provider capabilities. Fallback routing on provider failure. Users select model tier per story with capability descriptions and cost comparison.
 
 **Acceptance Criteria**:
 - 3 model tiers: Spotlight (balanced), Limelight (expressive faces), Premiere (cinematic)

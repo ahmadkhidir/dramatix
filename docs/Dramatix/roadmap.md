@@ -138,7 +138,7 @@ gantt
 | **Frontend** | Character Creator screen (horizontal character avatar row, form: name, visual attr, voice attr, personality chips, relationship note, ref image upload/generate), CharacterPicker bottom sheet, auto-generate ref image loading state | 7d |
 | **Infra** | R2 bucket setup, MinIO local config, IAM roles for Lambda → R2 access | 2d |
 | **Design** | Character form layout, reference image grid (3 slots), voice attribute controls (tone selector, accent dropdown, pitch/pace sliders), personality chip row | 3d |
-| **AI/ML** | Reference image generation prompt template, image model adapter (single provider for MVP) | 1d |
+| **AI/ML** | Reference image generation prompt template, image model adapter (single provider for MVP; Gemini evaluated as candidate) | 1d |
 
 **Deliverables**: Users can create 1-4 characters per story with full visual/voice/personality profiles and reference images.
 
@@ -218,11 +218,11 @@ gantt
 
 | Layer | Work Items | Effort |
 |-------|-----------|--------|
-| **Backend** | Image model adapter (single provider for MVP: translate_prompt → provider-native format, generate_image, normalize_response), GenerationJob tracking (per-attempt metadata: model, provider, prompt, timing, cost), SQS message format + worker Lambda handler for Stage 1 jobs, retry logic (max 3, exponential backoff) | 6d |
+| **Backend** | Image model adapter (single provider for MVP: translate_prompt → provider-native format, generate_image, normalize_response; Gemini evaluated alongside other candidates), GenerationJob tracking (per-attempt metadata: model, provider, prompt, timing, cost), SQS message format + worker Lambda handler for Stage 1 jobs, retry logic (max 3, exponential backoff) | 6d |
 | **Frontend** | Generation Progress screen (Stage 1 row: pending → stage1_running spinner → stage1_completed thumbnail), segment list with SegmentStatusBadge | 3d |
 | **Infra** | SQS queue + DLQ for generation jobs, worker Lambda (Python 3.12, SQS trigger), R2 presigned URLs for upload | 3d |
 | **Design** | SegmentStatusBadge (gray/blue/green/red), stage progress indicator, thumbnail loading skeleton | 1d |
-| **AI/ML** | Image model provider evaluation and selection, prompt → image quality testing, retry parameter tuning | 1d |
+| **AI/ML** | Image model provider evaluation and selection (including Gemini), prompt → image quality testing, retry parameter tuning | 1d |
 
 **Deliverables**: Scene images generated from Stage 1 prompts. Progress visible in UI per segment. Retry with backoff on failure.
 
@@ -416,11 +416,11 @@ gantt
 
 | Layer | Work Items | Effort |
 |-------|-----------|--------|
-| **Backend** | ModelRouter service (route by label, resolve provider, fallback logic), Adapter pattern formalization (BaseModelAdapter ABC, KlingAdapter, VeoAdapter, SoraAdapter with translate_prompt, generate_image, generate_video, check_health), ModelProvider config in DB, provider health monitoring with auto-fallback, cost tracking per model tier | 8d |
+| **Backend** | ModelRouter service (route by label, resolve provider, fallback logic), Adapter pattern formalization (BaseModelAdapter ABC with `get_capabilities()` declaring image_generation / video_generation support; adapters: KlingAdapter, VeoAdapter, SoraAdapter, GeminiAdapter with translate_prompt, generate_image, generate_video, check_health), ModelProvider config in DB (with capabilities field), provider health monitoring with auto-fallback, cost tracking per model tier | 8d |
 | **Frontend** | Model Selector screen (3 model cards: Spotlight/Limelight/Premiere with capability tags, speed estimate, per-segment credit cost, sample thumbnail, auto-recommend badge), ModelChip component update (show selected tier with cost), tier-gated UI (free: Spotlight only, premium models show upgrade prompt) | 6d |
 | **Infra** | Additional provider API keys in Secrets Manager, provider-specific VPC endpoints if needed, rate limit monitoring per provider | 2d |
 | **Design** | Model card design (capability tags, speed indicator, cost badge), ModelChip variants per tier, upgrade prompt overlay | 2d |
-| **AI/ML** | Provider evaluation (Kling, Veo, Sora — quality benchmarks, cost analysis, capability mapping to Spotlight/Limelight/Premiere labels), fallback routing rules | 2d |
+| **AI/ML** | Provider evaluation (Kling, Veo, Sora, Gemini — quality benchmarks, cost analysis, capability mapping to Spotlight/Limelight/Premiere labels), fallback routing rules | 2d |
 
 ---
 

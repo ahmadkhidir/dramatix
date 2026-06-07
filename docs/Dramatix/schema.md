@@ -940,7 +940,7 @@ erDiagram
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://dramatix.com/schema/model-provider.schema.json",
   "title": "ModelProvider",
-  "description": "Configuration entry mapping a user-facing model label (Spotlight, Limelight, Premiere) to an AI provider and its adapter settings. Infrastructure config, not user-generated data.",
+  "description": "Configuration entry mapping a user-facing model label (Spotlight, Limelight, Premiere) to an AI provider and its adapter settings. Each provider declares its capabilities — which generation stages it supports. Infrastructure config, not user-generated data.",
   "type": "object",
   "properties": {
     "provider_id": {
@@ -956,17 +956,27 @@ erDiagram
     "provider_name": {
       "type": "string",
       "maxLength": 50,
-      "description": "AI provider name (Kling, Veo, Sora, etc.)"
+      "description": "AI provider name (Kling, Veo, Sora, Gemini, etc.)"
     },
     "provider_model_id": {
       "type": "string",
       "maxLength": 100,
       "description": "Provider-specific model identifier"
     },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["image_generation", "video_generation"]
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Which generation capabilities this model supports. image_generation = Stage 1 scene images. video_generation = Stage 2 animated video. A model can declare one or both."
+    },
     "stage": {
       "type": "string",
       "enum": ["stage1", "stage2", "both"],
-      "description": "Which pipeline stage(s) this provider handles"
+      "description": "DEPRECATED — use capabilities instead. Which pipeline stage(s) this provider handles."
     },
     "capability_descriptors": {
       "type": "array",
@@ -993,7 +1003,7 @@ erDiagram
       "description": "Configuration creation timestamp (UTC)"
     }
   },
-  "required": ["provider_id", "model_label", "provider_name", "stage", "is_active", "created_at"]
+  "required": ["provider_id", "model_label", "provider_name", "capabilities", "is_active", "created_at"]
 }
 ```
 

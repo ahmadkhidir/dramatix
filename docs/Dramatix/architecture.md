@@ -145,6 +145,7 @@ graph TD
         Kling["KlingAdapter"]
         Veo["VeoAdapter"]
         Sora["SoraAdapter"]
+        Gemini["GeminiAdapter"]
     end
     STORIES --> StorySvc
     CHARS --> CharSvc
@@ -163,6 +164,7 @@ graph TD
     Router --> Kling
     Router --> Veo
     Router --> Sora
+    Router --> Gemini
 ```
 
 ### Service Responsibilities
@@ -182,7 +184,7 @@ graph TD
 
 ### Adapter Pattern
 
-All AI provider adapters implement `BaseModelAdapter` with methods: `generate_image`, `generate_video`, `translate_prompt`, `check_health`, `get_capabilities`. Implementations: `KlingAdapter`, `VeoAdapter`, `SoraAdapter` in `backend/app/adapters/`.
+All AI provider adapters implement `BaseModelAdapter` with methods: `generate_image`, `generate_video`, `translate_prompt`, `check_health`, `get_capabilities`. Each adapter's `get_capabilities()` declares which generation stages the model supports — `image_generation` (Stage 1 scene images), `video_generation` (Stage 2 animated video), or both. Implementations: `KlingAdapter` (image + video), `VeoAdapter` (video), `SoraAdapter` (video), `GeminiAdapter` (image only) in `backend/app/adapters/`.
 
 ---
 
@@ -249,6 +251,8 @@ graph TD
     ADAPTER_A --> API_A["Kling API"]
     ADAPTER_B --> API_B["Veo API"]
     ADAPTER_C --> API_C["Sora API"]
+    ROUTER_MODEL -->|"Stage 1 Image Gen<br/>(cross-tier)"| ADAPTER_D["GeminiAdapter"]
+    ADAPTER_D --> API_D["Gemini API"]
 ```
 
 ### Two-Stage Generation Pipeline

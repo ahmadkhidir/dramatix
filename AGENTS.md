@@ -95,7 +95,8 @@ dramatix/
 │   │   │   ├── base.py
 │   │   │   ├── kling_adapter.py
 │   │   │   ├── veo_adapter.py
-│   │   │   └── sora_adapter.py
+│   │   │   ├── sora_adapter.py
+│   │   │   └── gemini_adapter.py
 │   │   ├── models/            # SQLModel ORM classes (DB table + API schema)
 │   │   │   ├── user.py
 │   │   │   ├── story.py
