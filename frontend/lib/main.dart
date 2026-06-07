@@ -1,13 +1,13 @@
 /// Dramatix — AI-powered dialogue-driven video story generation.
 ///
 /// Entry point. Initializes Firebase Auth and launches the app
-/// with Provider-based state management and go_router navigation.
+/// with Cubit-based state management and go_router navigation.
 library dramatix;
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
-import 'app.dart';
+import 'package:dramatix/app/app.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

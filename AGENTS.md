@@ -53,16 +53,31 @@ dramatix/
 ├── frontend/                  # Flutter mobile app
 │   ├── lib/
 │   │   ├── main.dart          # App entry point
-│   │   ├── app.dart           # MaterialApp.router + theme
-│   │   ├── config/            # App config, constants, env
-│   │   ├── routing/           # go_router configuration
-│   │   ├── models/            # Data models (fromJson/toJson)
-│   │   ├── services/          # API clients, auth, WebSocket
-│   │   ├── cubits/            # State management (flutter_bloc Cubits)
-│   │   ├── providers/         # DI container (ServicesProvider, non-ChangeNotifier)
-│   │   ├── screens/           # One file per screen (see screens.md)
-│   │   ├── widgets/           # Shared components (CreditBadge, CharacterCard, etc.)
-│   │   ├── theme/             # Color palette, typography, design tokens
+│   │   ├── app/               # App bootstrap (app.dart, app_router.dart)
+│   │   ├── core/              # Shared cross-cutting code
+│   │   │   ├── domain/
+│   │   │   │   └── entities/  # Shared models: Story, Character, Scene, User
+│   │   │   ├── theme/         # Color palette, typography, design tokens
+│   │   │   ├── constants/     # App config, env
+│   │   │   ├── widgets/       # Shared components (CreditBadge, CharacterCard, etc.)
+│   │   │   ├── network/       # ApiClient (HTTP + JWT)
+│   │   │   └── di/            # DI container (ServicesProvider)
+│   │   ├── features/          # Feature-first modules
+│   │   │   ├── auth/          # AuthCubit, SignIn, Splash, Onboarding, AppShell
+│   │   │   │   ├── data/      # AuthService (Firebase wrapper)
+│   │   │   │   └── presentation/
+│   │   │   ├── stories/       # Dashboard, My Stories, Story Detail, New Story
+│   │   │   │   ├── data/      # StoryService
+│   │   │   │   └── presentation/
+│   │   │   ├── characters/    # Cast Library, Character Create/Detail
+│   │   │   │   ├── data/      # CharacterService
+│   │   │   │   └── presentation/
+│   │   │   ├── scenes/        # Scene Planner, Dialogue Editor
+│   │   │   │   ├── data/      # SceneService
+│   │   │   │   └── presentation/
+│   │   │   └── profile/       # Profile screen
+│   │   │       ├── data/      # UserService
+│   │   │       └── presentation/
 │   │   └── l10n/              # Localization (future Phase 3)
 │   ├── test/
 │   │   ├── unit/
