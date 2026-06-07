@@ -6,11 +6,11 @@
 /// See docs/Dramatix/screens.md#18-profile for full specification.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
 
+import '../cubits/auth/auth_cubit.dart';
 import '../models/user.dart' as user_model;
-import '../providers/auth_provider.dart';
 import '../providers/services_provider.dart';
 import '../theme/app_colors.dart';
 
@@ -119,7 +119,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           TextButton(
             onPressed: () {
               Navigator.of(ctx).pop();
-              context.read<AuthProvider>().signOut();
+              context.read<AuthCubit>().signOut();
             },
             style: TextButton.styleFrom(foregroundColor: AppColors.errorRed),
             child: const Text('Sign Out'),
@@ -131,8 +131,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.watch<AuthProvider>();
-    final firebaseUser = auth.user;
+    // Watch auth state for Firebase user info (avatar, email, connected accounts).
+    final authState = context.select((AuthCubit cubit) => cubit.state);
+    final firebaseUser = authState.user;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Profile')),

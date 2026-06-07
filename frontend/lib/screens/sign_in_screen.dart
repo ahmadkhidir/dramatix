@@ -11,9 +11,9 @@
 /// See docs/Dramatix/screens.md#2-sign-in--sign-up.
 
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../providers/auth_provider.dart';
+import '../cubits/auth/auth_cubit.dart';
 import '../theme/app_colors.dart';
 
 class SignInScreen extends StatefulWidget {
@@ -48,13 +48,13 @@ class _SignInScreenState extends State<SignInScreen> {
 
   Future<void> _handleAppleSignIn() async {
     setState(() => _submitting = true);
-    await context.read<AuthProvider>().signInWithApple();
+    await context.read<AuthCubit>().signInWithApple();
     if (mounted) setState(() => _submitting = false);
   }
 
   Future<void> _handleGoogleSignIn() async {
     setState(() => _submitting = true);
-    await context.read<AuthProvider>().signInWithGoogle();
+    await context.read<AuthCubit>().signInWithGoogle();
     if (mounted) setState(() => _submitting = false);
   }
 
@@ -66,7 +66,7 @@ class _SignInScreenState extends State<SignInScreen> {
 
     setState(() => _submitting = true);
 
-    final auth = context.read<AuthProvider>();
+    final auth = context.read<AuthCubit>();
     if (_isSignUp) {
       await auth.signUpWithEmail(email: email, password: password);
     } else {
@@ -79,11 +79,10 @@ class _SignInScreenState extends State<SignInScreen> {
   void _handleForgotPassword() {
     final email = _emailController.text.trim();
     if (email.isEmpty) {
-      context.read<AuthProvider>();
-      // Clear error and show prompt
+      // Clear error and show prompt hint
       return;
     }
-    context.read<AuthProvider>().sendPasswordReset(email);
+    context.read<AuthCubit>().sendPasswordReset(email);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -95,8 +94,8 @@ class _SignInScreenState extends State<SignInScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.watch<AuthProvider>();
-    final error = auth.authError;
+    // Watch only the authError from the cubit (avoids full rebuilds).
+    final error = context.select((AuthCubit cubit) => cubit.state.authError);
 
     return Scaffold(
       backgroundColor: AppColors.backstageBlack,
@@ -132,8 +131,8 @@ class _SignInScreenState extends State<SignInScreen> {
                 Text(
                   'Your characters are waiting.',
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: Colors.white70,
-                  ),
+                        color: Colors.white70,
+                      ),
                 ),
                 const SizedBox(height: 40),
 

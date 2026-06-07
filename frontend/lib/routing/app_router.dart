@@ -6,13 +6,18 @@
 /// top-level routes pushed on top of the shell.
 ///
 /// Auth gating via redirect: unauthenticated users are redirected
-/// to Sign In when accessing protected routes.
+/// to Sign In when accessing protected routes. Uses [GoRouterRefreshStream]
+/// to listen for [AuthCubit] state changes via [_CubitListenable].
 ///
 /// Phase 1 routes are defined here; Phase 2/3 routes added in later slices.
 
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 
-import '../providers/auth_provider.dart';
+import '../cubits/auth/auth_cubit.dart';
+import '../cubits/auth/auth_state.dart';
 import '../screens/app_shell.dart';
 import '../screens/cast_library_screen.dart';
 import '../screens/character_create_screen.dart';
@@ -33,20 +38,23 @@ import '../screens/story_review_screen.dart';
 class AppRouter {
   AppRouter._();
 
-  /// Create the router with auth gating, using the given [authProvider]
+  /// Create the router with auth gating, using the given [authCubit]
   /// to determine whether the user has access to protected routes.
-  static GoRouter create(AuthProvider authProvider) {
+  ///
+  /// Uses [_CubitListenable] to rebuild the router when auth state changes.
+  static GoRouter create(AuthCubit authCubit) {
     return GoRouter(
       initialLocation: '/splash',
       debugLogDiagnostics: true,
-      refreshListenable: authProvider,
+      refreshListenable: _CubitListenable(authCubit),
       redirect: (context, state) {
-        final isAuthenticated = authProvider.isAuthenticated;
-        final isNewUser = authProvider.isNewUser;
+        final authState = authCubit.state;
+        final isAuthenticated = authState.isAuthenticated;
+        final isNewUser = authState.isNewUser;
         final isOnSplash = state.matchedLocation == '/splash';
         final isOnSignIn = state.matchedLocation == '/sign-in';
         final isOnOnboarding = state.matchedLocation == '/onboarding';
-        final isAuthUnknown = authProvider.status == AuthStatus.unknown;
+        final isAuthUnknown = authState.status == AuthStatus.unknown;
 
         // Wait for auth state to resolve on splash screen.
         if (isOnSplash && isAuthUnknown) return null;
@@ -171,8 +179,7 @@ class AppRouter {
           path: '/character/:id/edit',
           name: 'characterEdit',
           builder: (context, state) => CharacterCreateScreen(
-            storyId:
-                state.uri.queryParameters['story_id'],
+            storyId: state.uri.queryParameters['story_id'],
           ),
         ),
 
@@ -216,5 +223,28 @@ class AppRouter {
         ),
       ],
     );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Listenable adapter for Cubit → GoRouter
+// ---------------------------------------------------------------------------
+
+/// Wraps an [AuthCubit] stream into a [ChangeNotifier] so GoRouter can
+/// rebuild routes when auth state changes.
+///
+/// GoRouter's `refreshListenable` expects a [Listenable]; this adapter
+/// bridges the gap from the reactive [Cubit.stream].
+class _CubitListenable extends ChangeNotifier {
+  _CubitListenable(AuthCubit cubit) {
+    _subscription = cubit.stream.listen((_) => notifyListeners());
+  }
+
+  late final StreamSubscription<AuthState> _subscription;
+
+  @override
+  void dispose() {
+    _subscription.cancel();
+    super.dispose();
   }
 }

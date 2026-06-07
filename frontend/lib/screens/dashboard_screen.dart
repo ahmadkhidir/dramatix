@@ -13,7 +13,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../models/dashboard.dart' as dash;
 import '../models/story.dart' as story_model;

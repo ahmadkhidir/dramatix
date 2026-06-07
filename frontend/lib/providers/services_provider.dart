@@ -1,10 +1,11 @@
 /// Services provider — holds API client and domain service instances.
 ///
-/// Created once at the app root and injected via Provider.
+/// A plain dependency-injection container (no longer a ChangeNotifier).
+/// Provided via [RepositoryProvider] at the app root. Access anywhere
+/// in the widget tree via `context.read<ServicesProvider>()`.
+///
 /// Depends on AuthService for JWT token retrieval.
 library;
-
-import 'package:flutter/foundation.dart';
 
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
@@ -13,11 +14,8 @@ import '../services/scene_service.dart';
 import '../services/story_service.dart';
 import '../services/user_service.dart';
 
-/// Central provider for API clients and domain services.
-///
-/// Add this to the widget tree above `MaterialApp.router` alongside
-/// `AuthProvider`, and access via `context.read<ServicesProvider>()`.
-class ServicesProvider extends ChangeNotifier {
+/// Central DI container for API clients and domain services.
+class ServicesProvider {
   ServicesProvider({required AuthService authService})
       : _apiClient = ApiClient(authService: authService) {
     _userService = UserService(apiClient: _apiClient);
@@ -44,9 +42,8 @@ class ServicesProvider extends ChangeNotifier {
   /// Service for scene CRUD, reorder, split, merge, and auto-plan.
   SceneService get sceneService => _sceneService;
 
-  @override
+  /// Release underlying resources (API client).
   void dispose() {
     _apiClient.dispose();
-    super.dispose();
   }
 }

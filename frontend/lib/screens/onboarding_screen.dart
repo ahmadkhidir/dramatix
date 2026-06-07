@@ -7,10 +7,10 @@
 /// See docs/Dramatix/screens.md#3-onboarding-wizard.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
 
-import '../providers/auth_provider.dart';
+import '../cubits/auth/auth_cubit.dart';
 import '../theme/app_colors.dart';
 
 class OnboardingScreen extends StatelessWidget {
@@ -18,7 +18,7 @@ class OnboardingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.read<AuthProvider>();
+    final authCubit = context.read<AuthCubit>();
 
     return Scaffold(
       backgroundColor: AppColors.backstageBlack,
@@ -83,7 +83,7 @@ class OnboardingScreen extends StatelessWidget {
                   onPressed: () {
                     // For now, skip straight to dashboard.
                     // Full wizard implemented in Slice 1.14.
-                    auth.completeOnboarding();
+                    authCubit.completeOnboarding();
                     context.go('/dashboard');
                   },
                   child: const Text('Get Started'),
@@ -94,7 +94,7 @@ class OnboardingScreen extends StatelessWidget {
               // Skip wizard
               TextButton(
                 onPressed: () {
-                  auth.completeOnboarding();
+                  authCubit.completeOnboarding();
                   context.go('/dashboard');
                 },
                 child: const Text(

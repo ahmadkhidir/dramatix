@@ -58,7 +58,8 @@ dramatix/
 │   │   ├── routing/           # go_router configuration
 │   │   ├── models/            # Data models (fromJson/toJson)
 │   │   ├── services/          # API clients, auth, WebSocket
-│   │   ├── providers/         # State management (Riverpod / Provider)
+│   │   ├── cubits/            # State management (flutter_bloc Cubits)
+│   │   ├── providers/         # DI container (ServicesProvider, non-ChangeNotifier)
 │   │   ├── screens/           # One file per screen (see screens.md)
 │   │   ├── widgets/           # Shared components (CreditBadge, CharacterCard, etc.)
 │   │   ├── theme/             # Color palette, typography, design tokens
@@ -157,7 +158,7 @@ dramatix/
 ### Dart / Flutter (Frontend)
 - **Formatter**: `dart format` (line length 80)
 - **Linter**: `flutter_lints` (core set) — extend with `require_trailing_commas`, `prefer_const_constructors`
-- **State management**: Provider or Riverpod — pick one and use consistently.
+- **State management**: flutter_bloc (Cubit pattern). One Cubit per feature domain. Cubits extend `Cubit<State>` from `package:flutter_bloc`. States are immutable data classes with `copyWith`. Use `BlocBuilder`/`BlocSelector` for reactive UI, `context.read<Cubit>()` for method calls. DI via `RepositoryProvider` for plain service classes.
 - **Widget structure**: One widget per file (with private sub-widgets in the same file when they are only used there).
 - **Routing**: `go_router` with typed routes. Route paths mirror screen names (e.g., `/dashboard`, `/story/:id`).
 - **Models**: `fromJson`/`toJson` factory constructors. Use `json_serializable` for codegen if model count grows.
@@ -188,7 +189,7 @@ dramatix/
 4. **Run tests before pushing** — `dart test` (Flutter), `pytest` (Python). CI enforces this.
 5. **Run linters before committing** — `dart analyze` and `ruff check` must pass.
 6. **Use feature branches** — Branch naming: `feat/F-XXX-short-description` or `fix/issue-description`.
-7. **Prefer functional components with hooks** — In Flutter, use `StatefulWidget` with hooks where appropriate. Keep widgets small and composable.
+7. **Use Cubits for state management** — Extend `Cubit<State>` from `package:flutter_bloc`. States are immutable with `copyWith`. Use `BlocBuilder`/`BlocSelector` for reactive UI, `context.read<Cubit>()` for method calls. DI plain services via `RepositoryProvider`.
 8. **Service classes extend `BaseService`** — All backend logic lives in injectable services. Route handlers are thin — validate, call service, return response.
 9. **SQLModel for everything** — One class = DB table + API schema. Use SQLModel's relationship helpers for joins.
 10. **WebSocket events follow protocol** — Events documented in [Architecture](docs/Dramatix/architecture.md#websocket-protocol-generation-progress-streaming). Include `seq` numbers.
@@ -308,7 +309,7 @@ cd infra && terraform fmt -recursive
 The following structural decisions are **derived from docs but not explicitly confirmed**:
 
 1. **Monorepo structure** — `frontend/` and `backend/` as sibling directories under the project root. The docs do not specify; this is the most common layout for Flutter + Python projects.
-2. **State management** — Provider or Riverpod. Not specified in docs. Suggested as reasonable defaults for Flutter.
+2. **State management** — flutter_bloc with Cubit pattern. Confirmed by project lead (June 2025). Replaces the previous Provider/Riverpod placeholder.
 3. **Python line length** — Set to 100 (Black default is 88). A reasonable compromise for readability.
 4. **Dart line length** — Set to 80 (standard `dart format` default).
 5. **Test directories** — `tests/` in backend, `test/` in frontend. Standard for each ecosystem.

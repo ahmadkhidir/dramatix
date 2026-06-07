@@ -6,10 +6,11 @@
 ///   - Not authenticated → Sign In
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
 
-import '../providers/auth_provider.dart';
+import '../cubits/auth/auth_cubit.dart';
+import '../cubits/auth/auth_state.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -46,7 +47,7 @@ class SplashScreenState extends State<SplashScreen>
   }
 
   /// Check auth state and navigate. Called after the splash animation
-  /// completes and the auth provider has resolved the session.
+  /// completes and the auth cubit has resolved the session.
   void _navigateBasedOnAuth(AuthStatus status) {
     if (_checkedAuth) return;
     _checkedAuth = true;
@@ -58,19 +59,19 @@ class SplashScreenState extends State<SplashScreen>
     } else if (status == AuthStatus.unauthenticated) {
       context.go('/sign-in');
     }
-    // If status is still unknown (rare), wait for the provider to update.
+    // If status is still unknown (rare), wait for the cubit to update.
   }
 
   @override
   Widget build(BuildContext context) {
-    // Listen to auth state changes and navigate once resolved.
-    final authProvider = context.watch<AuthProvider>();
+    // Watch auth state and navigate once resolved.
+    final authState = context.select((AuthCubit cubit) => cubit.state);
 
     // Navigate once auth status is known.
-    if (authProvider.status != AuthStatus.unknown) {
+    if (authState.status != AuthStatus.unknown) {
       // Use addPostFrameCallback to avoid building during build.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _navigateBasedOnAuth(authProvider.status);
+        _navigateBasedOnAuth(authState.status);
       });
     }
 
@@ -112,21 +113,21 @@ class SplashScreenState extends State<SplashScreen>
               Text(
                 'Dramatix',
                 style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 2,
-                ),
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 2,
+                    ),
               ),
               const SizedBox(height: 8),
               Text(
                 'Your characters are waiting.',
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: Colors.white70,
-                ),
+                      color: Colors.white70,
+                    ),
               ),
               const SizedBox(height: 48),
               // Loading indicator shown while auth state is resolving
-              if (authProvider.status == AuthStatus.unknown)
+              if (authState.status == AuthStatus.unknown)
                 SizedBox(
                   width: 24,
                   height: 24,
