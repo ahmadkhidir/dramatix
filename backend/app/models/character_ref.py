@@ -1,6 +1,6 @@
 """CharacterRef model — reference images for character visual consistency.
 
-Each character can have up to 3 reference images (enforced at service layer).
+Each character can have up to 1 reference image (enforced at service layer).
 Images are either user-uploaded (gallery/camera) or system-generated via AI.
 
 See docs/Dramatix/schema.md for the canonical JSON Schema definition.

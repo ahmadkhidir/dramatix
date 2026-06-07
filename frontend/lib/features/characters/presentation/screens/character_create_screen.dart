@@ -13,6 +13,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:dramatix/core/domain/entities/character.dart';
 import 'package:dramatix/core/network/api_client.dart';
 import 'package:dramatix/core/theme/app_colors.dart';
+import 'package:dramatix/core/widgets/character_card.dart';
 import 'package:dramatix/features/characters/data/repositories/character_repository.dart';
 
 // ---------------------------------------------------------------------------
@@ -93,6 +94,9 @@ class CharacterCreateScreen extends StatefulWidget {
   /// If provided, characters are scoped to this story.
   final String? storyId;
 
+  /// If provided, the screen loads this single character for editing.
+  final String? characterId;
+
   /// Whether this is being shown as a wizard step (shows progress indicator).
   final bool isWizardStep;
 
@@ -102,6 +106,7 @@ class CharacterCreateScreen extends StatefulWidget {
   const CharacterCreateScreen({
     super.key,
     this.storyId,
+    this.characterId,
     this.isWizardStep = false,
     this.onProceedToScenes,
   });
@@ -167,7 +172,18 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
       final service = context.read<CharacterRepository>();
 
       List<Character> characters;
-      if (widget.storyId != null) {
+      if (widget.characterId != null) {
+        // Edit mode — load single character for editing.
+        final character = await service.getCharacter(widget.characterId!);
+        if (character == null) {
+          setState(() {
+            _error = 'Character not found.';
+            _isLoading = false;
+          });
+          return;
+        }
+        characters = [character];
+      } else if (widget.storyId != null) {
         characters = await service.listByStory(widget.storyId!);
       } else {
         final result = await service.listCastLibrary();
@@ -212,22 +228,32 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
     _pitch = _parsePitch(c.voiceAttributes['pitch']);
     _pace = _parsePace(c.voiceAttributes['pace']);
     _selectedTraits = Set<String>.from(c.personalityTraits);
-    _visualDescController.text =
-        c.visualAttributes['description'] as String? ?? '';
+    _visualDescController.text = c.visualAttributes['description'] as String? ??
+        c.visualAttributes['appearance'] as String? ??
+        '';
     _relationshipController.text = c.relationships.isNotEmpty
         ? c.relationships.first['note'] as String? ?? ''
         : '';
     _saveToCastLibrary = c.isCastMember;
   }
 
+  /// Safely parse a dynamic value to [double], handling both [num] and
+  /// [String] representations that may arrive from the API.
+  static double _parseVoiceNum(dynamic value, {double fallback = 0.5}) {
+    if (value == null) return fallback;
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value) ?? fallback;
+    return fallback;
+  }
+
   double _parsePitch(dynamic value) {
-    if (value is num) return (value.toDouble() + 1) / 2; // map -1..1 → 0..1
-    return 0.5;
+    // API sends -1..1; map to 0..1 for the slider
+    final raw = _parseVoiceNum(value, fallback: 0.0);
+    return (raw + 1) / 2;
   }
 
   double _parsePace(dynamic value) {
-    if (value is num) return value.toDouble();
-    return 0.5;
+    return _parseVoiceNum(value);
   }
 
   /// Persist the current form state into the selected character object.
@@ -317,7 +343,144 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
     }
   }
 
-  void _addNewCharacter() {
+  /// Show a bottom sheet offering three ways to add a character:
+  /// - Pick from Cast Library (duplicate an existing character)
+  /// - AI Generate (auto-generate from story premise, wizard mode only)
+  /// - Create from Scratch (blank character form)
+  void _showAddCharacterSheet() {
+    if (_characters.length >= kMaxCharactersPerStory) return;
+
+    final canGenerate =
+        widget.isWizardStep && widget.storyId != null && !_isGenerating;
+
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Text(
+                  'Add a Character',
+                  style: Theme.of(ctx).textTheme.titleMedium,
+                ),
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                leading: const Icon(Icons.people_outline),
+                title: const Text('From Cast Library'),
+                subtitle: const Text('Duplicate an existing character'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _pickFromCastLibrary();
+                },
+              ),
+              if (canGenerate)
+                ListTile(
+                  leading: const Icon(Icons.auto_awesome,
+                      color: AppColors.stageGold),
+                  title: const Text('AI Generate'),
+                  subtitle:
+                      const Text('Generate a character from the story premise'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _handleGenerateCharacters();
+                  },
+                ),
+              ListTile(
+                leading: const Icon(Icons.edit_note),
+                title: const Text('From Scratch'),
+                subtitle: const Text('Create a blank character profile'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _createBlankDraft();
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Show a full-screen picker listing the user's cast library characters.
+  /// Duplicates the selected character into the current story.
+  Future<void> _pickFromCastLibrary() async {
+    if (!mounted) return;
+
+    final service = context.read<CharacterRepository>();
+
+    // Load cast library characters
+    final result = await showDialog<Character?>(
+      context: context,
+      useSafeArea: true,
+      builder: (ctx) => _CastLibraryPickerDialog(
+        repository: service,
+      ),
+    );
+
+    if (result == null || !mounted) return;
+
+    // Duplicate the selected character for this story
+    await _duplicateCharacter(result);
+  }
+
+  /// Duplicate a cast library character into the current story.
+  Future<void> _duplicateCharacter(Character source) async {
+    _saveCurrentToCharacter();
+
+    setState(() => _isSaving = true);
+    try {
+      final service = context.read<CharacterRepository>();
+      final duplicated = await service.createCharacter(
+        name: source.name,
+        storyId: widget.storyId,
+        role: source.role,
+        visualAttributes: Map<String, dynamic>.from(source.visualAttributes),
+        voiceAttributes: Map<String, dynamic>.from(source.voiceAttributes),
+        personalityTraits: List<String>.from(source.personalityTraits),
+        speechPatterns: Map<String, dynamic>.from(source.speechPatterns),
+        relationships: List<dynamic>.from(source.relationships),
+        isCastMember: false,
+      );
+
+      setState(() {
+        _characters.add(duplicated);
+        _isSaving = false;
+        _selectedIndex = _characters.length - 1;
+        _populateForm(duplicated);
+      });
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('"${source.name}" added to the story.'),
+            duration: const Duration(seconds: 1),
+          ),
+        );
+      }
+    } catch (e) {
+      setState(() {
+        _error = e.toString();
+        _isSaving = false;
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to duplicate character: $e')),
+        );
+      }
+    }
+  }
+
+  /// Create a blank draft character (the old _addNewCharacter behavior).
+  void _createBlankDraft() {
     if (_characters.length >= kMaxCharactersPerStory) return;
 
     // Save current form state before switching to the new character
@@ -632,6 +795,34 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
     return chips;
   }
 
+  /// Build accent dropdown items, dynamically including any custom
+  /// accent value loaded from an existing character that is not in
+  /// the predefined [kAccents] list.
+  List<DropdownMenuItem<String>> _buildAccentItems() {
+    final items = <DropdownMenuItem<String>>[];
+    // Always include predefined accents.
+    for (final a in kAccents) {
+      items.add(DropdownMenuItem(value: a, child: Text(a)));
+    }
+    // If the selected accent is custom (not in kAccents), add it so
+    // the dropdown value matches and the accent is preserved on save.
+    if (_selectedAccent != null &&
+        _selectedAccent != 'None' &&
+        !kAccents.contains(_selectedAccent!)) {
+      items.insert(
+        0,
+        DropdownMenuItem(
+          value: _selectedAccent,
+          child: Text(
+            _selectedAccent!,
+            style: const TextStyle(fontStyle: FontStyle.italic),
+          ),
+        ),
+      );
+    }
+    return items;
+  }
+
   /// Build the personality trait chips including any custom values.
   List<Widget> _buildTraitChips() {
     final chips = <Widget>[];
@@ -677,8 +868,9 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title:
-            Text(widget.isWizardStep ? 'Cast Characters' : 'Character Creator'),
+        title: Text(widget.isWizardStep || widget.storyId != null
+            ? 'Cast Characters'
+            : 'Character Creator'),
         actions: [
           if (!widget.isWizardStep && _selectedIndex != null)
             TextButton.icon(
@@ -744,7 +936,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
             ),
             const SizedBox(height: 24),
             ElevatedButton.icon(
-              onPressed: _isSaving ? null : _addNewCharacter,
+              onPressed: _isSaving ? null : _showAddCharacterSheet,
               icon: const Icon(Icons.add),
               label: const Text('Add First Character'),
             ),
@@ -857,7 +1049,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
                     ? 'Free tier supports up to $kMaxCharactersPerStory characters.'
                     : 'Add character',
                 child: InkWell(
-                  onTap: atLimit || _isSaving ? null : _addNewCharacter,
+                  onTap: atLimit || _isSaving ? null : _showAddCharacterSheet,
                   borderRadius: BorderRadius.circular(16),
                   child: Container(
                     width: 72,
@@ -1060,9 +1252,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
               border: OutlineInputBorder(),
               contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             ),
-            items: kAccents
-                .map((a) => DropdownMenuItem(value: a, child: Text(a)))
-                .toList(),
+            items: _buildAccentItems(),
             onChanged: (v) => setState(() => _selectedAccent = v),
           ),
           const SizedBox(height: 12),
@@ -1169,7 +1359,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
             ? _characters[_selectedIndex!]
             : null;
     final refs = character?.referenceImages ?? [];
-    final totalSlots = 3;
+    final totalSlots = 1; // MAX_REFS_PER_CHARACTER
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1204,7 +1394,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: AspectRatio(
-                    aspectRatio: 3 / 4,
+                    aspectRatio: 3 / 2,
                     child: Container(
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(8),
@@ -1303,6 +1493,179 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
           style: ElevatedButton.styleFrom(
             minimumSize: const Size(double.infinity, 52),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Cast Library Picker Dialog
+// ---------------------------------------------------------------------------
+
+/// A full-screen dialog that lists the user's cast library characters
+/// and returns the selected [Character] via [Navigator.pop].
+class _CastLibraryPickerDialog extends StatefulWidget {
+  final CharacterRepository repository;
+
+  const _CastLibraryPickerDialog({required this.repository});
+
+  @override
+  State<_CastLibraryPickerDialog> createState() =>
+      _CastLibraryPickerDialogState();
+}
+
+class _CastLibraryPickerDialogState extends State<_CastLibraryPickerDialog> {
+  final _searchController = TextEditingController();
+  List<Character> _characters = [];
+  bool _isLoading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+    try {
+      final result = await widget.repository.listCastLibrary(
+        search:
+            _searchController.text.isNotEmpty ? _searchController.text : null,
+      );
+      if (!mounted) return;
+      setState(() {
+        _characters = result.characters;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Dialog(
+      insetPadding: const EdgeInsets.all(16),
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height * 0.75,
+        width: double.maxFinite,
+        child: Column(
+          children: [
+            // Header
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 8, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Pick a Character',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+            ),
+
+            // Search
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: TextField(
+                controller: _searchController,
+                decoration: InputDecoration(
+                  hintText: 'Search cast library...',
+                  prefixIcon: const Icon(Icons.search, size: 20),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  isDense: true,
+                  suffixIcon: _searchController.text.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear, size: 18),
+                          onPressed: () {
+                            _searchController.clear();
+                            _load();
+                          },
+                        )
+                      : null,
+                ),
+                onSubmitted: (_) => _load(),
+                textInputAction: TextInputAction.search,
+              ),
+            ),
+
+            // List
+            Expanded(
+              child: _isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _error != null
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(_error!, textAlign: TextAlign.center),
+                              const SizedBox(height: 12),
+                              ElevatedButton(
+                                onPressed: _load,
+                                child: const Text('Retry'),
+                              ),
+                            ],
+                          ),
+                        )
+                      : _characters.isEmpty
+                          ? Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.people_outline,
+                                      size: 48, color: AppColors.sceneGray),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    _searchController.text.isNotEmpty
+                                        ? 'No characters match your search.'
+                                        : 'Your cast library is empty.',
+                                    style: theme.textTheme.bodyMedium
+                                        ?.copyWith(color: AppColors.sceneGray),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ],
+                              ),
+                            )
+                          : ListView.builder(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              itemCount: _characters.length,
+                              itemBuilder: (context, index) {
+                                final c = _characters[index];
+                                return CharacterCard(
+                                  character: c,
+                                  onTap: () => Navigator.pop(context, c),
+                                );
+                              },
+                            ),
+            ),
+          ],
         ),
       ),
     );

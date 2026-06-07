@@ -131,6 +131,9 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
 
   Widget _buildContent(ThemeData theme) {
     final c = _character!;
+    // AI-generated characters use 'appearance'; manually saved use 'description'.
+    final visualDesc = c.visualAttributes['description'] as String? ??
+        c.visualAttributes['appearance'] as String?;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -222,10 +225,10 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
           const SizedBox(height: 24),
 
           // ── Visual Description ────────────────────────────────
-          if (c.visualAttributes['description']?.isNotEmpty == true) ...[
+          if (visualDesc != null && visualDesc.isNotEmpty) ...[
             Text('Visual Description', style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
-            Text(c.visualAttributes['description'] as String),
+            Text(visualDesc),
             const SizedBox(height: 24),
           ],
 
@@ -284,6 +287,15 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
     );
   }
 
+  /// Safely parse a voice attribute value that may arrive as a
+  /// [num] or a [String] from the API.
+  double _parseVoiceNum(dynamic value, {double fallback = 0.0}) {
+    if (value == null) return fallback;
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value) ?? fallback;
+    return fallback;
+  }
+
   Widget _buildVoiceProfile(ThemeData theme, Character c) {
     final voice = c.voiceAttributes;
     if (voice.isEmpty) {
@@ -300,8 +312,8 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
     if (voice['accent'] != null && voice['accent'] != 'None') {
       items.add(_voiceRow('Accent', voice['accent'].toString()));
     }
-    if (voice['pitch'] != null) {
-      final pitch = (voice['pitch'] as num).toDouble();
+    if (voice['pitch'] != null && voice['pitch'] != '') {
+      final pitch = _parseVoiceNum(voice['pitch']);
       final label = pitch > 0.3
           ? 'High'
           : pitch < -0.3
@@ -309,8 +321,8 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
               : 'Medium';
       items.add(_voiceRow('Pitch', label));
     }
-    if (voice['pace'] != null) {
-      final pace = (voice['pace'] as num).toDouble();
+    if (voice['pace'] != null && voice['pace'] != '') {
+      final pace = _parseVoiceNum(voice['pace']);
       final label = pace > 0.66
           ? 'Fast'
           : pace < 0.33
@@ -376,9 +388,14 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
     switch (action) {
       case 'edit':
         if (_character != null) {
+          final queryParams = <String, dynamic>{};
+          if (_character!.storyId != null) {
+            queryParams['story_id'] = _character!.storyId!;
+          }
           await context.pushNamed(
             'characterEdit',
             pathParameters: {'id': _character!.characterId},
+            queryParameters: queryParams,
           );
           _load(); // Reload after edit
         }

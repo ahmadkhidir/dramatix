@@ -27,7 +27,7 @@ from app.models.character_ref import CharacterRef
 # ---------------------------------------------------------------------------
 
 MAX_CHARACTERS_PER_STORY = 4
-MAX_REFS_PER_CHARACTER = 3
+MAX_REFS_PER_CHARACTER = 1
 ALLOWED_IMAGE_TYPES = {"portrait", "full_body", "expression_sheet", "action_pose"}
 ALLOWED_IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
 
@@ -502,7 +502,7 @@ class CharacterService:
             The created CharacterRef.
 
         Raises:
-            ValueError: If the character already has 3 reference images.
+            ValueError: If the character already has a reference image.
             ValueError: If image_type is invalid.
         """
         if image_type not in ALLOWED_IMAGE_TYPES:

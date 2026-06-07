@@ -436,7 +436,7 @@ async def add_reference_image(
 ):
     """Add a reference image URL for a character.
 
-    Max 3 reference images per character. For MVP, accepts a URL
+    Max 1 reference image per character. For MVP, accepts a URL
     (file upload via multipart will be added with R2/MinIO in a future slice).
 
     Image types: portrait, full_body, expression_sheet, action_pose.

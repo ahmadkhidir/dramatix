@@ -196,7 +196,7 @@ class VeoAdapter(BaseModelAdapter):
             supports_video=True,
             supports_text=False,
             max_video_duration_ms=90_000,
-            max_reference_images=3,
+            max_reference_images=1,
             supported_resolutions=["1920x1080", "1280x720"],
             tags=["limelight", "expressive-faces", "cinematic"],
         )

@@ -179,6 +179,7 @@ class AppRouter {
           path: '/character/:id/edit',
           name: 'characterEdit',
           builder: (context, state) => CharacterCreateScreen(
+            characterId: state.pathParameters['id']!,
             storyId: state.uri.queryParameters['story_id'],
           ),
         ),

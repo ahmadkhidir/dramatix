@@ -38,6 +38,6 @@ class SoraAdapter(BaseModelAdapter):
             supports_images=False,
             supports_video=True,
             max_video_duration_ms=120_000,
-            max_reference_images=2,
+            max_reference_images=1,
             tags=["premiere", "cinematic"],
         )

@@ -64,7 +64,7 @@ class Capabilities:
     supports_video: bool = False
     supports_text: bool = False
     max_video_duration_ms: int = 60_000
-    max_reference_images: int = 3
+    max_reference_images: int = 1
     supported_resolutions: list[str] = field(default_factory=list)
     tags: list[str] = field(default_factory=list)
 

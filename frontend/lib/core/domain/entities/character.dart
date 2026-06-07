@@ -4,7 +4,7 @@
 library;
 
 /// A reference image for a character, used to anchor visual consistency
-/// during AI generation. Max 3 per character.
+/// during AI generation. Max 1 per character.
 class CharacterRef {
   final String refId;
   final String characterId;

@@ -267,7 +267,7 @@ class GeminiAdapter(BaseModelAdapter):
             supports_video=False,
             supports_text=True,
             max_video_duration_ms=0,
-            max_reference_images=3,
+            max_reference_images=1,
             tags=["image-model", "text-model", "high-quality-stills"],
         )
 

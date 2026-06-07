@@ -38,6 +38,6 @@ class KlingAdapter(BaseModelAdapter):
             supports_images=True,
             supports_video=True,
             max_video_duration_ms=60_000,
-            max_reference_images=3,
+            max_reference_images=1,
             tags=["spotlight", "balanced"],
         )
