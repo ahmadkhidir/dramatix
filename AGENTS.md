@@ -91,7 +91,7 @@ dramatix/
 │   │   │   ├── quality_validator.py
 │   │   │   ├── generation_service.py
 │   │   │   └── export_service.py
-│   │   ├── adapters/          # AI provider adapters (implement BaseModelAdapter)
+│   │   ├── adapters/          # AI provider adapters (implement BaseModelAdapter: image, video, text gen)
 │   │   │   ├── base.py
 │   │   │   ├── kling_adapter.py
 │   │   │   ├── veo_adapter.py

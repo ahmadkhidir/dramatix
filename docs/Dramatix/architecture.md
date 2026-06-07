@@ -158,6 +158,7 @@ graph TD
     GenSvc --> Continuity
     GenSvc --> RefMgr
     GenSvc --> Router
+    Planner -.->|"text gen"| Router
     GenSvc --> Validator
     PromptBld --> RefMgr
     PromptBld --> Continuity
@@ -173,18 +174,18 @@ graph TD
 |---------|---------------|--------------|
 | **StoryService** | CRUD lifecycle for stories — create, retrieve, update, delete, list, duplicate | PostgreSQL |
 | **CharacterService** | Character profiles, cast library management, reference image upload/generation | PostgreSQL, R2/MinIO |
-| **ScenePlanner** | Breaks stories into scenes; supports reorder, split, merge, auto-segment (LLM-assisted) | — |
+| **ScenePlanner** | Breaks stories into scenes; supports reorder, split, merge, auto-segment via LLM (text generation adapter). Character suggestions during scene planning also use text generation | ModelRouter (text gen) |
 | **PromptBuilder** | Assembles Stage 1 (scene image) and Stage 2 (video) prompts from scene, character, and continuity data. Handles retry refinement | ContinuityStateManager, ReferenceImageManager |
 | **ContinuityStateManager** | Maintains story continuity across segments — cached in Redis, persisted in PostgreSQL. Tracks emotional state, last action, character states, plot summary | Redis, PostgreSQL |
 | **ReferenceImageManager** | Selects reference images for each generation call (max 3: scene image + up to 2 character refs). Handles speaker-swap and character-change detection | — |
-| **ModelRouter** | Routes generation requests to AI providers behind user-friendly labels (Spotlight/Limelight/Premiere). Handles fallback routing on provider failure | PostgreSQL, BaseModelAdapter instances |
+| **ModelRouter** | Routes generation requests: user-facing tier labels (Spotlight/Limelight/Premiere) for image/video; transparent routing for text generation (auto-segmentation, character suggestions) to cheapest capable provider. Handles fallback routing on provider failure | PostgreSQL, BaseModelAdapter instances |
 | **QualityValidator** | Evaluates generated output quality; determines retry eligibility with defined thresholds (missing characters, dialogue detection, lip-sync, resolution) | — |
 | **GenerationService** | Central orchestrator — coordinates all services through the two-stage pipeline. Manages segment lifecycle and WebSocket progress streaming | All core services, SQS |
 | **ExportService** | Video assembly, transcoding, subtitle generation, platform-specific export | PostgreSQL, R2/MinIO |
 
 ### Adapter Pattern
 
-All AI provider adapters implement `BaseModelAdapter` with methods: `generate_image`, `generate_video`, `translate_prompt`, `check_health`, `get_capabilities`. Each adapter's `get_capabilities()` declares which generation stages the model supports — `image_generation` (Stage 1 scene images), `video_generation` (Stage 2 animated video), or both. Implementations: `KlingAdapter` (image + video), `VeoAdapter` (video), `SoraAdapter` (video), `GeminiAdapter` (image only) in `backend/app/adapters/`.
+All AI provider adapters implement `BaseModelAdapter` with methods: `generate_image`, `generate_video`, `generate_text`, `translate_prompt`, `check_health`, `get_capabilities`. Each adapter's `get_capabilities()` declares which generation stages the model supports — `image_generation` (Stage 1 scene images), `video_generation` (Stage 2 animated video), `text_generation` (LLM-assisted scene auto-segmentation and character suggestions), or any combination. Implementations: `KlingAdapter` (image + video), `VeoAdapter` (video), `SoraAdapter` (video), `GeminiAdapter` (image + text) in `backend/app/adapters/`.
 
 ---
 
@@ -251,7 +252,8 @@ graph TD
     ADAPTER_A --> API_A["Kling API"]
     ADAPTER_B --> API_B["Veo API"]
     ADAPTER_C --> API_C["Sora API"]
-    ROUTER_MODEL -->|"Stage 1 Image Gen<br/>(cross-tier)"| ADAPTER_D["GeminiAdapter"]
+    ROUTER_MODEL -->|"Stage 1 Image Gen<br/>(cross-tier)"| ADAPTER_D["GeminiAdapter<br/>(image + text)"]
+    ROUTER_MODEL -->|"Text Gen (LLM)<br/>auto-seg, char suggestions"| ADAPTER_D
     ADAPTER_D --> API_D["Gemini API"]
 ```
 

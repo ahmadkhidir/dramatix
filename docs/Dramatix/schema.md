@@ -967,11 +967,11 @@ erDiagram
       "type": "array",
       "items": {
         "type": "string",
-        "enum": ["image_generation", "video_generation"]
+        "enum": ["image_generation", "video_generation", "text_generation"]
       },
       "minItems": 1,
       "uniqueItems": true,
-      "description": "Which generation capabilities this model supports. image_generation = Stage 1 scene images. video_generation = Stage 2 animated video. A model can declare one or both."
+      "description": "Which generation capabilities this model supports. image_generation = Stage 1 scene images. video_generation = Stage 2 animated video. text_generation = LLM-assisted scene auto-segmentation and character suggestions. A model can declare one or more."
     },
     "stage": {
       "type": "string",

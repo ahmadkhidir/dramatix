@@ -378,12 +378,13 @@ Input text filtering for story premises, character descriptions, and dialogue sc
 | **Depends on** | F-007, F-008 |
 | **Blocks** | F-103 |
 
-Adapter pattern supporting multiple AI providers behind user-friendly labels (Spotlight/Limelight/Premiere). Each provider declares its capabilities (image generation, video generation, or both) via `get_capabilities()`. Providers include Kling (image + video), Veo (video), Sora (video), and Gemini (image only). Automatic model routing based on scene requirements and provider capabilities. Fallback routing on provider failure. Users select model tier per story with capability descriptions and cost comparison.
+Adapter pattern supporting multiple AI providers behind user-friendly labels (Spotlight/Limelight/Premiere). Each provider declares its capabilities (image generation, video generation, text generation, or any combination) via `get_capabilities()`. Providers include Kling (image + video), Veo (video), Sora (video), and Gemini (image + text). Image/video model routing is based on user's tier selection per story. Text generation (LLM-assisted scene auto-segmentation, character suggestions) is transparently routed to the cheapest capable provider. Fallback routing on provider failure. Users select image/video model tier per story with capability descriptions and cost comparison.
 
 **Acceptance Criteria**:
 - 3 model tiers: Spotlight (balanced), Limelight (expressive faces), Premiere (cinematic)
 - Adapter pattern isolates provider-specific logic
 - Auto-routing recommends model based on scene characteristics
+- Text generation (auto-segmentation, character suggestions) routed transparently via adapter layer; user does not select a text model tier
 - Fallback to alternate provider on primary failure
 - Model selector UI with capability tags and cost comparison
 

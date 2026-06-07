@@ -159,7 +159,7 @@ gantt
 | **Frontend** | Scene Planner screen (scene list with drag-and-drop reorder, SceneCard component, add scene form inline, auto-plan toggle + loading state, CharacterPicker integration) | 5d |
 | **Infra** | — | — |
 | **Design** | SceneCard component (scene index, thumbnail placeholder, setting, character count, duration), drag handle treatment, auto-plan loading skeleton | 2d |
-| **AI/ML** | LLM prompt for auto-segmentation: premise → scene breakdown with setting and character suggestions | 1d |
+| **AI/ML** | LLM prompt for auto-segmentation via text generation adapter (Gemini): premise → scene breakdown with setting and character suggestions | 1d |
 
 **Deliverables**: Users can manually create and reorder scenes, or auto-generate a scene plan from the story premise.
 
@@ -416,11 +416,11 @@ gantt
 
 | Layer | Work Items | Effort |
 |-------|-----------|--------|
-| **Backend** | ModelRouter service (route by label, resolve provider, fallback logic), Adapter pattern formalization (BaseModelAdapter ABC with `get_capabilities()` declaring image_generation / video_generation support; adapters: KlingAdapter, VeoAdapter, SoraAdapter, GeminiAdapter with translate_prompt, generate_image, generate_video, check_health), ModelProvider config in DB (with capabilities field), provider health monitoring with auto-fallback, cost tracking per model tier | 8d |
+| **Backend** | ModelRouter service (route by label, resolve provider, fallback logic), Adapter pattern formalization (BaseModelAdapter ABC with `get_capabilities()` declaring image_generation / video_generation / text_generation support; adapters: KlingAdapter with generate_image + generate_video, VeoAdapter with generate_video, SoraAdapter with generate_video, GeminiAdapter with generate_image + generate_text; all adapters implement translate_prompt, check_health), text generation routing (transparent: cheapest capable provider for auto-segmentation and character suggestions), ModelProvider config in DB (with capabilities field), provider health monitoring with auto-fallback, cost tracking per model tier | 8d |
 | **Frontend** | Model Selector screen (3 model cards: Spotlight/Limelight/Premiere with capability tags, speed estimate, per-segment credit cost, sample thumbnail, auto-recommend badge), ModelChip component update (show selected tier with cost), tier-gated UI (free: Spotlight only, premium models show upgrade prompt) | 6d |
 | **Infra** | Additional provider API keys in Secrets Manager, provider-specific VPC endpoints if needed, rate limit monitoring per provider | 2d |
 | **Design** | Model card design (capability tags, speed indicator, cost badge), ModelChip variants per tier, upgrade prompt overlay | 2d |
-| **AI/ML** | Provider evaluation (Kling, Veo, Sora, Gemini — quality benchmarks, cost analysis, capability mapping to Spotlight/Limelight/Premiere labels), fallback routing rules | 2d |
+| **AI/ML** | Provider evaluation (Kling, Veo, Sora, Gemini — quality benchmarks, cost analysis, capability mapping to Spotlight/Limelight/Premiere labels for image/video; Gemini text generation capability evaluation for auto-segmentation and character suggestions), fallback routing rules | 2d |
 
 ---
 
@@ -435,11 +435,11 @@ gantt
 
 | Layer | Work Items | Effort |
 |-------|-----------|--------|
-| **Backend** | CharacterService additions (is_cast_member flag, list_cast_library with search/filter, add_to_cast_library, import to story, suggest_characters via LLM premise analysis), free tier limit enforcement (5 cast members) | 5d |
+| **Backend** | CharacterService additions (is_cast_member flag, list_cast_library with search/filter, add_to_cast_library, import to story, suggest_characters via text generation adapter), free tier limit enforcement (5 cast members) | 5d |
 | **Frontend** | Cast Library screen (search bar, sort/filter, 2-column grid of CharacterCards with story usage count, import to story flow), Character Detail screen (full profile: reference images gallery, voice profile, personality, stories used in, actions), standalone Character Creator (outside wizard), auto-casting suggestions on New Story Setup | 6d |
 | **Infra** | — | — |
 | **Design** | Cast Library grid layout, Character Detail layout, auto-casting suggestion card, import confirmation | 2d |
-| **AI/ML** | Auto-casting: premise → character suggestion prompt, cast library search relevance | 1d |
+| **AI/ML** | Auto-casting via text generation adapter: premise → character suggestion prompt, cast library search relevance | 1d |
 
 ---
 

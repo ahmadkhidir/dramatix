@@ -81,6 +81,7 @@ Dramatix uses a **credit-based model** where users purchase credit packs and spe
 |-------|-----------|----------|-----------|-------|
 | **Stage 1** | Scene image gen | Image model (Gemini / SDXL-tier) | $0.01 – $0.05 | One image per segment |
 | **Stage 2** | Video gen (30 sec) | Video model (Kling/Veo-tier) | $0.08 – $0.30 | Model-dependent; bulk discounts |
+| **Text Gen** | LLM (auto-segment, char suggestions) | Text model (Gemini) | $0.001 – $0.005 | Per story (not per segment); negligible marginal cost |
 | **Overhead** | Prompt building, routing, storage, CDN | Internal infra | $0.02 – $0.05 | Compute + bandwidth + storage |
 | **Total per segment** | | | **$0.11 – $0.40** | Varies by model, provider, duration |
 
