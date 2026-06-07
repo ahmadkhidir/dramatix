@@ -94,6 +94,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     try {
       await _authRepository.signInWithGoogle();
     } on FirebaseAuthException catch (e) {
+      // User-triggered cancellation is not an error — silently ignore.
+      if (e.code == 'canceled' ||
+          e.code == 'web-context-cancelled' ||
+          e.code == 'web-context-canceled') {
+        return;
+      }
       emit(state.copyWith(authError: _mapFirebaseError(e)));
     }
   }
