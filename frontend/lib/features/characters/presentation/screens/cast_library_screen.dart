@@ -51,9 +51,8 @@ class _CastLibraryScreenState extends State<CastLibraryScreen> {
     try {
       final service = context.read<CharacterRepository>();
       final result = await service.listCastLibrary(
-        search: _searchController.text.isNotEmpty
-            ? _searchController.text
-            : null,
+        search:
+            _searchController.text.isNotEmpty ? _searchController.text : null,
         sortBy: _sortBy,
         sortDesc: _sortDesc,
       );
@@ -243,8 +242,8 @@ class _CastLibraryScreenState extends State<CastLibraryScreen> {
   }
 
   void _navigateToDetail(String characterId) {
-    context.pushNamed('characterDetail', pathParameters: {'id': characterId})
-        .then((_) => _load());
+    context.pushNamed('characterDetail',
+        pathParameters: {'id': characterId}).then((_) => _load());
   }
 
   void _showContextMenu(Character character) {
@@ -279,8 +278,8 @@ class _CastLibraryScreenState extends State<CastLibraryScreen> {
               },
             ),
             ListTile(
-              leading: Icon(Icons.add_to_photos,
-                  color: AppColors.dramaticCrimson),
+              leading:
+                  Icon(Icons.add_to_photos, color: AppColors.dramaticCrimson),
               title: const Text('Import to Story'),
               onTap: () {
                 Navigator.pop(ctx);
@@ -302,8 +301,7 @@ class _CastLibraryScreenState extends State<CastLibraryScreen> {
                   context: context,
                   builder: (ctx) => AlertDialog(
                     title: const Text('Delete Character'),
-                    content: Text(
-                        'Permanently delete "${character.name}"?'),
+                    content: Text('Permanently delete "${character.name}"?'),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(ctx, false),
@@ -320,7 +318,8 @@ class _CastLibraryScreenState extends State<CastLibraryScreen> {
                 );
                 if (confirmed == true && mounted) {
                   try {
-                    await context.read<CharacterRepository>()
+                    await context
+                        .read<CharacterRepository>()
                         .deleteCharacter(character.characterId);
                     _load();
                   } catch (e) {

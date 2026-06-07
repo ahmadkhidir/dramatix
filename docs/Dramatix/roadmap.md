@@ -134,13 +134,13 @@ gantt
 
 | Layer | Work Items | Effort |
 |-------|-----------|--------|
-| **Backend** | CharacterService (CRUD, reference image upload to R2/MinIO, auto-generate ref image via image model), Character API endpoints (`/api/v1/characters`), reference image validation (max 3, supported formats) | 5d |
-| **Frontend** | Character Creator screen (horizontal character avatar row, form: name, visual attr, voice attr, personality chips, relationship note, ref image upload/generate), CharacterPicker bottom sheet, auto-generate ref image loading state | 7d |
+| **Backend** | CharacterService (CRUD, reference image upload to R2/MinIO, auto-generate ref image via image model, AI character generation via `generate_characters()` — LLM prompt from premise/genre → JSON array → Character rows), Character API endpoints (`/api/v1/characters`, `POST /api/v1/characters/auto-generate`), reference image validation (max 3, supported formats) | 5d |
+| **Frontend** | Character Creator screen (horizontal character avatar row, form: name, visual attr, voice attr, personality chips, relationship note, ref image upload/generate, "Generate Characters" button in wizard mode with loading/error states), CharacterPicker bottom sheet, auto-generate ref image loading state. Story Detail Cast section (fetches real characters via API, CharacterCard list, loading/error/empty states, "Cast Characters" and "Generate Cast" action chips). | 7d |
 | **Infra** | R2 bucket setup, MinIO local config, IAM roles for Lambda → R2 access | 2d |
-| **Design** | Character form layout, reference image grid (3 slots), voice attribute controls (tone selector, accent dropdown, pitch/pace sliders), personality chip row | 3d |
-| **AI/ML** | Reference image generation prompt template, image model adapter (single provider for MVP; Gemini evaluated as candidate) | 1d |
+| **Design** | Character form layout, reference image grid (3 slots), voice attribute controls (tone selector, accent dropdown, pitch/pace sliders), personality chip row, "Generate Characters" button (OutlinedButton, StageGold, auto_awesome icon) | 3d |
+| **AI/ML** | Reference image generation prompt template, image model adapter (single provider for MVP; Gemini evaluated as candidate). LLM prompt for AI character generation: premise + genre → structured JSON response with name, role, visual_attributes, voice_attributes, personality_traits, speech_patterns, relationships. Uses text generation adapter (GeminiAdapter). | 1d |
 
-**Deliverables**: Users can create 1-4 characters per story with full visual/voice/personality profiles and reference images.
+**Deliverables**: Users can create 1-4 characters per story with full visual/voice/personality profiles and reference images. Users can auto-generate a cast from the story premise via the "Generate Characters" button (Character Creator) or "Generate Cast" action chip (Story Detail).
 
 ---
 

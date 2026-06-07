@@ -275,12 +275,15 @@ These reusable widgets appear across multiple screens. They are described here o
 |-----------|--------|
 | **Purpose** | Define each character's visual appearance, voice, personality, and relationships. Characters can be saved to the cast library for reuse. |
 | **Persona** | All |
-| **Key Elements** | **WizardProgress** (Step 2 of 5). **Character list**: Horizontal scrollable row of character avatars (add new card at the end). Tapping a character selects it for editing. **Character form** (for selected character): **Name** field. **Visual attributes**: Text description + "Generate Reference Image" button. Reference image grid (up to 3 slots — tap to upload from gallery/camera or auto-generate). **Voice attributes**: Tone selector (warm, sharp, soft, booming, raspy, etc.), accent dropdown, pitch slider, pace slider. **Personality traits**: Multi-select chip row (confident, anxious, sarcastic, nurturing, cold, etc.) + free-text field. **Relationship note**: Text field describing how this character relates to others in the story. **Delete character**: Remove from story (not from cast library). **Add Character**: "+" card at end of character row. MVP limit: 1-4. **Save to Cast Library** toggle. **Next button**: "Plan Scenes →". |
+| **Key Elements** | **WizardProgress** (Step 2 of 5). **Generate Characters button** (wizard mode only): `OutlinedButton` with StageGold color and `auto_awesome` icon. Appears in the empty state ("No characters yet") and in the content area above the character form when below the 4-character limit. Tapping calls the auto-generate API (`POST /api/v1/characters/auto-generate`) which builds an LLM prompt from the story premise/genre and returns character profiles. **Character list**: Horizontal scrollable row of character avatars (add new card at the end). Tapping a character selects it for editing. **Character form** (for selected character): **Name** field. **Visual attributes**: Text description + "Generate Reference Image" button. Reference image grid (up to 3 slots — tap to upload from gallery/camera or auto-generate). **Voice attributes**: Tone selector (warm, sharp, soft, booming, raspy, etc.), accent dropdown, pitch slider, pace slider. **Personality traits**: Multi-select chip row (confident, anxious, sarcastic, nurturing, cold, etc.) + free-text field. **Relationship note**: Text field describing how this character relates to others in the story. **Delete character**: Remove from story (not from cast library). **Add Character**: "+" card at end of character row. MVP limit: 1-4. **Save to Cast Library** toggle. **Next button**: "Plan Scenes →". |
 | **Interactions** | Tap character avatar → load form. Tap "+" → new blank character. Upload reference images from gallery/camera. Auto-generate reference image (consumes 0.2 credits). Swipe character card to delete. |
 | **States** | |
-| | *No characters yet* — "No characters yet. Every story needs a cast." with "Add First Character" CTA. |
+| | *No characters yet* — "No characters yet. Every story needs a cast." with "Add First Character" CTA. In wizard mode, additionally shows "Generate Characters" button. |
+| | *1-3 characters (wizard mode)* — Character row + form for selected character. "Generate Characters" button visible above the form (calls auto-generate API; enforces 4-char limit). |
 | | *1-4 characters* — Character row + form for selected character. |
-| | *MVP limit (4)* — "+" card disabled with tooltip: "Free tier supports up to 4 characters." |
+| | *MVP limit (4)* — "+" card disabled with tooltip: "Free tier supports up to 4 characters." "Generate Characters" button hidden. |
+| | *Generating characters* — "Generate Characters" button shows spinner; character list shows skeleton cards. |
+| | *Generation error* — Inline error message with retry option. |
 | | *Reference image generating* — Slot shows skeleton with spinner. |
 | | *Reference image ready* — Thumbnail with tap-to-view-full option. |
 | **Edge Cases** | At least 1 character required to proceed. Auto-generated ref image fails → slot shows retry button. User navigates back → character data preserved in draft. |
@@ -424,13 +427,16 @@ These reusable widgets appear across multiple screens. They are described here o
 |-----------|--------|
 | **Purpose** | View and manage a single story — play the full video, inspect scenes, edit, or duplicate. |
 | **Persona** | All |
-| **Key Elements** | **Header**: Story title, status badge, credit cost, last-modified date. **Action bar**: Play Full Story, Edit Story (reopens wizard), Duplicate, Delete (with confirmation). **Cast section**: Horizontal scrollable CharacterCards. **Scene breakdown**: Vertical SceneCard list — tapping a scene opens its segment in Preview & Review if generated, or jumps to Dialogue Editor if draft. **Export button**: Opens Export & Share (if story is ready). **Credit breakdown**: Credits spent on this story (regenerations included). |
-| **Interactions** | Play Full Story → inline VideoPlayer of concatenated video. Edit Story → enters wizard at the step where the story left off. Duplicate → creates copy with "(Copy)" suffix. Delete → confirmation dialog. |
+| **Key Elements** | **Header**: Story title, status badge, credit cost, last-modified date. **Action bar** (draft state): Edit Story (reopens wizard), Duplicate, Delete (with confirmation), and two context-sensitive action chips — **"Cast Characters"** (navigates to Character Creator at `/story/:storyId/characters`) and **"Generate Cast"** (calls the auto-generate API; shows spinner during generation). Play Full Story available for ready stories. **Cast section**: Horizontal scrollable CharacterCards fetched via `CharacterRepository.listByStory()`. Each card shows name, role, voice summary, and avatar thumbnail. Tap a card → Character Detail. **Scene breakdown**: Vertical SceneCard list — tapping a scene opens its segment in Preview & Review if generated, or jumps to Dialogue Editor if draft. **Export button**: Opens Export & Share (if story is ready). **Credit breakdown**: Credits spent on this story (regenerations included). |
+| **Interactions** | Play Full Story → inline VideoPlayer of concatenated video. Edit Story → enters wizard at the step where the story left off. "Cast Characters" action chip → navigate to Character Creator screen for this story. "Generate Cast" action chip → calls auto-generate API (`POST /api/v1/characters/auto-generate`) with loading state. Duplicate → creates copy with "(Copy)" suffix. Delete → confirmation dialog. Tap a CharacterCard → Character Detail. |
 | **States** | |
-| | *Draft* — Play disabled. Edit, Duplicate, Delete available. |
-| | *Generating* — "Your cast is performing..." with link to Generation Progress. |
+| | *Draft* — Play disabled. Edit, Duplicate, Delete, "Cast Characters" and "Generate Cast" action chips available. Cast section shows real characters. |
+| | *Cast loading* — Spinner in the Cast section. Error state includes retry button. |
+| | *Cast empty (draft)* — "No characters cast yet. Every story needs a cast." with "Cast Characters" and "Generate Cast" CTA buttons. |
+| | *Generating* — "Your cast is performing..." with link to Generation Progress. Cast section still visible. |
 | | *Ready* — Play, Export, Duplicate, Delete available. |
 | | *Failed* — Warning banner. "Some scenes need review." Link to Preview & Review. |
+| | *Generating cast* — "Generate Cast" chip shows spinner; Cast section shows skeleton cards during API call. |
 | **Navigation** | ← My Stories. → Preview & Review, Dialogue Editor, Export & Share. |
 
 ---

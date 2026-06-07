@@ -50,7 +50,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
 
     try {
-            final data = await context.read<StoryRepository>().getDashboard();
+      final data = await context.read<StoryRepository>().getDashboard();
       if (mounted) {
         setState(() {
           _data = data;

@@ -129,6 +129,10 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
   Set<String> _selectedTraits = {};
   bool _saveToCastLibrary = false;
 
+  /// Whether AI character generation is in progress.
+  bool _isGenerating = false;
+  String? _generateError;
+
   /// Counter for generating temporary local IDs for unsaved drafts.
   int _localIdCounter = 0;
 
@@ -160,8 +164,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
     });
 
     try {
-      final service =
-          context.read<CharacterRepository>();
+      final service = context.read<CharacterRepository>();
 
       List<Character> characters;
       if (widget.storyId != null) {
@@ -211,10 +214,9 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
     _selectedTraits = Set<String>.from(c.personalityTraits);
     _visualDescController.text =
         c.visualAttributes['description'] as String? ?? '';
-    _relationshipController.text =
-        c.relationships.isNotEmpty
-            ? c.relationships.first['note'] as String? ?? ''
-            : '';
+    _relationshipController.text = c.relationships.isNotEmpty
+        ? c.relationships.first['note'] as String? ?? ''
+        : '';
     _saveToCastLibrary = c.isCastMember;
   }
 
@@ -258,6 +260,62 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
   // -----------------------------------------------------------------------
   // Character CRUD
   // -----------------------------------------------------------------------
+
+  /// AI-generate characters from the story premise.
+  ///
+  /// Calls the backend auto-generate endpoint, which uses an LLM to
+  /// create full character profiles. Generated characters are persisted
+  /// immediately and loaded into the local list.
+  Future<void> _handleGenerateCharacters() async {
+    if (_isGenerating || _isSaving) return;
+    if (widget.storyId == null) return;
+
+    final available = kMaxCharactersPerStory - _characters.length;
+    if (available <= 0) return;
+
+    setState(() {
+      _isGenerating = true;
+      _generateError = null;
+    });
+
+    try {
+      final repo = context.read<CharacterRepository>();
+      final generated = await repo.generateCharacters(
+        storyId: widget.storyId!,
+        count: available,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _characters.addAll(generated);
+        _isGenerating = false;
+        // Auto-select the first generated character
+        if (_selectedIndex == null && _characters.isNotEmpty) {
+          _selectedIndex = _characters.length - generated.length;
+          _populateForm(_characters[_selectedIndex!]);
+        }
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Generated ${generated.length} character(s)!'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isGenerating = false;
+        _generateError = 'Character generation failed. Please try again.';
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Generation failed: $e'),
+          backgroundColor: AppColors.errorRed,
+        ),
+      );
+    }
+  }
 
   void _addNewCharacter() {
     if (_characters.length >= kMaxCharactersPerStory) return;
@@ -330,8 +388,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
     // Persisted character — delete via API.
     setState(() => _isSaving = true);
     try {
-      final service =
-          context.read<CharacterRepository>();
+      final service = context.read<CharacterRepository>();
       await service.deleteCharacter(character.characterId);
 
       setState(() {
@@ -359,8 +416,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
         _populateForm(_characters[_selectedIndex!]);
       }
     } else if (_selectedIndex == removedIndex) {
-      _selectedIndex =
-          removedIndex < _characters.length ? removedIndex : null;
+      _selectedIndex = removedIndex < _characters.length ? removedIndex : null;
       if (_selectedIndex != null) {
         _populateForm(_characters[_selectedIndex!]);
       }
@@ -382,8 +438,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
 
     setState(() => _isSaving = true);
     try {
-      final service =
-          context.read<CharacterRepository>();
+      final service = context.read<CharacterRepository>();
 
       Character saved;
       if (isLocal) {
@@ -622,7 +677,8 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.isWizardStep ? 'Cast Characters' : 'Character Creator'),
+        title:
+            Text(widget.isWizardStep ? 'Cast Characters' : 'Character Creator'),
         actions: [
           if (!widget.isWizardStep && _selectedIndex != null)
             TextButton.icon(
@@ -692,6 +748,37 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
               icon: const Icon(Icons.add),
               label: const Text('Add First Character'),
             ),
+            if (widget.isWizardStep && widget.storyId != null) ...[
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _isGenerating || _isSaving
+                    ? null
+                    : _handleGenerateCharacters,
+                icon: _isGenerating
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.auto_awesome),
+                label: Text(
+                    _isGenerating ? 'Generating...' : 'Generate Characters'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.stageGold,
+                ),
+              ),
+              if (_generateError != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _generateError!,
+                  style: const TextStyle(
+                    color: AppColors.errorRed,
+                    fontSize: 12,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ],
           ],
         ),
       ),
@@ -703,6 +790,34 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
       children: [
         // ── Character avatar row ────────────────────────────
         _buildCharacterRow(theme),
+
+        // AI Generate button for wizard mode
+        if (widget.isWizardStep &&
+            widget.storyId != null &&
+            _characters.length < kMaxCharactersPerStory)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _isGenerating || _isSaving
+                    ? null
+                    : _handleGenerateCharacters,
+                icon: _isGenerating
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.auto_awesome, size: 18),
+                label: Text(
+                    _isGenerating ? 'Generating...' : 'Generate Characters'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.stageGold,
+                ),
+              ),
+            ),
+          ),
 
         const Divider(height: 1),
 
@@ -873,10 +988,10 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
                     title: 'Custom Role',
                     label: 'Role',
                     hint: 'e.g. Anti-Hero, Narrator...',
-                    initialValue: _selectedRole != null &&
-                            !kRoles.contains(_selectedRole)
-                        ? _selectedRole
-                        : null,
+                    initialValue:
+                        _selectedRole != null && !kRoles.contains(_selectedRole)
+                            ? _selectedRole
+                            : null,
                   );
                   if (custom != null && mounted) {
                     setState(() => _selectedRole = custom);
@@ -943,8 +1058,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
             decoration: const InputDecoration(
               labelText: 'Accent',
               border: OutlineInputBorder(),
-              contentPadding:
-                  EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             ),
             items: kAccents
                 .map((a) => DropdownMenuItem(value: a, child: Text(a)))
@@ -1050,10 +1164,10 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
 
   /// Reference image grid — up to 3 slots (placeholder for MVP).
   Widget _buildRefImageGrid(ThemeData theme) {
-    final character = _selectedIndex != null &&
-            _selectedIndex! < _characters.length
-        ? _characters[_selectedIndex!]
-        : null;
+    final character =
+        _selectedIndex != null && _selectedIndex! < _characters.length
+            ? _characters[_selectedIndex!]
+            : null;
     final refs = character?.referenceImages ?? [];
     final totalSlots = 3;
 

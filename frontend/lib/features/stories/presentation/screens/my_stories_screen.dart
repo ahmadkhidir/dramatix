@@ -80,12 +80,12 @@ class _MyStoriesScreenState extends State<MyStoriesScreen> {
     });
 
     try {
-            final result = await context.read<StoryRepository>().listStories(
-        status: _statusFilter,
-        search: _search.isNotEmpty ? _search : null,
-        sortBy: _sortBy,
-        sortDesc: _sortDesc,
-      );
+      final result = await context.read<StoryRepository>().listStories(
+            status: _statusFilter,
+            search: _search.isNotEmpty ? _search : null,
+            sortBy: _sortBy,
+            sortDesc: _sortDesc,
+          );
       if (mounted) {
         setState(() {
           _stories = result.stories;
@@ -131,7 +131,7 @@ class _MyStoriesScreenState extends State<MyStoriesScreen> {
 
     if (confirmed == true) {
       try {
-                await context.read<StoryRepository>().deleteStory(story.storyId);
+        await context.read<StoryRepository>().deleteStory(story.storyId);
         _fetchStories();
       } catch (e) {
         if (mounted) {
@@ -145,7 +145,7 @@ class _MyStoriesScreenState extends State<MyStoriesScreen> {
 
   Future<void> _duplicateStory(Story story) async {
     try {
-            await context.read<StoryRepository>().duplicateStory(story.storyId);
+      await context.read<StoryRepository>().duplicateStory(story.storyId);
       _fetchStories();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -284,8 +284,7 @@ class _MyStoriesScreenState extends State<MyStoriesScreen> {
                     selected: isSelected,
                     onSelected: (_) {
                       setState(() {
-                        _statusFilter =
-                            isSelected ? null : _statusFilters[i];
+                        _statusFilter = isSelected ? null : _statusFilters[i];
                       });
                       _fetchStories();
                     },

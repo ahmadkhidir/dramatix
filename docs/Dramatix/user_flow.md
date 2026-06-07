@@ -32,7 +32,8 @@
 - Result: A story project shell is created, ready for character and scene definition.
 
 ### 3. Character Creation & Casting `[F-003, F-102]`
-- User creates characters one by one, or imports from their cast library.
+- User creates characters manually or uses AI to auto-generate a cast from the story premise. The auto-generate option builds an LLM prompt from the story's premise and genre, requesting a JSON array of characters with names, roles, visual/voice attributes, personality traits, speech patterns, and relationships. Generated characters are created as Character rows in the database and can be edited afterward.
+- User can also import characters from their cast library.
 - For each character, the user provides:
   - **Visual attributes**: Appearance description, style, body language.
   - **Voice attributes**: Tone, accent, pitch, pace, emotional range.

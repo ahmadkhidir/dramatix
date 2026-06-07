@@ -8,6 +8,7 @@ MVP; actual AI integration comes in Slice 1.7 (Prompt Engine)
 and Slice 1.8 (Stage 1: Scene Image Generation).
 """
 
+import json
 import uuid
 from datetime import datetime, timezone
 from io import BytesIO
@@ -16,6 +17,7 @@ from typing import Optional, Sequence
 from sqlalchemy import func, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from app.adapters.base import BaseModelAdapter
 from app.config import settings
 from app.models.character import Character
 from app.models.character_ref import CharacterRef
@@ -284,6 +286,195 @@ class CharacterService:
         await self.session.delete(character)
         await self.session.commit()
         return True
+
+    # ------------------------------------------------------------------
+    # AI Character Generation
+    # ------------------------------------------------------------------
+
+    async def generate_characters(
+        self,
+        story_id: uuid.UUID,
+        user_id: uuid.UUID,
+        *,
+        premise: str,
+        genre: Optional[str] = None,
+        count: int = 2,
+        text_adapter: Optional[BaseModelAdapter] = None,
+    ) -> list[Character]:
+        """Auto-generate characters from a story premise using AI.
+
+        Builds a structured prompt describing the story and requests
+        the LLM to generate a cast of characters with names, visual
+        descriptions, voice profiles, and personality traits.
+
+        Args:
+            story_id: The story to cast the generated characters into.
+            user_id: The owning user's UUID.
+            premise: Story premise text used to drive character design.
+            genre: Optional genre hint.
+            count: Number of characters to generate (1-4, default 2).
+            text_adapter: Text-capable AI adapter. If None, raises RuntimeError.
+
+        Returns:
+            List of newly created Character objects.
+
+        Raises:
+            RuntimeError: If no text adapter is available.
+            ValueError: If the prompt generation fails or response is invalid.
+        """
+        if text_adapter is None:
+            raise RuntimeError(
+                "No text generation adapter available. "
+                "Character auto-generation requires a text-capable AI provider."
+            )
+
+        # Enforce count limits
+        count = max(1, min(count, MAX_CHARACTERS_PER_STORY))
+
+        # Check how many characters the story already has
+        existing_count = await self._count_by_story(story_id)
+        available_slots = MAX_CHARACTERS_PER_STORY - existing_count
+        if available_slots <= 0:
+            raise ValueError(
+                f"Story already has the maximum of {MAX_CHARACTERS_PER_STORY} "
+                f"characters (MVP limit). Remove some characters first."
+            )
+
+        count = min(count, available_slots)
+
+        # Build the AI prompt
+        prompt = self._build_generate_characters_prompt(premise, genre, count)
+
+        # Generate via text adapter
+        result = await text_adapter.generate_text(prompt)
+
+        # Parse the response into character definitions
+        char_defs = self._parse_character_generation_result(result.text)
+
+        # Create characters
+        characters: list[Character] = []
+        for char_def in char_defs[:count]:
+            character = Character(
+                user_id=user_id,
+                story_id=story_id,
+                name=char_def.get("name", f"Character {len(characters) + 1}"),
+                role=char_def.get("role"),
+                visual_attributes=char_def.get("visual_attributes", {}),
+                voice_attributes=char_def.get("voice_attributes", {}),
+                personality_traits=char_def.get("personality_traits", []),
+                speech_patterns=char_def.get("speech_patterns", {}),
+                relationships=char_def.get("relationships", []),
+                is_cast_member=False,
+            )
+            self.session.add(character)
+            characters.append(character)
+
+        await self.session.commit()
+        for c in characters:
+            await self.session.refresh(c)
+
+        return characters
+
+    @staticmethod
+    def _build_generate_characters_prompt(
+        premise: str,
+        genre: Optional[str],
+        count: int,
+    ) -> str:
+        """Build a prompt for the LLM to generate characters from a story premise.
+
+        Args:
+            premise: Story premise text.
+            genre: Optional genre hint.
+            count: Number of characters to request.
+
+        Returns:
+            A formatted prompt string.
+        """
+        genre_hint = f" Genre: {genre}." if genre else ""
+
+        return (
+            f"You are a casting director for a dialogue-driven short video story."
+            f"{genre_hint}\n\n"
+            f"Story premise: {premise}\n\n"
+            f"Create exactly {count} distinct characters for this story. "
+            f"For each character, provide:\n"
+            f'- name: A realistic, memorable name\n'
+            f'- role: Their role in the story (e.g., "Protagonist", "Antagonist", '
+            f'"Supporting", "Love Interest", "Mentor")\n'
+            f"- visual_attributes: A JSON object with appearance (description of "
+            f"physical look, age, build, hair, eyes, typical clothing style), style "
+            f"(visual aesthetic), and body_language (posture, gestures, movement)\n"
+            f"- voice_attributes: A JSON object with tone (warm, sharp, soft, "
+            f"booming, raspy, melodic, etc.), accent (American, British, etc.), "
+            f"pitch (low/medium/high), and pace (slow/medium/fast)\n"
+            f"- personality_traits: An array of 3-5 single-word traits "
+            f"(e.g., Confident, Sarcastic, Nurturing, Cunning, Impulsive)\n"
+            f"- speech_patterns: A JSON object with style (how they talk: formal, "
+            f"casual, verbose, terse, etc.) and catchphrases (array of 1-2 "
+            f"signature phrases they might say)\n"
+            f"- relationships: An array of objects, each with character (name of "
+            f"the other character) and description (how they relate)\n\n"
+            f"Make characters distinct from each other — varied appearances, "
+            f"contrasting personalities, complementary roles.\n\n"
+            f"Format your response as a JSON array of character objects. "
+            f"Example:\n"
+            f'[{{"name": "Detective Mara Voss", "role": "Protagonist",'
+            f'"visual_attributes": {{"appearance": "Tall woman in her 40s, '
+            f'sharp green eyes, short silver-streaked black hair, athletic build", '
+            f'"style": "Worn leather jacket, practical boots", '
+            f'"body_language": "Measured movements, intense eye contact"}}, '
+            f'"voice_attributes": {{"tone": "Sharp", "accent": "American", '
+            f'"pitch": "medium", "pace": "fast"}}, '
+            f'"personality_traits": ["Confident", "Sarcastic", "Impulsive", '
+            f'"Cunning"], "speech_patterns": {{"style": "Terse, clipped sentences", '
+            f'"catchphrases": ["The evidence never lies."]}}, '
+            f'"relationships": [{{"character": "Leo", '
+            f'"description": "Reluctant partner, grudging respect"}}]}}]\n\n'
+            f"Return ONLY the JSON array, no other text."
+        )
+
+    @staticmethod
+    def _parse_character_generation_result(text: str) -> list[dict]:
+        """Parse the LLM response into a list of character definitions.
+
+        Handles JSON wrapped in markdown code fences.
+
+        Args:
+            text: Raw LLM response text.
+
+        Returns:
+            List of dicts with character fields.
+
+        Raises:
+            ValueError: If the response cannot be parsed as JSON.
+        """
+        cleaned = text.strip()
+
+        # Strip markdown code fences if present
+        if cleaned.startswith("```"):
+            first_newline = cleaned.find("\n")
+            if first_newline != -1:
+                cleaned = cleaned[first_newline + 1:]
+            if cleaned.endswith("```"):
+                cleaned = cleaned[:-3]
+            cleaned = cleaned.strip()
+
+        try:
+            parsed = json.loads(cleaned)
+        except json.JSONDecodeError as e:
+            raise ValueError(
+                f"Failed to parse character generation result as JSON: {e}. "
+                f"Raw response: {text[:300]}..."
+            )
+
+        if not isinstance(parsed, list):
+            raise ValueError(
+                f"Character generation result must be a JSON array. "
+                f"Got: {type(parsed).__name__}"
+            )
+
+        return parsed
 
     # ------------------------------------------------------------------
     # Reference Images

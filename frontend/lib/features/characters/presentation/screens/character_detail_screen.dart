@@ -176,8 +176,7 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
               child: Chip(
                 avatar: const Icon(Icons.bookmark, size: 16),
                 label: const Text('Cast Library'),
-                backgroundColor:
-                    AppColors.stageGold.withValues(alpha: 0.15),
+                backgroundColor: AppColors.stageGold.withValues(alpha: 0.15),
               ),
             ),
           const SizedBox(height: 24),
@@ -246,8 +245,8 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
               children: c.personalityTraits
                   .map((t) => Chip(
                         label: Text(t),
-                        backgroundColor: AppColors.dramaticCrimson
-                            .withValues(alpha: 0.1),
+                        backgroundColor:
+                            AppColors.dramaticCrimson.withValues(alpha: 0.1),
                       ))
                   .toList(),
             ),
@@ -397,8 +396,8 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
               ),
               TextButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                style: TextButton.styleFrom(
-                    foregroundColor: AppColors.errorRed),
+                style:
+                    TextButton.styleFrom(foregroundColor: AppColors.errorRed),
                 child: const Text('Delete'),
               ),
             ],
@@ -406,7 +405,8 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
         );
         if (confirmed == true && _character != null && mounted) {
           try {
-            await context.read<CharacterRepository>()
+            await context
+                .read<CharacterRepository>()
                 .deleteCharacter(_character!.characterId);
             if (mounted) {
               Navigator.of(context).pop(true); // Signal deletion

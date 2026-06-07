@@ -75,8 +75,7 @@ class _StoryReviewScreenState extends State<StoryReviewScreen> {
                       decoration: BoxDecoration(
                         color: isCurrent
                             ? AppColors.stageGold
-                            : AppColors.stageGold
-                                .withValues(alpha: 0.6),
+                            : AppColors.stageGold.withValues(alpha: 0.6),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -102,8 +101,8 @@ class _StoryReviewScreenState extends State<StoryReviewScreen> {
                       Icon(
                         Icons.auto_awesome,
                         size: 64,
-                        color: theme.colorScheme.onSurface
-                            .withValues(alpha: 0.2),
+                        color:
+                            theme.colorScheme.onSurface.withValues(alpha: 0.2),
                       ),
                       const SizedBox(height: 16),
                       Text(

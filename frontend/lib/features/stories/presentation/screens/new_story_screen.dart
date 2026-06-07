@@ -10,8 +10,7 @@
 /// - Aspect ratio segmented control (9:16, 16:9, 1:1 — free tier: only 9:16)
 /// - Language dropdown
 ///
-/// On submit: POST /api/v1/stories → navigate to Character Creator (future)
-/// or back to Dashboard.
+/// On submit: POST /api/v1/stories → navigate to Character Creator (Wizard Step 2).
 ///
 /// See docs/Dramatix/screens.md#6-new-story-setup.
 
@@ -47,15 +46,27 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
   String? _error;
 
   static const _genres = [
-    'Drama', 'Comedy', 'Adventure', 'Romance', 'Mystery',
-    'Thriller', 'Sci-Fi', 'Fantasy', 'Historical',
+    'Drama',
+    'Comedy',
+    'Adventure',
+    'Romance',
+    'Mystery',
+    'Thriller',
+    'Sci-Fi',
+    'Fantasy',
+    'Historical',
   ];
 
   static const _audiences = ['General', 'Kids', 'Teens', 'Adults'];
 
   static const _dialogueStyles = [
-    'casual_banter', 'dramatic', 'comedic', 'formal',
-    'tense', 'heartfelt', 'educational',
+    'casual_banter',
+    'dramatic',
+    'comedic',
+    'formal',
+    'tense',
+    'heartfelt',
+    'educational',
   ];
 
   static const _dialogueStyleLabels = {
@@ -98,23 +109,23 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
     });
 
     try {
-            final story = await context.read<StoryRepository>().createStory(
-        title: title,
-        premise: _premiseController.text.trim(),
-        genre: _genre.isNotEmpty ? _genre : null,
-        audience: _audience != 'General' ? _audience : null,
-        dialogueStyle: _dialogueStyle.isNotEmpty ? _dialogueStyle : null,
-        modelSelection: _modelSelection,
-        aspectRatio: _aspectRatio,
-        language: _language,
-      );
+      final story = await context.read<StoryRepository>().createStory(
+            title: title,
+            premise: _premiseController.text.trim(),
+            genre: _genre.isNotEmpty ? _genre : null,
+            audience: _audience != 'General' ? _audience : null,
+            dialogueStyle: _dialogueStyle.isNotEmpty ? _dialogueStyle : null,
+            modelSelection: _modelSelection,
+            aspectRatio: _aspectRatio,
+            language: _language,
+          );
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('"$title" created!')),
         );
-        // Navigate to Scene Planner (Wizard Step 3)
-        context.goNamed('scenePlanner',
+        // Navigate to Character Creator (Wizard Step 2)
+        context.goNamed('characterCreate',
             pathParameters: {'storyId': story.storyId});
       }
     } catch (e) {
@@ -128,8 +139,8 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
   }
 
   void _confirmBack() {
-    final hasContent = _titleController.text.isNotEmpty ||
-        _premiseController.text.isNotEmpty;
+    final hasContent =
+        _titleController.text.isNotEmpty || _premiseController.text.isNotEmpty;
     if (!hasContent) {
       context.pop();
       return;
@@ -190,8 +201,9 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
                   hintText: 'Give your story a name',
                 ),
                 textInputAction: TextInputAction.next,
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Title is required' : null,
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? 'Title is required'
+                    : null,
               ),
               const SizedBox(height: 16),
 
@@ -274,9 +286,18 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
               const SizedBox(height: 8),
               SegmentedButton<String>(
                 segments: const [
-                  ButtonSegment(value: '9:16', label: Text('9:16'), icon: Icon(Icons.stay_current_portrait, size: 16)),
-                  ButtonSegment(value: '16:9', label: Text('16:9'), icon: Icon(Icons.stay_current_landscape, size: 16)),
-                  ButtonSegment(value: '1:1', label: Text('1:1'), icon: Icon(Icons.crop_square, size: 16)),
+                  ButtonSegment(
+                      value: '9:16',
+                      label: Text('9:16'),
+                      icon: Icon(Icons.stay_current_portrait, size: 16)),
+                  ButtonSegment(
+                      value: '16:9',
+                      label: Text('16:9'),
+                      icon: Icon(Icons.stay_current_landscape, size: 16)),
+                  ButtonSegment(
+                      value: '1:1',
+                      label: Text('1:1'),
+                      icon: Icon(Icons.crop_square, size: 16)),
                 ],
                 selected: {_aspectRatio},
                 onSelectionChanged: (selected) {
@@ -285,7 +306,8 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
                   if (value != '9:16') {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text('Upgrade to Creator to unlock all aspect ratios.'),
+                        content: Text(
+                            'Upgrade to Creator to unlock all aspect ratios.'),
                       ),
                     );
                     return;

@@ -35,8 +35,7 @@ class CharacterRepository {
       if (role != null) 'role': role,
       if (visualAttributes != null) 'visual_attributes': visualAttributes,
       if (voiceAttributes != null) 'voice_attributes': voiceAttributes,
-      if (personalityTraits != null)
-        'personality_traits': personalityTraits,
+      if (personalityTraits != null) 'personality_traits': personalityTraits,
       if (speechPatterns != null) 'speech_patterns': speechPatterns,
       if (relationships != null) 'relationships': relationships,
       'is_cast_member': isCastMember,
@@ -119,8 +118,7 @@ class CharacterRepository {
     if (relationships != null) body['relationships'] = relationships;
     if (isCastMember != null) body['is_cast_member'] = isCastMember;
 
-    final data =
-        await _client.patch('/characters/$characterId', body: body);
+    final data = await _client.patch('/characters/$characterId', body: body);
     return Character.fromJson(data);
   }
 
@@ -173,6 +171,32 @@ class CharacterRepository {
       '/characters/$characterId/generate-ref?image_type=$imageType',
     );
     return CharacterRef.fromJson(data);
+  }
+
+  // -------------------------------------------------------------------------
+  // AI Character Generation
+  // -------------------------------------------------------------------------
+
+  /// Auto-generate characters from a story premise using AI.
+  ///
+  /// Calls `POST /api/v1/characters/auto-generate` with the story ID
+  /// and desired character count. Returns the list of generated characters.
+  ///
+  /// Throws [ApiException] on AI provider errors or validation failures.
+  Future<List<Character>> generateCharacters({
+    required String storyId,
+    int count = 2,
+  }) async {
+    final data = await _client.post(
+      '/characters/auto-generate',
+      body: {
+        'story_id': storyId,
+        'count': count,
+      },
+    );
+    return (data['items'] as List<dynamic>)
+        .map((c) => Character.fromJson(c as Map<String, dynamic>))
+        .toList();
   }
 }
 

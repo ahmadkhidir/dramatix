@@ -185,6 +185,19 @@ class AppRouter {
 
         // ── Wizard screens (pushed on top of shell) ──────────────
         GoRoute(
+          path: '/story/:storyId/characters',
+          name: 'characterCreate',
+          builder: (context, state) => CharacterCreateScreen(
+            storyId: state.pathParameters['storyId']!,
+            isWizardStep: true,
+            onProceedToScenes: () {
+              context.pushNamed('scenePlanner', pathParameters: {
+                'storyId': state.pathParameters['storyId']!
+              });
+            },
+          ),
+        ),
+        GoRoute(
           path: '/story/:storyId/scenes',
           name: 'scenePlanner',
           builder: (context, state) => ScenePlannerScreen(

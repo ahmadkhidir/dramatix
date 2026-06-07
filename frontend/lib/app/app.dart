@@ -48,8 +48,7 @@ class DramatixApp extends StatelessWidget {
                       create: (_) => StoryRepository(apiClient: apiClient),
                     ),
                     RepositoryProvider<CharacterRepository>(
-                      create: (_) =>
-                          CharacterRepository(apiClient: apiClient),
+                      create: (_) => CharacterRepository(apiClient: apiClient),
                     ),
                     RepositoryProvider<SceneRepository>(
                       create: (_) => SceneRepository(apiClient: apiClient),

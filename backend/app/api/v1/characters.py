@@ -9,6 +9,7 @@ Routes:
   POST   /api/v1/characters/{id}/refs        — upload reference image
   DELETE /api/v1/characters/{id}/refs/{r_id} — remove reference image
   POST   /api/v1/characters/{id}/generate-ref — auto-generate reference image (stub)
+  POST   /api/v1/characters/auto-generate    — AI-generate characters from story premise
 """
 
 import uuid
@@ -19,10 +20,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from app.adapters.gemini_adapter import GeminiAdapter
 from app.database import get_db
 from app.dependencies.auth import get_current_user
 from app.models.user import User
 from app.services.character_service import CharacterService
+from app.services.story_service import StoryService
 
 router = APIRouter()
 
@@ -152,6 +155,30 @@ class DeleteRefResponse(BaseModel):
 
     message: str
     ref_id: uuid.UUID
+
+
+# ---------------------------------------------------------------------------
+# Auto-Generate Characters
+# ---------------------------------------------------------------------------
+
+
+class GenerateCharactersRequest(BaseModel):
+    """Request to AI-generate characters from a story premise."""
+
+    story_id: uuid.UUID = Field(description="Story to cast generated characters into")
+    count: int = Field(
+        default=2,
+        ge=1,
+        le=4,
+        description="Number of characters to generate (1-4). Defaults to 2.",
+    )
+
+
+class GenerateCharactersResponse(BaseModel):
+    """Response containing AI-generated characters."""
+
+    items: list[CharacterResponse]
+    total: int
 
 
 # ---------------------------------------------------------------------------
@@ -530,4 +557,76 @@ async def generate_reference_image(
         image_type=ref.image_type,
         generated_by=ref.generated_by,
         created_at=ref.created_at,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Auto-Generate Characters from Story Premise
+# ---------------------------------------------------------------------------
+
+
+@router.post(
+    "/characters/auto-generate",
+    response_model=GenerateCharactersResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="AI-generate characters from story premise",
+)
+async def auto_generate_characters(
+    body: GenerateCharactersRequest,
+    token: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Generate characters automatically from the story premise using AI.
+
+    Uses a text generation adapter (Gemini) to analyze the story premise
+    and create a cast of characters with names, visual descriptions,
+    voice profiles, and personality traits.
+
+    Limits: 1-4 characters per generation, max 4 per story (MVP).
+    """
+    user_id = await _get_or_create_user_id(token, db)
+
+    # Verify story exists and is owned by the user
+    story_service = StoryService(db)
+    story = await story_service.get_by_id(body.story_id, user_id=user_id)
+    if story is None:
+        # Check if story exists at all (distinguish 404 vs 403)
+        story_no_scope = await story_service.get_by_id(body.story_id)
+        if story_no_scope is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Story not found",
+            )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not own this story",
+        )
+
+    service = CharacterService(db)
+    try:
+        characters = await service.generate_characters(
+            story_id=body.story_id,
+            user_id=user_id,
+            premise=story.premise or "",
+            genre=story.genre,
+            count=body.count,
+            text_adapter=GeminiAdapter(),
+        )
+    except RuntimeError as e:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"AI provider error: {e}",
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        )
+
+    items = [
+        await _build_character_response(service, c) for c in characters
+    ]
+    return GenerateCharactersResponse(
+        items=items,
+        total=len(items),
     )

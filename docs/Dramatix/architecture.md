@@ -159,6 +159,7 @@ graph TD
     GenSvc --> RefMgr
     GenSvc --> Router
     Planner -.->|"text gen"| Router
+    CharSvc -.->|"text gen"| Router
     GenSvc --> Validator
     PromptBld --> RefMgr
     PromptBld --> Continuity
@@ -173,8 +174,9 @@ graph TD
 | Service | Responsibility | Dependencies |
 |---------|---------------|--------------|
 | **StoryService** | CRUD lifecycle for stories — create, retrieve, update, delete, list, duplicate | PostgreSQL |
-| **CharacterService** | Character profiles, cast library management, reference image upload/generation | PostgreSQL, R2/MinIO |
+| **CharacterService** | Character profiles, cast library management, reference image upload/generation, AI character generation from story premise (`generate_characters()` — builds LLM prompt from premise/genre, requests JSON array, creates Character rows) | PostgreSQL, R2/MinIO, ModelRouter (text gen) |
 | **ScenePlanner** | Breaks stories into scenes; supports reorder, split, merge, auto-segment via LLM (text generation adapter). Character suggestions during scene planning also use text generation | ModelRouter (text gen) |
+| **CharacterService** (API) | Provides `POST /api/v1/characters/auto-generate` endpoint for AI-driven character generation. Accepts `story_id` and `count` (1-4), verifies story ownership, fetches premise/genre from StoryService, calls `generate_characters()` which builds an LLM prompt and parses the JSON response into Character rows. Uses GeminiAdapter for text generation (same pattern as ScenePlanner.auto_plan). | StoryService, ModelRouter (text gen) |
 | **PromptBuilder** | Assembles Stage 1 (scene image) and Stage 2 (video) prompts from scene, character, and continuity data. Handles retry refinement | ContinuityStateManager, ReferenceImageManager |
 | **ContinuityStateManager** | Maintains story continuity across segments — cached in Redis, persisted in PostgreSQL. Tracks emotional state, last action, character states, plot summary | Redis, PostgreSQL |
 | **ReferenceImageManager** | Selects reference images for each generation call (max 3: scene image + up to 2 character refs). Handles speaker-swap and character-change detection | — |

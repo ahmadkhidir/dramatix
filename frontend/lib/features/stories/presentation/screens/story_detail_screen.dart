@@ -2,10 +2,10 @@
 ///
 /// Shows:
 /// - Header: title, status badge, last-modified
-/// - Action bar: Edit, Duplicate, Delete
+/// - Action bar: Edit, Cast Characters, Plan Scenes, Duplicate, Delete
 /// - Metadata: genre, model, aspect ratio, language
-/// - Cast section placeholder (horizontal CharacterCards — Slice 1.4)
-/// - Scene breakdown placeholder (SceneCards — Slice 1.5)
+/// - Cast section: CharacterCards for story's characters, or add-characters CTA
+/// - Scene breakdown placeholder (SceneCards — future slice)
 /// - Credit breakdown placeholder
 ///
 /// See docs/Dramatix/screens.md#15-story-detail.
@@ -15,11 +15,13 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:dramatix/core/domain/entities/character.dart';
 import 'package:dramatix/core/domain/entities/story.dart';
 import 'package:dramatix/core/network/api_client.dart';
-import 'package:dramatix/core/network/api_client.dart';
 import 'package:dramatix/core/theme/app_colors.dart';
+import 'package:dramatix/features/characters/data/repositories/character_repository.dart';
 import 'package:dramatix/features/stories/data/repositories/story_repository.dart';
+import 'package:dramatix/core/widgets/character_card.dart';
 import 'package:dramatix/core/widgets/model_chip.dart';
 import 'package:dramatix/core/widgets/status_badge.dart';
 
@@ -37,10 +39,78 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
   bool _loading = true;
   String? _error;
 
+  // Story's cast
+  List<Character> _cast = [];
+  bool _castLoading = true;
+  String? _castError;
+
+  // AI character generation state
+  bool _generatingCharacters = false;
+
   @override
   void initState() {
     super.initState();
     _fetchStory();
+    _fetchCast();
+  }
+
+  Future<void> _fetchCast() async {
+    setState(() => _castError = null);
+
+    try {
+      final characters =
+          await context.read<CharacterRepository>().listByStory(widget.storyId);
+      if (mounted) {
+        setState(() {
+          _cast = characters;
+          _castLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _castLoading = false;
+          _castError = 'Could not load characters.';
+        });
+      }
+    }
+  }
+
+  /// AI-generate characters for this story from the premise.
+  Future<void> _generateCharacters() async {
+    if (_generatingCharacters || _story == null) return;
+
+    setState(() {
+      _generatingCharacters = true;
+      _castError = null;
+    });
+
+    try {
+      final repo = context.read<CharacterRepository>();
+      final generated = await repo.generateCharacters(
+        storyId: widget.storyId,
+        count: 2,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _cast.addAll(generated);
+        _generatingCharacters = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Generated ${generated.length} character(s)!'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _generatingCharacters = false;
+        _castError = 'Character generation failed. $e';
+      });
+    }
   }
 
   Future<void> _fetchStory() async {
@@ -50,7 +120,8 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
     });
 
     try {
-            final story = await context.read<StoryRepository>().getStory(widget.storyId);
+      final story =
+          await context.read<StoryRepository>().getStory(widget.storyId);
       if (mounted) {
         if (story == null) {
           setState(() {
@@ -104,7 +175,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
 
     if (confirmed == true) {
       try {
-                await context.read<StoryRepository>().deleteStory(widget.storyId);
+        await context.read<StoryRepository>().deleteStory(widget.storyId);
         if (mounted) context.go('/dashboard');
       } catch (e) {
         if (mounted) {
@@ -119,7 +190,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
   Future<void> _duplicateStory() async {
     if (_story == null) return;
     try {
-            await context.read<StoryRepository>().duplicateStory(widget.storyId);
+      await context.read<StoryRepository>().duplicateStory(widget.storyId);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('"${_story!.title}" duplicated')),
@@ -239,14 +310,27 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                   },
                 ),
                 ActionChip(
-                  avatar: const Icon(Icons.movie_creation_outlined,
-                      size: 16),
+                  avatar: const Icon(Icons.people, size: 16),
+                  label: const Text('Cast Characters'),
+                  onPressed: () {
+                    context.pushNamed('characterCreate',
+                        pathParameters: {'storyId': widget.storyId});
+                  },
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.auto_awesome, size: 16),
+                  label: Text(_generatingCharacters
+                      ? 'Generating...'
+                      : 'Generate Cast'),
+                  onPressed: _generatingCharacters ? null : _generateCharacters,
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.movie_creation_outlined, size: 16),
                   label: const Text('Plan Scenes'),
                   onPressed: () {
-                    context.pushNamed('scenePlanner',
-                        pathParameters: {
-                          'storyId': _story!.storyId,
-                        });
+                    context.pushNamed('scenePlanner', pathParameters: {
+                      'storyId': _story!.storyId,
+                    });
                   },
                 ),
               ],
@@ -353,38 +437,117 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
             const SizedBox(height: 16),
           ],
 
-          // Cast section (placeholder)
-          _SectionHeader(title: 'Cast', action: 'Edit', onAction: () {}),
+          // Cast section
+          _SectionHeader(
+            title: 'Cast',
+            action: _cast.isNotEmpty ? 'Edit' : null,
+            onAction: _cast.isNotEmpty
+                ? () => context.pushNamed('characterCreate',
+                    pathParameters: {'storyId': widget.storyId})
+                : null,
+          ),
           const SizedBox(height: 8),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Center(
+          if (_castLoading)
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            )
+          else if (_castError != null)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Center(
+                  child: Column(
+                    children: [
+                      Text(
+                        _castError!,
+                        style: const TextStyle(color: AppColors.errorRed),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: _fetchCast,
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            )
+          else if (_cast.isNotEmpty)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
                 child: Column(
-                  children: [
-                    Icon(Icons.people_outline,
-                        size: 32, color: AppColors.sceneGray),
-                    const SizedBox(height: 8),
-                    Text(
-                      isDraft
-                          ? 'Add characters to your story'
-                          : 'No characters yet',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: AppColors.sceneGray,
+                  children: _cast.map((c) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: CharacterCard(
+                        character: c,
+                        onTap: () =>
+                            context.push('/character/${c.characterId}'),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Character creation available in the full wizard.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppColors.sceneGray.withValues(alpha: 0.7),
+                    );
+                  }).toList(),
+                ),
+              ),
+            )
+          else
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Center(
+                  child: Column(
+                    children: [
+                      Icon(Icons.people_outline,
+                          size: 32, color: AppColors.sceneGray),
+                      const SizedBox(height: 8),
+                      Text(
+                        isDraft
+                            ? 'Add characters to your story'
+                            : 'No characters yet',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: AppColors.sceneGray,
+                        ),
                       ),
-                    ),
-                  ],
+                      if (isDraft) ...[
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          onPressed: () => context
+                              .pushNamed('characterCreate', pathParameters: {
+                            'storyId': widget.storyId,
+                          }),
+                          icon: const Icon(Icons.person_add, size: 18),
+                          label: const Text('Cast Characters'),
+                        ),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          onPressed: _generatingCharacters
+                              ? null
+                              : _generateCharacters,
+                          icon: _generatingCharacters
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.auto_awesome, size: 18),
+                          label: Text(_generatingCharacters
+                              ? 'Generating...'
+                              : 'Generate Characters'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.stageGold,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
 
           const SizedBox(height: 16),
 
@@ -408,13 +571,16 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                         color: AppColors.sceneGray,
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Scene planning available in the full wizard.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppColors.sceneGray.withValues(alpha: 0.7),
+                    if (isDraft) ...[
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: () => context.pushNamed('scenePlanner',
+                            pathParameters: {'storyId': widget.storyId}),
+                        icon:
+                            const Icon(Icons.movie_creation_outlined, size: 18),
+                        label: const Text('Plan Scenes'),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
@@ -458,12 +624,12 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
           ),
           TextButton(
             onPressed: () async {
-                            try {
+              try {
                 await context.read<StoryRepository>().updateStory(
-                  _story!.storyId,
-                  title: titleCtrl.text.trim(),
-                  premise: premiseCtrl.text.trim(),
-                );
+                      _story!.storyId,
+                      title: titleCtrl.text.trim(),
+                      premise: premiseCtrl.text.trim(),
+                    );
                 Navigator.of(ctx).pop();
                 _fetchStory();
               } catch (e) {

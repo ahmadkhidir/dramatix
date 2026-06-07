@@ -60,16 +60,18 @@ Full CRUD for story projects: create with title/premise/genre/style/model/aspect
 | **Depends on** | F-001, F-002 |
 | **Blocks** | F-004, F-005, F-006 |
 
-Define characters with visual attributes (appearance, style), voice attributes (tone, accent, pitch, pace), personality traits, speech patterns, and relationships. Upload or auto-generate up to 3 reference images per character. Per-story character limit: 4 (MVP). Characters can optionally be saved to user's library for reuse.
+Define characters with visual attributes (appearance, style), voice attributes (tone, accent, pitch, pace), personality traits, speech patterns, and relationships. Upload or auto-generate up to 3 reference images per character. Optionally auto-generate characters via LLM from the story premise and genre — the system builds a prompt, requests a JSON array of characters with names, roles, visual/voice attributes, personality traits, speech patterns, and relationships, then creates Character rows in the database. Per-story character limit: 4 (MVP). Characters can optionally be saved to user's library for reuse.
 
 **Acceptance Criteria**:
 - Create character with all attribute fields
 - Upload reference image from gallery/camera
 - Auto-generate reference image from visual description
+- AI auto-generate characters from story premise/genre (LLM prompt → JSON array → DB rows)
 - Set primary speaker/listener roles
 - MVP enforces 1-4 character limit
 - Delete character removes from story
 
+**API Endpoints**: `POST /api/v1/characters/auto-generate` — accepts `story_id` and `count` (1-4, default 2), returns 201 with generated character items
 **Screens**: Character Creator (wizard step), Character Detail
 
 ---
