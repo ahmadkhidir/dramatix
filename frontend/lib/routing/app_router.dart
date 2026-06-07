@@ -18,13 +18,16 @@ import '../screens/cast_library_screen.dart';
 import '../screens/character_create_screen.dart';
 import '../screens/character_detail_screen.dart';
 import '../screens/dashboard_screen.dart';
+import '../screens/dialogue_editor_screen.dart';
 import '../screens/my_stories_screen.dart';
 import '../screens/new_story_screen.dart';
 import '../screens/onboarding_screen.dart';
 import '../screens/profile_screen.dart';
+import '../screens/scene_planner_screen.dart';
 import '../screens/sign_in_screen.dart';
 import '../screens/splash_screen.dart';
 import '../screens/story_detail_screen.dart';
+import '../screens/story_review_screen.dart';
 
 /// Creates and configures the GoRouter instance with all app routes.
 class AppRouter {
@@ -170,6 +173,29 @@ class AppRouter {
           builder: (context, state) => CharacterCreateScreen(
             storyId:
                 state.uri.queryParameters['story_id'],
+          ),
+        ),
+
+        // ── Wizard screens (pushed on top of shell) ──────────────
+        GoRoute(
+          path: '/story/:storyId/scenes',
+          name: 'scenePlanner',
+          builder: (context, state) => ScenePlannerScreen(
+            storyId: state.pathParameters['storyId']!,
+          ),
+        ),
+        GoRoute(
+          path: '/story/:storyId/dialogue',
+          name: 'dialogueEditor',
+          builder: (context, state) => DialogueEditorScreen(
+            storyId: state.pathParameters['storyId']!,
+          ),
+        ),
+        GoRoute(
+          path: '/story/:storyId/review',
+          name: 'storyReview',
+          builder: (context, state) => StoryReviewScreen(
+            storyId: state.pathParameters['storyId']!,
           ),
         ),
 

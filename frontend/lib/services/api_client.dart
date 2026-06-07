@@ -66,6 +66,14 @@ class ApiClient {
     return _request('PATCH', path, body: body);
   }
 
+  /// Send a PUT request with [body] as the JSON payload.
+  Future<Map<String, dynamic>> put(
+    String path, {
+    Map<String, dynamic>? body,
+  }) async {
+    return _request('PUT', path, body: body);
+  }
+
   /// Send a DELETE request.
   Future<Map<String, dynamic>> delete(String path) async {
     return _request('DELETE', path);
@@ -111,6 +119,10 @@ class ApiClient {
       case 'PATCH':
         response = await _httpClient
             .patch(url, headers: headers, body: encodedBody)
+            .timeout(AppConfig.requestTimeout);
+      case 'PUT':
+        response = await _httpClient
+            .put(url, headers: headers, body: encodedBody)
             .timeout(AppConfig.requestTimeout);
       case 'DELETE':
         response = await _httpClient

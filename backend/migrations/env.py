@@ -5,7 +5,15 @@ database connections.
 """
 
 import asyncio
+import sys
 from logging.config import fileConfig
+from pathlib import Path
+
+# Ensure the app package is discoverable regardless of working directory.
+# The alembic.ini lives at the project root (one level above migrations/).
+_project_root = Path(__file__).resolve().parent.parent
+if str(_project_root) not in sys.path:
+    sys.path.insert(0, str(_project_root))
 
 from alembic import context
 from sqlalchemy import pool
@@ -26,8 +34,7 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 # Import all models here so Alembic can detect them
-# (Uncomment as models are added)
-# from app.models import *  # noqa: F401, F403
+import app.models  # noqa: F401 — ensures all SQLModel tables are registered
 
 # Target metadata for autogenerate
 target_metadata = SQLModel.metadata

@@ -12,7 +12,8 @@ from datetime import UTC, datetime
 
 import sqlalchemy as sa
 from sqlalchemy import Column, String
-from sqlalchemy.dialects.postgresql import ARRAY, UUID
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.types import JSON
 from sqlmodel import Field, SQLModel
 
 
@@ -51,21 +52,22 @@ class ModelProvider(SQLModel, table=True):
     capabilities: list[str] = Field(
         default_factory=list,
         sa_column=Column(
-            ARRAY(String),
-            default=[],
-            server_default=sa.text("'{}'"),
+            JSON,
+            default=list,
+            server_default=sa.text("'[]'"),
         ),
         description=(
             "Generation capabilities: 'image_generation' (Stage 1), "
-            "'video_generation' (Stage 2). A model can declare one or both."
+            "'video_generation' (Stage 2), 'text_generation' (LLM). "
+            "A model can declare one or more."
         ),
     )
     capability_descriptors: list[str] = Field(
         default_factory=list,
         sa_column=Column(
-            ARRAY(String),
-            default=[],
-            server_default=sa.text("'{}'"),
+            JSON,
+            default=list,
+            server_default=sa.text("'[]'"),
         ),
         description="Human-readable capability tags",
     )

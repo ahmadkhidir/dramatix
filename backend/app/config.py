@@ -53,6 +53,11 @@ class Settings(BaseSettings):
     sora_api_key: str = ""
     gemini_api_key: str = ""
 
+    # AI Model IDs (swappable per environment without code changes)
+    gemini_text_model: str = "gemini-flash-lite-latest"
+    gemini_image_model: str = "gemini-3.1-flash-image"
+    veo_video_model: str = "veo-3.1-lite-generate-preview"
+
     # AWS
     aws_region: str = "eu-central-1"
     sqs_generation_queue_url: str = ""

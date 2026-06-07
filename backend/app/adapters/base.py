@@ -41,11 +41,28 @@ class VideoResult:
 
 
 @dataclass
+class TextResult:
+    """Normalized result from a text generation (LLM) call.
+
+    Used for scene auto-segmentation, character suggestions, and
+    other LLM-assisted features.
+    """
+
+    text: str
+    tokens_used: int
+    generation_time_ms: int
+    provider: str
+    model_id: str
+    raw_response: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
 class Capabilities:
     """Provider capabilities for model routing decisions."""
 
     supports_images: bool = False
     supports_video: bool = False
+    supports_text: bool = False
     max_video_duration_ms: int = 60_000
     max_reference_images: int = 3
     supported_resolutions: list[str] = field(default_factory=list)
@@ -98,6 +115,25 @@ class BaseModelAdapter(ABC):
 
         Returns:
             Provider-native prompt dict with tokens, parameters.
+        """
+        ...
+
+    @abstractmethod
+    async def generate_text(
+        self, prompt: str, *, max_tokens: int = 2048
+    ) -> TextResult:
+        """Generate text from a natural language prompt (LLM call).
+
+        Used for scene auto-segmentation, character suggestions, and
+        other LLM-assisted creative features. Transparently routed to
+        the cheapest capable provider.
+
+        Args:
+            prompt: Natural language instruction for the LLM.
+            max_tokens: Maximum output tokens.
+
+        Returns:
+            TextResult: Normalized text generation result.
         """
         ...
 

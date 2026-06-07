@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
 import '../services/character_service.dart';
+import '../services/scene_service.dart';
 import '../services/story_service.dart';
 import '../services/user_service.dart';
 
@@ -22,12 +23,14 @@ class ServicesProvider extends ChangeNotifier {
     _userService = UserService(apiClient: _apiClient);
     _storyService = StoryService(apiClient: _apiClient);
     _characterService = CharacterService(apiClient: _apiClient);
+    _sceneService = SceneService(apiClient: _apiClient);
   }
 
   late final ApiClient _apiClient;
   late final UserService _userService;
   late final StoryService _storyService;
   late final CharacterService _characterService;
+  late final SceneService _sceneService;
 
   /// Service for user profile operations.
   UserService get userService => _userService;
@@ -37,6 +40,9 @@ class ServicesProvider extends ChangeNotifier {
 
   /// Service for character CRUD and reference image management.
   CharacterService get characterService => _characterService;
+
+  /// Service for scene CRUD, reorder, split, merge, and auto-plan.
+  SceneService get sceneService => _sceneService;
 
   @override
   void dispose() {

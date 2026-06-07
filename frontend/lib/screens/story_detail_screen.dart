@@ -240,6 +240,17 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                     _showEditDialog();
                   },
                 ),
+                ActionChip(
+                  avatar: const Icon(Icons.movie_creation_outlined,
+                      size: 16),
+                  label: const Text('Plan Scenes'),
+                  onPressed: () {
+                    context.pushNamed('scenePlanner',
+                        pathParameters: {
+                          'storyId': _story!.storyId,
+                        });
+                  },
+                ),
               ],
               if (isReady) ...[
                 ActionChip(

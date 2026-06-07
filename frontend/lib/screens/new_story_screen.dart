@@ -98,7 +98,7 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
 
     try {
       final services = context.read<ServicesProvider>();
-      await services.storyService.createStory(
+      final story = await services.storyService.createStory(
         title: title,
         premise: _premiseController.text.trim(),
         genre: _genre.isNotEmpty ? _genre : null,
@@ -110,12 +110,12 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
       );
 
       if (mounted) {
-        // Navigate back to dashboard — Character Creator will be
-        // linked from Story Detail in Slice 1.4.
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('"$title" created!')),
         );
-        context.go('/dashboard');
+        // Navigate to Scene Planner (Wizard Step 3)
+        context.goNamed('scenePlanner',
+            pathParameters: {'storyId': story.storyId});
       }
     } catch (e) {
       if (mounted) {
