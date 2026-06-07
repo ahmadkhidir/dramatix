@@ -1,6 +1,7 @@
 """Google Veo provider adapter.
 
 Placeholder — will be implemented in Slice 2.1 (Model Abstraction Layer).
+Veo is a video-only model (no image generation capability).
 """
 
 from app.adapters.base import (
@@ -12,12 +13,12 @@ from app.adapters.base import (
 
 
 class VeoAdapter(BaseModelAdapter):
-    """Adapter for the Google Veo image/video generation API."""
+    """Adapter for the Google Veo video generation API."""
 
     async def generate_image(
         self, prompt: dict, ref_images: list[str] | None = None
     ) -> ImageResult:
-        raise NotImplementedError("Veo image generation not yet implemented")
+        raise NotImplementedError("Veo does not support image generation")
 
     async def generate_video(
         self,
@@ -35,7 +36,7 @@ class VeoAdapter(BaseModelAdapter):
 
     def get_capabilities(self) -> Capabilities:
         return Capabilities(
-            supports_images=True,
+            supports_images=False,
             supports_video=True,
             max_video_duration_ms=90_000,
             max_reference_images=3,

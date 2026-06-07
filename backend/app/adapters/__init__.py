@@ -9,4 +9,10 @@ Each adapter implements BaseModelAdapter with methods:
 
 Adapters isolate provider-specific logic, enabling multi-model routing
 and fallback without changing core generation code.
+
+Available adapters:
+    KlingAdapter — image + video (Spotlight tier)
+    VeoAdapter  — video only (Limelight tier)
+    SoraAdapter — video only (Premiere tier)
+    GeminiAdapter — image only (Stage 1 scene images)
 """

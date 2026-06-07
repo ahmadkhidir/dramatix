@@ -51,6 +51,7 @@ class Settings(BaseSettings):
     kling_api_key: str = ""
     veo_api_key: str = ""
     sora_api_key: str = ""
+    gemini_api_key: str = ""
 
     # AWS
     aws_region: str = "eu-central-1"

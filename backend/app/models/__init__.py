@@ -6,6 +6,8 @@ Models will be implemented feature-by-feature per the roadmap slices.
 
 from sqlmodel import SQLModel
 
+from app.models.model_provider import ModelProvider as ModelProvider
+
 
 class Base(SQLModel):
     """Base class for all SQLModel entities."""
