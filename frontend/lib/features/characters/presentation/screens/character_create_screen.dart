@@ -868,9 +868,11 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.isWizardStep || widget.storyId != null
-            ? 'Cast Characters'
-            : 'Character Creator'),
+        title: Text(
+          widget.isWizardStep || widget.storyId != null
+              ? 'Cast Characters'
+              : 'Character Creator',
+        ),
         actions: [
           if (!widget.isWizardStep && _selectedIndex != null)
             TextButton.icon(

@@ -761,7 +761,7 @@ class _DialogueEditorScreenState extends State<DialogueEditorScreen> {
     if (chars.isEmpty) return const SizedBox.shrink();
 
     return SizedBox(
-      height: 48,
+      height: 52,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1007,7 +1007,10 @@ class _DialogueEditorScreenState extends State<DialogueEditorScreen> {
             const SizedBox(height: 8),
 
             // ── Action Buttons: Add Line + Back/Next ─────────────
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              alignment: WrapAlignment.spaceBetween,
               children: [
                 // Add Line
                 OutlinedButton.icon(
@@ -1020,21 +1023,25 @@ class _DialogueEditorScreenState extends State<DialogueEditorScreen> {
                   ),
                 ),
 
-                const Spacer(),
+                // Back + Next grouped
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Back
+                    OutlinedButton.icon(
+                      onPressed: _goBack,
+                      icon: const Icon(Icons.arrow_back, size: 18),
+                      label: const Text('Back'),
+                    ),
+                    const SizedBox(width: 8),
 
-                // Back
-                OutlinedButton.icon(
-                  onPressed: _goBack,
-                  icon: const Icon(Icons.arrow_back, size: 18),
-                  label: const Text('Back'),
-                ),
-                const SizedBox(width: 8),
-
-                // Next
-                FilledButton.icon(
-                  onPressed: _goNext,
-                  icon: const Icon(Icons.arrow_forward, size: 18),
-                  label: const Text('Next: Review & Launch'),
+                    // Next
+                    FilledButton.icon(
+                      onPressed: _goNext,
+                      icon: const Icon(Icons.arrow_forward, size: 18),
+                      label: const Text('Next: Review & Launch'),
+                    ),
+                  ],
                 ),
               ],
             ),
