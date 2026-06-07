@@ -15,8 +15,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:dramatix/core/domain/entities/character.dart';
 import 'package:dramatix/core/domain/entities/scene.dart' as scene_model;
-import 'package:dramatix/core/di/services_provider.dart';
+import 'package:dramatix/core/network/api_client.dart';
 import 'package:dramatix/core/theme/app_colors.dart';
+import 'package:dramatix/features/characters/data/repositories/character_repository.dart';
+import 'package:dramatix/features/scenes/data/repositories/scene_repository.dart';
 import 'package:dramatix/core/widgets/dialogue_line.dart';
 
 /// Average speaking rate: ~2.85 words per second (171 wpm TTS avg).
@@ -141,13 +143,12 @@ class _DialogueEditorScreenState extends State<DialogueEditorScreen> {
     });
 
     try {
-      final services = context.read<ServicesProvider>();
-      final sceneService = services.sceneService;
+            final sceneRepo = context.read<SceneRepository>();
 
       // Load scenes and characters in parallel.
-      final scenes = await sceneService.listScenes(widget.storyId);
+      final scenes = await sceneRepo.listScenes(widget.storyId);
       final characters =
-          await services.characterService.listByStory(widget.storyId);
+          await context.read<CharacterRepository>().listByStory(widget.storyId);
 
       // Build character lookup.
       final charMap = <String, Character>{};
@@ -315,7 +316,7 @@ class _DialogueEditorScreenState extends State<DialogueEditorScreen> {
     setState(() => _isSaving = true);
 
     try {
-      final service = context.read<ServicesProvider>().sceneService;
+      final service = context.read<SceneRepository>();
       final lines = _currentLines;
       final duration = estimateDialogueDuration(lines);
       final primarySpeaker = _detectPrimarySpeaker(lines);
@@ -374,7 +375,7 @@ class _DialogueEditorScreenState extends State<DialogueEditorScreen> {
     setState(() => _previewPlayingKey = line.key.toString());
 
     try {
-      final service = context.read<ServicesProvider>().sceneService;
+      final service = context.read<SceneRepository>();
       await service.voicePreview(
         scene.sceneId,
         lineText: line.lineText,

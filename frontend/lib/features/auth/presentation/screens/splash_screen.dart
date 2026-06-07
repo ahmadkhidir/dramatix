@@ -9,8 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:dramatix/features/auth/presentation/auth_cubit.dart';
-import 'package:dramatix/features/auth/presentation/auth_state.dart';
+import 'package:dramatix/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:dramatix/features/auth/presentation/bloc/auth_state.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -65,7 +65,7 @@ class SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     // Watch auth state and navigate once resolved.
-    final authState = context.select((AuthCubit cubit) => cubit.state);
+    final authState = context.select((AuthBloc bloc) => bloc.state);
 
     // Navigate once auth status is known.
     if (authState.status != AuthStatus.unknown) {

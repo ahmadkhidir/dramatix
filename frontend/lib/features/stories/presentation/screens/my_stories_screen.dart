@@ -17,9 +17,10 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:dramatix/core/domain/entities/story.dart';
-import 'package:dramatix/core/di/services_provider.dart';
+import 'package:dramatix/core/network/api_client.dart';
 import 'package:dramatix/core/network/api_client.dart';
 import 'package:dramatix/core/theme/app_colors.dart';
+import 'package:dramatix/features/stories/data/repositories/story_repository.dart';
 import 'package:dramatix/core/widgets/empty_state.dart';
 import 'package:dramatix/core/widgets/story_card.dart';
 
@@ -79,8 +80,7 @@ class _MyStoriesScreenState extends State<MyStoriesScreen> {
     });
 
     try {
-      final services = context.read<ServicesProvider>();
-      final result = await services.storyService.listStories(
+            final result = await context.read<StoryRepository>().listStories(
         status: _statusFilter,
         search: _search.isNotEmpty ? _search : null,
         sortBy: _sortBy,
@@ -131,8 +131,7 @@ class _MyStoriesScreenState extends State<MyStoriesScreen> {
 
     if (confirmed == true) {
       try {
-        final services = context.read<ServicesProvider>();
-        await services.storyService.deleteStory(story.storyId);
+                await context.read<StoryRepository>().deleteStory(story.storyId);
         _fetchStories();
       } catch (e) {
         if (mounted) {
@@ -146,8 +145,7 @@ class _MyStoriesScreenState extends State<MyStoriesScreen> {
 
   Future<void> _duplicateStory(Story story) async {
     try {
-      final services = context.read<ServicesProvider>();
-      await services.storyService.duplicateStory(story.storyId);
+            await context.read<StoryRepository>().duplicateStory(story.storyId);
       _fetchStories();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

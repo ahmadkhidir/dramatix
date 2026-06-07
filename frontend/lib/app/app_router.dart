@@ -7,7 +7,7 @@
 ///
 /// Auth gating via redirect: unauthenticated users are redirected
 /// to Sign In when accessing protected routes. Uses [GoRouterRefreshStream]
-/// to listen for [AuthCubit] state changes via [_CubitListenable].
+/// to listen for [AuthBloc] state changes via [_CubitListenable].
 ///
 /// Phase 1 routes are defined here; Phase 2/3 routes added in later slices.
 
@@ -16,39 +16,39 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:dramatix/features/auth/presentation/auth_cubit.dart';
-import 'package:dramatix/features/auth/presentation/auth_state.dart';
-import 'package:dramatix/features/auth/presentation/app_shell.dart';
-import 'package:dramatix/features/characters/presentation/cast_library_screen.dart';
-import 'package:dramatix/features/characters/presentation/character_create_screen.dart';
-import 'package:dramatix/features/characters/presentation/character_detail_screen.dart';
-import 'package:dramatix/features/stories/presentation/dashboard_screen.dart';
-import 'package:dramatix/features/scenes/presentation/dialogue_editor_screen.dart';
-import 'package:dramatix/features/stories/presentation/my_stories_screen.dart';
-import 'package:dramatix/features/stories/presentation/new_story_screen.dart';
-import 'package:dramatix/features/auth/presentation/onboarding_screen.dart';
-import 'package:dramatix/features/profile/presentation/profile_screen.dart';
-import 'package:dramatix/features/scenes/presentation/scene_planner_screen.dart';
-import 'package:dramatix/features/auth/presentation/sign_in_screen.dart';
-import 'package:dramatix/features/auth/presentation/splash_screen.dart';
-import 'package:dramatix/features/stories/presentation/story_detail_screen.dart';
-import 'package:dramatix/features/stories/presentation/story_review_screen.dart';
+import 'package:dramatix/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:dramatix/features/auth/presentation/bloc/auth_state.dart';
+import 'package:dramatix/features/auth/presentation/screens/app_shell.dart';
+import 'package:dramatix/features/characters/presentation/screens/cast_library_screen.dart';
+import 'package:dramatix/features/characters/presentation/screens/character_create_screen.dart';
+import 'package:dramatix/features/characters/presentation/screens/character_detail_screen.dart';
+import 'package:dramatix/features/stories/presentation/screens/dashboard_screen.dart';
+import 'package:dramatix/features/scenes/presentation/screens/dialogue_editor_screen.dart';
+import 'package:dramatix/features/stories/presentation/screens/my_stories_screen.dart';
+import 'package:dramatix/features/stories/presentation/screens/new_story_screen.dart';
+import 'package:dramatix/features/auth/presentation/screens/onboarding_screen.dart';
+import 'package:dramatix/features/profile/presentation/screens/profile_screen.dart';
+import 'package:dramatix/features/scenes/presentation/screens/scene_planner_screen.dart';
+import 'package:dramatix/features/auth/presentation/screens/sign_in_screen.dart';
+import 'package:dramatix/features/auth/presentation/screens/splash_screen.dart';
+import 'package:dramatix/features/stories/presentation/screens/story_detail_screen.dart';
+import 'package:dramatix/features/stories/presentation/screens/story_review_screen.dart';
 
 /// Creates and configures the GoRouter instance with all app routes.
 class AppRouter {
   AppRouter._();
 
-  /// Create the router with auth gating, using the given [authCubit]
+  /// Create the router with auth gating, using the given [AuthBloc]
   /// to determine whether the user has access to protected routes.
   ///
   /// Uses [_CubitListenable] to rebuild the router when auth state changes.
-  static GoRouter create(AuthCubit authCubit) {
+  static GoRouter create(AuthBloc authBloc) {
     return GoRouter(
       initialLocation: '/splash',
       debugLogDiagnostics: true,
-      refreshListenable: _CubitListenable(authCubit),
+      refreshListenable: _BlocListenable(authBloc),
       redirect: (context, state) {
-        final authState = authCubit.state;
+        final authState = authBloc.state;
         final isAuthenticated = authState.isAuthenticated;
         final isNewUser = authState.isNewUser;
         final isOnSplash = state.matchedLocation == '/splash';
@@ -230,14 +230,14 @@ class AppRouter {
 // Listenable adapter for Cubit → GoRouter
 // ---------------------------------------------------------------------------
 
-/// Wraps an [AuthCubit] stream into a [ChangeNotifier] so GoRouter can
+/// Wraps an [AuthBloc] stream into a [ChangeNotifier] so GoRouter can
 /// rebuild routes when auth state changes.
 ///
 /// GoRouter's `refreshListenable` expects a [Listenable]; this adapter
-/// bridges the gap from the reactive [Cubit.stream].
-class _CubitListenable extends ChangeNotifier {
-  _CubitListenable(AuthCubit cubit) {
-    _subscription = cubit.stream.listen((_) => notifyListeners());
+/// bridges the gap from the reactive [Bloc.stream].
+class _BlocListenable extends ChangeNotifier {
+  _BlocListenable(AuthBloc authBloc) {
+    _subscription = authBloc.stream.listen((_) => notifyListeners());
   }
 
   late final StreamSubscription<AuthState> _subscription;

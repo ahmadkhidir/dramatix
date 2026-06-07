@@ -10,8 +10,9 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:dramatix/core/domain/entities/character.dart';
-import 'package:dramatix/core/di/services_provider.dart';
+import 'package:dramatix/core/network/api_client.dart';
 import 'package:dramatix/core/theme/app_colors.dart';
+import 'package:dramatix/features/characters/data/repositories/character_repository.dart';
 
 /// Full-profile read-only view of a character with edit/delete actions.
 class CharacterDetailScreen extends StatefulWidget {
@@ -40,7 +41,7 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
       _error = null;
     });
     try {
-      final service = context.read<ServicesProvider>().characterService;
+      final service = context.read<CharacterRepository>();
       _character = await service.getCharacter(widget.characterId);
       setState(() => _isLoading = false);
     } catch (e) {
@@ -405,9 +406,7 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
         );
         if (confirmed == true && _character != null && mounted) {
           try {
-            await context
-                .read<ServicesProvider>()
-                .characterService
+            await context.read<CharacterRepository>()
                 .deleteCharacter(_character!.characterId);
             if (mounted) {
               Navigator.of(context).pop(true); // Signal deletion

@@ -10,7 +10,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'package:dramatix/core/constants/app_config.dart';
-import 'package:dramatix/features/auth/data/auth_service.dart';
+import 'package:dramatix/features/auth/data/repositories/auth_repository.dart';
 
 /// Raised when the API returns a non-2xx status code.
 class ApiException implements Exception {
@@ -24,18 +24,12 @@ class ApiException implements Exception {
 }
 
 /// Authenticated HTTP client for the Dramatix API.
-///
-/// Usage:
-/// ```dart
-/// final client = ApiClient(authService: myAuthService);
-/// final data = await client.get('/users/me');
-/// ```
 class ApiClient {
-  ApiClient({required AuthService authService})
-      : _authService = authService,
+  ApiClient({required AuthRepository authRepository})
+      : _authRepository = authRepository,
         _httpClient = http.Client();
 
-  final AuthService _authService;
+  final AuthRepository _authRepository;
   final http.Client _httpClient;
 
   // -------------------------------------------------------------------------
@@ -47,113 +41,146 @@ class ApiClient {
   /// Returns the decoded JSON body as a `Map<String, dynamic>`.
   /// Throws [ApiException] on non-2xx responses.
   Future<Map<String, dynamic>> get(String path) async {
-    return _request('GET', path);
+    final response = await _send('GET', path);
+    return _decodeResponse(response);
   }
 
-  /// Send a POST request with [body] as the JSON payload.
+  /// Send a GET request that returns a JSON list.
+  Future<List<dynamic>> getList(String path) async {
+    final response = await _send('GET', path);
+    final decoded = json.decode(response.body);
+    if (decoded is List) return decoded;
+    throw ApiException(response.statusCode, 'Expected a JSON array');
+  }
+
+  /// Send a POST request with an optional [body].
   Future<Map<String, dynamic>> post(
     String path, {
     Map<String, dynamic>? body,
   }) async {
-    return _request('POST', path, body: body);
+    final response = await _send('POST', path, body: body);
+    return _decodeResponse(response);
   }
 
-  /// Send a PATCH request with [body] as the JSON payload.
+  /// Send a PATCH request with an optional [body].
   Future<Map<String, dynamic>> patch(
     String path, {
     Map<String, dynamic>? body,
   }) async {
-    return _request('PATCH', path, body: body);
+    final response = await _send('PATCH', path, body: body);
+    return _decodeResponse(response);
   }
 
-  /// Send a PUT request with [body] as the JSON payload.
+  /// Send a PUT request with an optional [body].
   Future<Map<String, dynamic>> put(
     String path, {
     Map<String, dynamic>? body,
   }) async {
-    return _request('PUT', path, body: body);
+    final response = await _send('PUT', path, body: body);
+    return _decodeResponse(response);
   }
 
   /// Send a DELETE request.
-  Future<Map<String, dynamic>> delete(String path) async {
-    return _request('DELETE', path);
-  }
-
-  /// Close the underlying HTTP client.
-  void dispose() {
-    _httpClient.close();
+  Future<void> delete(String path) async {
+    final response = await _send('DELETE', path);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException(
+        response.statusCode,
+        _extractMessage(response.body),
+      );
+    }
   }
 
   // -------------------------------------------------------------------------
-  // Internal
+  // Internals
   // -------------------------------------------------------------------------
 
-  Future<Map<String, dynamic>> _request(
+  Future<http.Response> _send(
     String method,
     String path, {
     Map<String, dynamic>? body,
   }) async {
-    final url = Uri.parse('${AppConfig.apiUrl}$path');
-    final token = await _authService.getIdToken();
-    if (token == null) {
-      throw const ApiException(401, 'Not authenticated');
-    }
-
-    final headers = {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer $token',
-    };
-
-    final encodedBody = body != null ? jsonEncode(body) : null;
+    final uri = Uri.parse('${AppConfig.apiBaseUrl}$path');
+    final headers = await _buildHeaders();
 
     late final http.Response response;
     switch (method) {
       case 'GET':
-        response = await _httpClient
-            .get(url, headers: headers)
-            .timeout(AppConfig.requestTimeout);
+        response = await _httpClient.get(uri, headers: headers);
+        break;
       case 'POST':
-        response = await _httpClient
-            .post(url, headers: headers, body: encodedBody)
-            .timeout(AppConfig.requestTimeout);
+        response = await _httpClient.post(
+          uri,
+          headers: headers,
+          body: body != null ? json.encode(body) : null,
+        );
+        break;
       case 'PATCH':
-        response = await _httpClient
-            .patch(url, headers: headers, body: encodedBody)
-            .timeout(AppConfig.requestTimeout);
+        response = await _httpClient.patch(
+          uri,
+          headers: headers,
+          body: body != null ? json.encode(body) : null,
+        );
+        break;
       case 'PUT':
-        response = await _httpClient
-            .put(url, headers: headers, body: encodedBody)
-            .timeout(AppConfig.requestTimeout);
+        response = await _httpClient.put(
+          uri,
+          headers: headers,
+          body: body != null ? json.encode(body) : null,
+        );
+        break;
       case 'DELETE':
-        response = await _httpClient
-            .delete(url, headers: headers)
-            .timeout(AppConfig.requestTimeout);
+        response = await _httpClient.delete(uri, headers: headers);
+        break;
       default:
         throw ArgumentError('Unsupported HTTP method: $method');
     }
 
+    return response;
+  }
+
+  Future<Map<String, String>> _buildHeaders() async {
+    final headers = <String, String>{
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    };
+
+    final token = await _authRepository.getIdToken();
+    if (token != null) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+
+    return headers;
+  }
+
+  Map<String, dynamic> _decodeResponse(http.Response response) {
     if (response.statusCode >= 200 && response.statusCode < 300) {
       if (response.body.isEmpty) return {};
-      final decoded = jsonDecode(response.body);
-      return decoded is Map<String, dynamic> ? decoded : {};
+      final decoded = json.decode(response.body);
+      if (decoded is Map<String, dynamic>) return decoded;
+      throw ApiException(response.statusCode, 'Expected a JSON object');
     }
 
     throw ApiException(
       response.statusCode,
-      _extractErrorMessage(response.body),
+      _extractMessage(response.body),
     );
   }
 
-  /// Try to extract a human-readable error message from the response body.
-  String _extractErrorMessage(String body) {
+  String _extractMessage(String body) {
     try {
-      final decoded = jsonDecode(body);
-      if (decoded is Map && decoded.containsKey('detail')) {
-        return decoded['detail'].toString();
+      final decoded = json.decode(body);
+      if (decoded is Map<String, dynamic>) {
+        return decoded['message']?.toString() ??
+            decoded['detail']?.toString() ??
+            'Unknown error';
       }
-      return body;
-    } catch (_) {
-      return body.isNotEmpty ? body : 'Unknown error';
-    }
+    } catch (_) {}
+    return body.isNotEmpty ? body : 'Unknown error';
+  }
+
+  /// Release the underlying HTTP client.
+  void dispose() {
+    _httpClient.close();
   }
 }

@@ -11,8 +11,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:dramatix/core/domain/entities/character.dart';
-import 'package:dramatix/core/di/services_provider.dart';
+import 'package:dramatix/core/network/api_client.dart';
 import 'package:dramatix/core/theme/app_colors.dart';
+import 'package:dramatix/features/characters/data/repositories/character_repository.dart';
 
 // ---------------------------------------------------------------------------
 // Personality trait options
@@ -160,7 +161,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
 
     try {
       final service =
-          context.read<ServicesProvider>().characterService;
+          context.read<CharacterRepository>();
 
       List<Character> characters;
       if (widget.storyId != null) {
@@ -330,7 +331,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
     setState(() => _isSaving = true);
     try {
       final service =
-          context.read<ServicesProvider>().characterService;
+          context.read<CharacterRepository>();
       await service.deleteCharacter(character.characterId);
 
       setState(() {
@@ -382,7 +383,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
     setState(() => _isSaving = true);
     try {
       final service =
-          context.read<ServicesProvider>().characterService;
+          context.read<CharacterRepository>();
 
       Character saved;
       if (isLocal) {

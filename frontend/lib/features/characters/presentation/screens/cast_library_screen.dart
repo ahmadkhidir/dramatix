@@ -10,8 +10,9 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:dramatix/core/domain/entities/character.dart';
-import 'package:dramatix/core/di/services_provider.dart';
+import 'package:dramatix/core/network/api_client.dart';
 import 'package:dramatix/core/theme/app_colors.dart';
+import 'package:dramatix/features/characters/data/repositories/character_repository.dart';
 import 'package:dramatix/core/widgets/character_card.dart';
 
 /// Browse and manage the user's saved cast library characters.
@@ -48,7 +49,7 @@ class _CastLibraryScreenState extends State<CastLibraryScreen> {
       _error = null;
     });
     try {
-      final service = context.read<ServicesProvider>().characterService;
+      final service = context.read<CharacterRepository>();
       final result = await service.listCastLibrary(
         search: _searchController.text.isNotEmpty
             ? _searchController.text
@@ -319,9 +320,7 @@ class _CastLibraryScreenState extends State<CastLibraryScreen> {
                 );
                 if (confirmed == true && mounted) {
                   try {
-                    await context
-                        .read<ServicesProvider>()
-                        .characterService
+                    await context.read<CharacterRepository>()
                         .deleteCharacter(character.characterId);
                     _load();
                   } catch (e) {

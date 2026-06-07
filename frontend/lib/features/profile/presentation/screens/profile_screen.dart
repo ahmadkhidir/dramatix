@@ -9,10 +9,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:dramatix/features/auth/presentation/auth_cubit.dart';
+import 'package:dramatix/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:dramatix/features/auth/presentation/bloc/auth_event.dart';
 import 'package:dramatix/core/domain/entities/user.dart' as user_model;
-import 'package:dramatix/core/di/services_provider.dart';
+import 'package:dramatix/core/network/api_client.dart';
 import 'package:dramatix/core/theme/app_colors.dart';
+import 'package:dramatix/features/profile/data/repositories/user_repository.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -51,8 +53,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
 
     try {
-      final services = context.read<ServicesProvider>();
-      final profile = await services.userService.getProfile();
+            final profile = await context.read<UserRepository>().getProfile();
       if (mounted) {
         setState(() {
           _profile = profile;
@@ -77,8 +78,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     setState(() => _savingName = true);
 
     try {
-      final services = context.read<ServicesProvider>();
-      final updated = await services.userService.updateProfile(
+            final updated = await context.read<UserRepository>().updateProfile(
         displayName: newName,
       );
       if (mounted) {
@@ -119,7 +119,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           TextButton(
             onPressed: () {
               Navigator.of(ctx).pop();
-              context.read<AuthCubit>().signOut();
+              context.read<AuthBloc>().add(const AuthSignOut());
             },
             style: TextButton.styleFrom(foregroundColor: AppColors.errorRed),
             child: const Text('Sign Out'),
@@ -132,7 +132,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     // Watch auth state for Firebase user info (avatar, email, connected accounts).
-    final authState = context.select((AuthCubit cubit) => cubit.state);
+    final authState = context.select((AuthBloc bloc) => bloc.state);
     final firebaseUser = authState.user;
 
     return Scaffold(

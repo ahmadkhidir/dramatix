@@ -17,8 +17,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:dramatix/core/domain/entities/dashboard.dart' as dash;
 import 'package:dramatix/core/domain/entities/story.dart' as story_model;
-import 'package:dramatix/core/di/services_provider.dart';
+import 'package:dramatix/core/network/api_client.dart';
 import 'package:dramatix/core/theme/app_colors.dart';
+import 'package:dramatix/features/stories/data/repositories/story_repository.dart';
 import 'package:dramatix/core/widgets/credit_badge.dart';
 import 'package:dramatix/core/widgets/empty_state.dart';
 import 'package:dramatix/core/widgets/story_card.dart';
@@ -49,8 +50,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
 
     try {
-      final services = context.read<ServicesProvider>();
-      final data = await services.storyService.getDashboard();
+            final data = await context.read<StoryRepository>().getDashboard();
       if (mounted) {
         setState(() {
           _data = data;

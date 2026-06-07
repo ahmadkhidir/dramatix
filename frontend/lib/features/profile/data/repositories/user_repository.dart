@@ -7,8 +7,8 @@ import 'package:dramatix/core/domain/entities/user.dart';
 import 'package:dramatix/core/network/api_client.dart';
 
 /// Service for user profile operations via the Dramatix API.
-class UserService {
-  UserService({required ApiClient apiClient}) : _client = apiClient;
+class UserRepository {
+  UserRepository({required ApiClient apiClient}) : _client = apiClient;
 
   final ApiClient _client;
 

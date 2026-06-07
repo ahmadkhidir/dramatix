@@ -13,7 +13,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:dramatix/features/auth/presentation/auth_cubit.dart';
+import 'package:dramatix/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:dramatix/features/auth/presentation/bloc/auth_event.dart';
 import 'package:dramatix/core/theme/app_colors.dart';
 
 class SignInScreen extends StatefulWidget {
@@ -48,13 +49,13 @@ class _SignInScreenState extends State<SignInScreen> {
 
   Future<void> _handleAppleSignIn() async {
     setState(() => _submitting = true);
-    await context.read<AuthCubit>().signInWithApple();
+    context.read<AuthBloc>().add(const AuthSignInWithApple());
     if (mounted) setState(() => _submitting = false);
   }
 
   Future<void> _handleGoogleSignIn() async {
     setState(() => _submitting = true);
-    await context.read<AuthCubit>().signInWithGoogle();
+    context.read<AuthBloc>().add(const AuthSignInWithGoogle());
     if (mounted) setState(() => _submitting = false);
   }
 
@@ -66,11 +67,11 @@ class _SignInScreenState extends State<SignInScreen> {
 
     setState(() => _submitting = true);
 
-    final auth = context.read<AuthCubit>();
+    final auth = context.read<AuthBloc>();
     if (_isSignUp) {
-      await auth.signUpWithEmail(email: email, password: password);
+      auth.add(AuthSignUpWithEmail(email: email, password: password));
     } else {
-      await auth.signInWithEmail(email: email, password: password);
+      auth.add(AuthSignInWithEmail(email: email, password: password));
     }
 
     if (mounted) setState(() => _submitting = false);
@@ -82,7 +83,7 @@ class _SignInScreenState extends State<SignInScreen> {
       // Clear error and show prompt hint
       return;
     }
-    context.read<AuthCubit>().sendPasswordReset(email);
+    context.read<AuthBloc>().add(AuthSendPasswordReset(email));
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -95,7 +96,7 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   Widget build(BuildContext context) {
     // Watch only the authError from the cubit (avoids full rebuilds).
-    final error = context.select((AuthCubit cubit) => cubit.state.authError);
+    final error = context.select((AuthBloc bloc) => bloc.state.authError);
 
     return Scaffold(
       backgroundColor: AppColors.backstageBlack,

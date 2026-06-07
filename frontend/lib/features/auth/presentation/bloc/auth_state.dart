@@ -1,6 +1,4 @@
 /// Auth state — immutable snapshot of the current authentication session.
-///
-/// Replaces the mutable properties previously managed by AuthProvider.
 library;
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -17,7 +15,7 @@ enum AuthStatus {
   unauthenticated,
 }
 
-/// Immutable auth state emitted by [AuthCubit].
+/// Immutable auth state emitted by [AuthBloc].
 class AuthState {
   const AuthState({
     this.status = AuthStatus.unknown,

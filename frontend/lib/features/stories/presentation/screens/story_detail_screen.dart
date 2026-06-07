@@ -16,9 +16,10 @@ import 'package:intl/intl.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:dramatix/core/domain/entities/story.dart';
-import 'package:dramatix/core/di/services_provider.dart';
+import 'package:dramatix/core/network/api_client.dart';
 import 'package:dramatix/core/network/api_client.dart';
 import 'package:dramatix/core/theme/app_colors.dart';
+import 'package:dramatix/features/stories/data/repositories/story_repository.dart';
 import 'package:dramatix/core/widgets/model_chip.dart';
 import 'package:dramatix/core/widgets/status_badge.dart';
 
@@ -49,8 +50,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
     });
 
     try {
-      final services = context.read<ServicesProvider>();
-      final story = await services.storyService.getStory(widget.storyId);
+            final story = await context.read<StoryRepository>().getStory(widget.storyId);
       if (mounted) {
         if (story == null) {
           setState(() {
@@ -104,8 +104,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
 
     if (confirmed == true) {
       try {
-        final services = context.read<ServicesProvider>();
-        await services.storyService.deleteStory(widget.storyId);
+                await context.read<StoryRepository>().deleteStory(widget.storyId);
         if (mounted) context.go('/dashboard');
       } catch (e) {
         if (mounted) {
@@ -120,8 +119,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
   Future<void> _duplicateStory() async {
     if (_story == null) return;
     try {
-      final services = context.read<ServicesProvider>();
-      await services.storyService.duplicateStory(widget.storyId);
+            await context.read<StoryRepository>().duplicateStory(widget.storyId);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('"${_story!.title}" duplicated')),
@@ -460,9 +458,8 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
           ),
           TextButton(
             onPressed: () async {
-              final services = context.read<ServicesProvider>();
-              try {
-                await services.storyService.updateStory(
+                            try {
+                await context.read<StoryRepository>().updateStory(
                   _story!.storyId,
                   title: titleCtrl.text.trim(),
                   premise: premiseCtrl.text.trim(),

@@ -8,8 +8,8 @@ import 'package:dramatix/core/network/api_client.dart';
 
 /// Service for character CRUD and reference image management
 /// via the Dramatix API.
-class CharacterService {
-  CharacterService({required ApiClient apiClient}) : _client = apiClient;
+class CharacterRepository {
+  CharacterRepository({required ApiClient apiClient}) : _client = apiClient;
 
   final ApiClient _client;
 

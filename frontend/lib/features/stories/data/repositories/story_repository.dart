@@ -9,8 +9,8 @@ import 'package:dramatix/core/domain/entities/story.dart';
 import 'package:dramatix/core/network/api_client.dart';
 
 /// Service for story CRUD and dashboard data via the Dramatix API.
-class StoryService {
-  StoryService({required ApiClient apiClient}) : _client = apiClient;
+class StoryRepository {
+  StoryRepository({required ApiClient apiClient}) : _client = apiClient;
 
   final ApiClient _client;
 

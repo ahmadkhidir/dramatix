@@ -15,11 +15,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:dramatix/core/domain/entities/character.dart';
 import 'package:dramatix/core/domain/entities/scene.dart';
 import 'package:dramatix/core/domain/entities/story.dart';
-import 'package:dramatix/core/di/services_provider.dart';
-import 'package:dramatix/features/characters/data/character_service.dart';
-import 'package:dramatix/features/scenes/data/scene_service.dart';
-import 'package:dramatix/features/stories/data/story_service.dart';
+import 'package:dramatix/core/network/api_client.dart';
+import 'package:dramatix/features/characters/data/repositories/character_repository.dart';
+import 'package:dramatix/features/scenes/data/repositories/scene_repository.dart';
+import 'package:dramatix/features/stories/data/repositories/story_repository.dart';
 import 'package:dramatix/core/theme/app_colors.dart';
+import 'package:dramatix/features/characters/data/repositories/character_repository.dart';
+import 'package:dramatix/features/scenes/data/repositories/scene_repository.dart';
+import 'package:dramatix/features/stories/data/repositories/story_repository.dart';
 import 'package:dramatix/core/widgets/character_picker.dart';
 import 'package:dramatix/core/widgets/empty_state.dart';
 import 'package:dramatix/core/widgets/scene_card.dart';
@@ -43,9 +46,9 @@ class ScenePlannerScreen extends StatefulWidget {
 }
 
 class _ScenePlannerScreenState extends State<ScenePlannerScreen> {
-  late StoryService _storyService;
-  late CharacterService _characterService;
-  late SceneService _sceneService;
+  late StoryRepository _storyService;
+  late CharacterRepository _characterService;
+  late SceneRepository _sceneService;
 
   // Story data (loaded on init)
   Story? _story;
@@ -80,10 +83,9 @@ class _ScenePlannerScreenState extends State<ScenePlannerScreen> {
   @override
   void initState() {
     super.initState();
-    final services = context.read<ServicesProvider>();
-    _storyService = services.storyService;
-    _characterService = services.characterService;
-    _sceneService = services.sceneService;
+        _storyService = context.read<StoryRepository>();
+    _characterService = context.read<CharacterRepository>();
+    _sceneService = context.read<SceneRepository>();
     _loadStory();
   }
 

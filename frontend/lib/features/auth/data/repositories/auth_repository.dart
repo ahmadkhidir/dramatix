@@ -7,8 +7,8 @@ library;
 
 import 'package:firebase_auth/firebase_auth.dart';
 
-class AuthService {
-  AuthService({FirebaseAuth? firebaseAuth})
+class AuthRepository {
+  AuthRepository({FirebaseAuth? firebaseAuth})
       : _auth = firebaseAuth ?? FirebaseAuth.instance;
 
   final FirebaseAuth _auth;

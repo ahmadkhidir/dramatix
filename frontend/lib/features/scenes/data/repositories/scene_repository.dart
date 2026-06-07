@@ -8,8 +8,8 @@ import 'package:dramatix/core/network/api_client.dart';
 
 /// Service for scene CRUD, reorder, split, merge, and auto-plan
 /// via the Dramatix API.
-class SceneService {
-  SceneService({required ApiClient apiClient}) : _client = apiClient;
+class SceneRepository {
+  SceneRepository({required ApiClient apiClient}) : _client = apiClient;
 
   final ApiClient _client;
 

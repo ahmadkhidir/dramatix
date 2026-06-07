@@ -60,24 +60,43 @@ dramatix/
 │   │   │   ├── theme/         # Color palette, typography, design tokens
 │   │   │   ├── constants/     # App config, env
 │   │   │   ├── widgets/       # Shared components (CreditBadge, CharacterCard, etc.)
-│   │   │   ├── network/       # ApiClient (HTTP + JWT)
-│   │   │   └── di/            # DI container (ServicesProvider)
+│   │   │   └── network/       # ApiClient (HTTP + JWT)
 │   │   ├── features/          # Feature-first modules
-│   │   │   ├── auth/          # AuthCubit, SignIn, Splash, Onboarding, AppShell
-│   │   │   │   ├── data/      # AuthService (Firebase wrapper)
+│   │   │   ├── auth/          # AuthBloc, SignIn, Splash, Onboarding, AppShell
+│   │   │   │   ├── data/
+│   │   │   │   │   └── repositories/  # AuthRepository (Firebase wrapper)
 │   │   │   │   └── presentation/
+│   │   │   │       ├── bloc/          # AuthBloc, AuthEvent, AuthState
+│   │   │   │       ├── screens/       # Splash, SignIn, Onboarding, AppShell
+│   │   │   │       └── widgets/       # Auth-specific widgets
 │   │   │   ├── stories/       # Dashboard, My Stories, Story Detail, New Story
-│   │   │   │   ├── data/      # StoryService
+│   │   │   │   ├── data/
+│   │   │   │   │   └── repositories/  # StoryRepository
 │   │   │   │   └── presentation/
+│   │   │   │       ├── bloc/          # (future) StoryBloc
+│   │   │   │       ├── screens/       # Dashboard, MyStories, StoryDetail, NewStory, Review
+│   │   │   │       └── widgets/       # Story-specific widgets
 │   │   │   ├── characters/    # Cast Library, Character Create/Detail
-│   │   │   │   ├── data/      # CharacterService
+│   │   │   │   ├── data/
+│   │   │   │   │   └── repositories/  # CharacterRepository
 │   │   │   │   └── presentation/
+│   │   │   │       ├── bloc/          # (future) CharacterBloc
+│   │   │   │       ├── screens/       # CastLibrary, CharacterCreate, CharacterDetail
+│   │   │   │       └── widgets/       # Character-specific widgets
 │   │   │   ├── scenes/        # Scene Planner, Dialogue Editor
-│   │   │   │   ├── data/      # SceneService
+│   │   │   │   ├── data/
+│   │   │   │   │   └── repositories/  # SceneRepository
 │   │   │   │   └── presentation/
+│   │   │   │       ├── bloc/          # (future) SceneBloc
+│   │   │   │       ├── screens/       # ScenePlanner, DialogueEditor
+│   │   │   │       └── widgets/       # Scene-specific widgets
 │   │   │   └── profile/       # Profile screen
-│   │   │       ├── data/      # UserService
+│   │   │       ├── data/
+│   │   │       │   └── repositories/  # UserRepository
 │   │   │       └── presentation/
+│   │   │           ├── bloc/          # (future) ProfileBloc
+│   │   │           ├── screens/       # Profile
+│   │   │           └── widgets/       # Profile-specific widgets
 │   │   └── l10n/              # Localization (future Phase 3)
 │   ├── test/
 │   │   ├── unit/

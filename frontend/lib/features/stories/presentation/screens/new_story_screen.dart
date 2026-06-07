@@ -19,8 +19,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:dramatix/core/di/services_provider.dart';
+import 'package:dramatix/core/network/api_client.dart';
 import 'package:dramatix/core/theme/app_colors.dart';
+import 'package:dramatix/features/stories/data/repositories/story_repository.dart';
 import 'package:dramatix/core/widgets/model_chip.dart';
 
 class NewStoryScreen extends StatefulWidget {
@@ -97,8 +98,7 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
     });
 
     try {
-      final services = context.read<ServicesProvider>();
-      final story = await services.storyService.createStory(
+            final story = await context.read<StoryRepository>().createStory(
         title: title,
         premise: _premiseController.text.trim(),
         genre: _genre.isNotEmpty ? _genre : null,
