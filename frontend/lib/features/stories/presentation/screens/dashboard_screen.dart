@@ -57,11 +57,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
           _loading = false;
         });
       }
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = '${e.statusCode}: ${e.message}';
+        });
+      }
     } catch (e) {
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = 'Could not load dashboard. Pull to refresh.';
+          _error = 'Could not load dashboard: $e';
         });
       }
     }

@@ -100,7 +100,7 @@ class ApiClient {
     String path, {
     Map<String, dynamic>? body,
   }) async {
-    final uri = Uri.parse('${AppConfig.apiBaseUrl}$path');
+    final uri = Uri.parse('${AppConfig.apiUrl}$path');
     final headers = await _buildHeaders();
 
     late final http.Response response;
