@@ -34,3 +34,25 @@ provider "aws" {
 data "aws_availability_zones" "available" {
   state = "available"
 }
+
+# ── AWS Secrets Manager: Firebase Service Account Credentials ─────────────────
+# Stores the Firebase Admin SDK service account JSON.
+# The actual secret value must be set manually or via CI after initial creation.
+# Lambda reads this secret at cold start to initialize the Firebase Admin SDK.
+
+resource "aws_secretsmanager_secret" "firebase_credentials" {
+  name        = "${var.project_name}-${var.environment}-firebase-credentials"
+  description = "Firebase Admin SDK service account JSON for ${var.environment}"
+
+  tags = {
+    Name        = "${var.project_name}-${var.environment}-firebase-credentials"
+    Environment = var.environment
+  }
+}
+
+# Placeholder secret value — MUST be overwritten with the actual Firebase
+# service account JSON before first deploy. CI pipeline should update this.
+resource "aws_secretsmanager_secret_version" "firebase_credentials" {
+  secret_id     = aws_secretsmanager_secret.firebase_credentials.id
+  secret_string = jsonencode({ placeholder = "Replace with Firebase service account JSON" })
+}

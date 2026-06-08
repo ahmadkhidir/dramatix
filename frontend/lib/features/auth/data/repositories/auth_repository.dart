@@ -3,15 +3,28 @@
 /// Wraps Firebase Auth SDK calls for sign-in, sign-up, sign-out,
 /// and JWT token retrieval. Exposes a stream of auth state changes
 /// so the app can react to sign-in/sign-out events.
+///
+/// Also persists the onboarding-completed flag via [SharedPreferences]
+/// so that returning users skip the onboarding wizard on subsequent launches.
 library;
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthRepository {
-  AuthRepository({FirebaseAuth? firebaseAuth})
-      : _auth = firebaseAuth ?? FirebaseAuth.instance;
+  AuthRepository({
+    FirebaseAuth? firebaseAuth,
+    SharedPreferences? sharedPreferences,
+  })  : _auth = firebaseAuth ?? FirebaseAuth.instance,
+        _prefsFuture =
+            sharedPreferences != null
+                ? Future.value(sharedPreferences)
+                : SharedPreferences.getInstance();
 
   final FirebaseAuth _auth;
+  final Future<SharedPreferences> _prefsFuture;
+
+  static const _onboardingCompleteKey = 'auth.onboarding_complete';
 
   /// Stream of auth state changes (user signed in, signed out, token refresh).
   Stream<User?> get authStateChanges => _auth.authStateChanges();
@@ -26,6 +39,23 @@ class AuthRepository {
   /// Returns null if not signed in.
   Future<String?> getIdToken() async {
     return currentUser?.getIdToken();
+  }
+
+  /// Whether the user has completed the onboarding wizard.
+  ///
+  /// Returns `false` if the value has never been written (first launch).
+  Future<bool> hasCompletedOnboarding() async {
+    final prefs = await _prefsFuture;
+    return prefs.getBool(_onboardingCompleteKey) ?? false;
+  }
+
+  /// Persist that the user has completed the onboarding wizard.
+  ///
+  /// After this call, [hasCompletedOnboarding] returns `true` on all
+  /// subsequent app launches for this device.
+  Future<void> completeOnboarding() async {
+    final prefs = await _prefsFuture;
+    await prefs.setBool(_onboardingCompleteKey, true);
   }
 
   /// Sign in with Apple (iOS/macOS).

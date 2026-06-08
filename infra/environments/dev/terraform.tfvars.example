@@ -13,3 +13,6 @@ db_name = "dramatix_dev"
 # db_password = ""
 
 redis_node_type = "cache.t4g.micro"
+
+# Firebase Auth (for API Gateway JWT authorizer + Lambda Admin SDK)
+firebase_project_id = "dramatix-dev"

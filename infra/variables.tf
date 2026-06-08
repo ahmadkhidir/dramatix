@@ -77,6 +77,14 @@ variable "lambda_runtime" {
   default     = "python3.12"
 }
 
+# Firebase Auth
+variable "firebase_project_id" {
+  description = "Firebase project ID for JWT authorizer (API Gateway) and Firebase Admin SDK (Lambda)"
+  type        = string
+  # Default is a placeholder — override per environment via tfvars
+  default = "dramatix-dev"
+}
+
 # Tags
 variable "tags" {
   description = "Additional resource tags"

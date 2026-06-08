@@ -2,6 +2,7 @@
 #
 # Creates:
 #   - HTTP API proxying all routes to the API Lambda
+#   - JWT authorizer (Firebase Auth) — validates tokens at the edge
 #   - Stage with auto-deploy for the HTTP API
 #   - Lambda permission for API Gateway invocation
 #   - WebSocket API stub (full implementation in Slice 1.9)
@@ -25,6 +26,25 @@ resource "aws_apigatewayv2_api" "http" {
   }
 }
 
+# ── JWT Authorizer (Firebase Auth) ─────────────────────────────────────────────
+# Validates Firebase-issued JWTs at the API Gateway edge before requests
+# reach Lambda. This avoids Lambda cold starts for unauthorized requests.
+# JWKS URI and issuer are standard Firebase Auth endpoints.
+# See: https://firebase.google.com/docs/auth/admin/verify-id-tokens#verify_id_tokens_using_a_third-party_jwt_library
+
+resource "aws_apigatewayv2_authorizer" "firebase_jwt" {
+  api_id           = aws_apigatewayv2_api.http.id
+  authorizer_type  = "JWT"
+  name             = "${var.project_name}-${var.environment}-firebase-jwt"
+  identity_sources = ["$request.header.Authorization"]
+
+  jwt_configuration {
+    # Firebase's standard JWKS endpoint for token signing verification
+    audience = [var.firebase_project_id]
+    issuer   = "https://securetoken.google.com/${var.firebase_project_id}"
+  }
+}
+
 # ── Lambda Integration ────────────────────────────────────────────────────────
 
 resource "aws_apigatewayv2_integration" "lambda" {
@@ -36,11 +56,15 @@ resource "aws_apigatewayv2_integration" "lambda" {
 }
 
 # ── Default Route (catch-all proxy to Lambda) ─────────────────────────────────
+# All requests pass through the JWT authorizer before reaching Lambda.
+# FastAPI middleware performs secondary validation (custom claims, tier checks).
 
 resource "aws_apigatewayv2_route" "default" {
-  api_id    = aws_apigatewayv2_api.http.id
-  route_key = "$default"
-  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+  api_id             = aws_apigatewayv2_api.http.id
+  route_key          = "$default"
+  target             = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+  authorization_type = "JWT"
+  authorizer_id      = aws_apigatewayv2_authorizer.firebase_jwt.id
 }
 
 # ── Stage ─────────────────────────────────────────────────────────────────────

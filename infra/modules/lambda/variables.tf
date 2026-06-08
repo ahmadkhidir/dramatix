@@ -64,3 +64,13 @@ variable "sqs_queue_url" {
   description = "SQS generation queue URL"
   type        = string
 }
+
+variable "firebase_project_id" {
+  description = "Firebase project ID (for env var injection into Lambda)"
+  type        = string
+}
+
+variable "firebase_secret_arn" {
+  description = "ARN of the Secrets Manager secret holding Firebase credentials"
+  type        = string
+}

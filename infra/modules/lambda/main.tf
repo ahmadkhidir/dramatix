@@ -182,6 +182,26 @@ resource "aws_iam_role_policy" "xray" {
   })
 }
 
+# ── IAM Policy: Secrets Manager (Firebase credentials) ─────────────────────────
+
+resource "aws_iam_role_policy" "secrets_manager" {
+  name = "${var.project_name}-${var.environment}-secrets"
+  role = aws_iam_role.lambda_exec.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "secretsmanager:GetSecretValue",
+        ]
+        Resource = var.firebase_secret_arn
+      }
+    ]
+  })
+}
+
 # ── Security Group for Lambda ─────────────────────────────────────────────────
 
 resource "aws_security_group" "lambda" {
@@ -238,6 +258,12 @@ resource "aws_lambda_function" "api" {
       # Environment
       DRAMATIX_ENVIRONMENT = var.environment
       DRAMATIX_DEBUG       = var.environment != "prod" ? "true" : "false"
+
+      # Firebase Auth
+      DRAMATIX_FIREBASE_PROJECT_ID = var.firebase_project_id
+      DRAMATIX_FIREBASE_SECRET_ARN = var.firebase_secret_arn
+      # Disable mock auth in non-dev environments (backend reads the secret at init)
+      DRAMATIX_MOCK_AUTH = var.environment == "dev" ? "true" : "false"
 
       # SQS (worker only; included on API for enqueue operations)
       DRAMATIX_SQS_GENERATION_QUEUE_URL = var.sqs_queue_url

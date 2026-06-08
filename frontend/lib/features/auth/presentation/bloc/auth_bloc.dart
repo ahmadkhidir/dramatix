@@ -48,13 +48,30 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   }
 
   /// Handle auth state change from Firebase stream.
-  void _onAuthStatusChanged(
+  ///
+  /// On sign-in, checks whether the user has already completed onboarding
+  /// (persisted via SharedPreferences) and overrides [AuthState.isNewUser]
+  /// accordingly, so returning users skip the wizard on subsequent launches.
+  Future<void> _onAuthStatusChanged(
     AuthStatusChanged event,
     Emitter<AuthState> emit,
-  ) {
+  ) async {
     final wasAuthenticated = state.user != null;
     final user = event.user;
-    final isFirstSignIn = user != null &&
+
+    if (user == null) {
+      // Signed out — unauthenticated state with user cleared.
+      emit(state.copyWith(
+        status: AuthStatus.unauthenticated,
+        isNewUser: false,
+        clearError: true,
+        clearUser: true,
+      ));
+      return;
+    }
+
+    // Detect brand-new Firebase user (creationTime ≈ lastSignInTime).
+    final isFirstFirebaseSignIn = user != null &&
         !wasAuthenticated &&
         user.metadata.creationTime != null &&
         user.metadata.lastSignInTime != null &&
@@ -63,14 +80,18 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
                 .inSeconds <
             60;
 
+    // Load persisted onboarding state to override the heuristic.
+    // If the user previously completed onboarding on any device session,
+    // we skip the wizard even if this is technically a "new" Firebase account.
+    final hasCompletedOnboarding =
+        await _authRepository.hasCompletedOnboarding();
+
     emit(state.copyWith(
-      status: user != null
-          ? AuthStatus.authenticated
-          : AuthStatus.unauthenticated,
+      status: AuthStatus.authenticated,
       user: user,
-      isNewUser: isFirstSignIn,
+      // Show onboarding only for genuinely new users who haven't completed it.
+      isNewUser: isFirstFirebaseSignIn && !hasCompletedOnboarding,
       clearError: true,
-      clearUser: user == null,
     ));
   }
 
@@ -154,11 +175,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     await _authRepository.signOut();
   }
 
-  /// Mark onboarding as complete.
-  void _onCompleteOnboarding(
+  /// Mark onboarding as complete and persist across app restarts.
+  Future<void> _onCompleteOnboarding(
     AuthCompleteOnboarding event,
     Emitter<AuthState> emit,
-  ) {
+  ) async {
+    await _authRepository.completeOnboarding();
     emit(state.copyWith(isNewUser: false));
   }
 
