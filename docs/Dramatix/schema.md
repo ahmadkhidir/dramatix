@@ -2,8 +2,8 @@
 
 This document defines the **Dramatix data model** using JSON Schema 2020-12. Each entity is specified with its properties, constraints, and relationships. For implementation details (PostgreSQL DDL, migrations, SQLModel), see [Architecture](architecture.md#data-model).
 
-**Schema Version**: 3.1 — JSON Schema 2020-12  
-**Last Updated**: 2026-06-06
+**Schema Version**: 3.2 — JSON Schema 2020-12  
+**Last Updated**: 2026-06-08
 
 ---
 
@@ -153,6 +153,11 @@ erDiagram
       "maxLength": 10,
       "default": "en",
       "description": "ISO language code for dialogue"
+    },
+    "cover_image_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "URL of the story cover image (R2/MinIO). User-uploaded, auto-generated, or defaults to the first scene image. Null until a cover is set or a scene image is generated."
     },
     "status": {
       "type": "string",

@@ -3,8 +3,8 @@
 ## Purpose
 Technical architecture for Dramatix — two-stage video generation pipeline, multi-character continuity, model abstraction, infrastructure, and service design. For the product concept, see [README](README.md). For the data model, see [Schema](schema.md).
 
-**Architecture Version**: 2.2 — FastAPI + Terraform + SQLModel + Versioned API
-**Last Updated**: 2026-06-05
+**Architecture Version**: 2.3 — FastAPI + Terraform + SQLModel + Versioned API  
+**Last Updated**: 2026-06-08
 
 ---
 
@@ -344,9 +344,9 @@ sequenceDiagram
         alt Pass
             GenSvc->>Store: Save scene image + video
             GenSvc->>Continuity: update_after_segment(segment, scene_image)
-            GenSvc-->>API: Return segment preview
-            API-->>UI: Segment preview (via WebSocket)
-            UI-->>User: Play segment
+            GenSvc-->>API: Return scene preview
+            API-->>UI: Scene preview (via WebSocket)
+            UI-->>User: Play scene
         else Fail
             GenSvc->>Prompt: refine_on_retry(failed_prompt, reason)
             Note over GenSvc,Router: Retry failed stage only
@@ -454,10 +454,11 @@ Streams generation status to the Flutter client without polling.
 
 | Event | Direction | Payload | Description |
 |-------|-----------|---------|-------------|
-| `generation:status` | Server → Client | `{ seq, storyId, segmentIndex, stage, status, progress? }` | Per-segment stage progress |
-| `segment:preview` | Server → Client | `{ seq, storyId, segmentIndex, thumbnailUrl, videoUrl }` | Segment ready for review |
-| `story:complete` | Server → Client | `{ seq, storyId, totalSegments, totalCredits }` | All segments generated |
-| `generation:error` | Server → Client | `{ seq, storyId, segmentIndex, stage, error, retryable }` | Generation failure with retry guidance |
+| `generation:status` | Server → Client | `{ seq, storyId, sceneIndex, stage, status, progress? }` | Per-scene stage progress |
+| `scene:preview` | Server → Client | `{ seq, storyId, sceneIndex, thumbnailUrl, videoUrl }` | Scene generation complete, ready for preview in Scene Studio |
+| `scene:complete` | Server → Client | `{ seq, storyId, sceneIndex }` | Scene approved by user |
+| `story:complete` | Server → Client | `{ seq, storyId, totalScenes, totalCredits }` | All scenes approved — story ready for export |
+| `generation:error` | Server → Client | `{ seq, storyId, sceneIndex, stage, error, retryable }` | Generation failure with retry guidance |
 | `credit:update` | Server → Client | `{ seq, balance, consumed }` | Credit balance change |
 | `heartbeat` | Bidirectional | `{ seq, ts }` | Keep-alive every 30s |
 
@@ -470,7 +471,7 @@ Dramatix uses Firebase Cloud Messaging (FCM) for push notifications on both iOS 
 | Trigger | Notification | Recipient |
 |---------|-------------|-----------|
 | Generation complete (`story:complete`) | "Your story is ready — watch your characters perform." | Story owner |
-| Segment ready for review | "Scene X is ready for review." | Story owner / collaborators |
+| Scene ready for review (`scene:preview`) | "Scene X is ready for review." | Story owner / collaborators |
 | Credit balance low (<10 credits) | "Top up your credits to keep directing." | User |
 | Team invite received | "[Name] invited you to collaborate on Dramatix." | Invited user |
 | Export complete | "Your video is ready to download and share." | Story owner |

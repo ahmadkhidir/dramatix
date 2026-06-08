@@ -7,13 +7,11 @@
 | Step | Feature IDs | Features Involved |
 |------|-------------|-------------------|
 | 1. Onboarding & Discovery | F-001, F-014 | Auth & User Profile, Onboarding & Templates |
-| 2. Story Setup | F-002 | Story Project Management |
+| 2. Story Setup | F-002, F-017 | Story Project Management, Story Cover Image |
 | 3. Character Creation & Casting | F-003, F-102 | Character Creator, Cast Library (Phase 2) |
-| 4. Scene Definition | F-004, F-005 | Scene Planner, Dialogue Editor |
-| 5. Generation Review & Launch | F-010, F-015 | Orchestrator, Credit System |
-| 6. Segment Generation | F-006, F-007, F-008, F-009, F-010 | Prompt Engine, Stage 1 & 2, Continuity, Orchestrator |
-| 7. Preview, Review & Edit | F-011, F-012 | Preview Player, Segment Editing |
-| 8. Final Assembly & Export | F-013, F-106 | Story Export, Subtitles (Phase 2) |
+| 4. Scene Outlining | F-004 | Scene Planner (outline only — settings, characters, transitions) |
+| 5. Per-Scene Builder | F-005, F-006, F-007, F-008, F-009, F-010, F-011, F-012, F-015 | Dialogue Editor, Prompt Engine, Stage 1 & 2, Continuity, Orchestrator, Preview Player, Segment Editing, Credit System — all per scene |
+| 6. Final Assembly & Export | F-013, F-106 | Story Export, Subtitles (Phase 2) |
 
 ---
 
@@ -25,8 +23,9 @@
 - Can browse a template gallery (e.g., "Two friends argue at a café," "Detective interrogates suspect," "Bedtime adventure with talking animals").
 - First-time users see a guided wizard that walks through creating a simple 2-character, 1-scene story in under 2 minutes.
 
-### 2. Story Setup `[F-002]`
+### 2. Story Setup `[F-002, F-017]`
 - User creates a new story: provides a title, premise, genre, audience, and dialogue style (casual banter, dramatic, comedic, etc.).
+- **Cover image**: Optionally upload a cover image from the device gallery/camera, or tap "Generate Cover" to auto-create one from the story premise, genre, and character descriptions (0.5 credits). If no cover is set, the first generated scene image will serve as the cover once Scene 1 completes.
 - Selects the target model (Spotlight, Limelight, etc.) and video aspect ratio (9:16, 16:9, 1:1). Free tier restricted to 9:16 only — other ratios show an upgrade prompt.
 - Chooses language for dialogue generation.
 - Result: A story project shell is created, ready for character and scene definition.
@@ -43,48 +42,59 @@
 - Characters can be saved to the cast library for reuse in future stories.
 - Auto-casting option: the system suggests characters from the user's library based on the story premise.
 
-### 4. Scene Definition `[F-004, F-005]`
-- User defines story scenes in sequence.
+### 4. Scene Outlining `[F-004]`
+- User outlines *all* story scenes in sequence — a quick, lightweight bird's-eye view of the full narrative arc. No dialogue is written at this stage.
 - For each scene, the user provides:
   - **Setting**: Location, time of day, lighting, atmosphere.
   - **Characters present**: Select from the story's character list.
-  - **Dialogue script**: Enter lines with speaker assignment, emotional delivery, intensity, and optional pauses.
+  - **Transition hints**: How the scene begins and ends (character enters, fade in, etc.).
   - **Actions**: Non-dialogue events (character enters, slams door, etc.).
-  - **Transition hints**: How the scene begins and ends.
+- Scenes can be reordered via drag-and-drop at any time.
+- **Why outline first?** The Scene Planner provides narrative coherence — users can see the full story arc before committing to generation costs. Scene insertion, deletion, and reordering are cheap when no assets have been generated yet.
+
+### 5. Per-Scene Builder `[F-005, F-006, F-007, F-008, F-009, F-010, F-011, F-012, F-015]`
+Each scene is now built, generated, and reviewed one at a time — combining dialogue editing, generation, preview, and approval into a single per-scene workflow:
+
+#### 5a. Write Dialogue
+- Enter dialogue lines with speaker assignment, emotional annotations (angry, sad, joyful, sarcastic, etc.), pause controls, and line reordering.
+- Character quick-select for speaker assignment from the scene's character list.
+- Voice preview: TTS playback of individual lines for pacing/intonation check.
 - The system estimates scene duration based on dialogue length and pacing.
-- Scenes can be reordered via drag-and-drop.
+- Per-scene tab switching with unsaved-changes warnings.
 
-### 5. Generation Review & Launch `[F-010, F-015]`
-- User reviews the full scene plan: character list, scene count, estimated total duration, model selection, and estimated credit cost.
-- A cost preview shows estimated credits needed based on scene count, model selection, and expected duration.
-- User confirms and launches generation.
+#### 5b. Review & Launch
+- User reviews the scene plan: characters present, dialogue line count, estimated duration, model selection, and estimated credit cost.
+- User confirms and launches generation for *this scene only*.
 
-### 6. Segment Generation (Two-Stage) `[F-006, F-007, F-008, F-009, F-010]`
-Generation proceeds segment-by-segment through the pipeline:
+#### 5c. Generation (Two-Stage)
+Generation proceeds through the two-stage pipeline for the current scene:
 
 ```
-Scene N → [Stage 1: Scene Image] → [Stage 2: Video] → Preview → Next Scene
-              ↑                            ↑
-        Continuity Context          Scene Image + Character Refs
-        from previous segment
+Current Scene → [Stage 1: Scene Image] → [Stage 2: Video] → Preview
+                     ↑                            ↑
+               Continuity Context          Scene Image + Character Refs
+               from previous scene
 ```
 
 - **Stage 1 (Scene Image)**: The system generates a scene frame showing all characters in the setting. User sees a thumbnail when complete (~2-5 seconds).
 - **Stage 2 (Video)**: The system generates the animated video segment with dialogue, lip-sync, and performance (~15-45 seconds). Progress is streamed via WebSocket.
-- Generation status is shown per segment: pending → stage1_running → stage1_completed → stage2_running → completed.
-- If generation fails, the system retries the failing stage only (up to 3 attempts). Failed segments are flagged for user review.
+- Generation status: pending → stage1_running → stage1_completed → stage2_running → completed.
+- If generation fails, the system retries the failing stage only (up to 3 attempts).
 
-### 7. Preview, Review & Edit `[F-011, F-012]`
-- User watches completed segments in an inline video player with playback controls.
-- For each segment, the user can:
-  - **Approve**: Mark as done, proceed to next segment.
-  - **Regenerate**: Re-run the segment (preserves scene image if Stage 1 was good; can regenerate from Stage 1 or Stage 2 only).
-  - **Edit dialogue**: Modify lines, emotional delivery, or pauses — triggers regeneration of the affected segment only.
-  - **Adjust characters**: Swap character references or modify attributes — downstream segments update continuity context.
-  - **Reorder scenes**: Drag-and-drop reordering — continuity context auto-updates; optionally regenerates affected segments.
-- Changes to an earlier segment propagate: downstream segments are flagged for regeneration with updated continuity context.
+#### 5d. Preview, Review & Edit
+- User watches the completed scene in an inline video player with playback controls.
+- For the scene, the user can:
+  - **Approve**: Mark as done, move to the next scene.
+  - **Regenerate**: Re-run the scene (preserves scene image if Stage 1 was good; can regenerate from Stage 1 or Stage 2 only).
+  - **Edit dialogue**: Modify lines, emotional delivery, or pauses — triggers regeneration.
+  - **Adjust characters**: Swap character references or modify attributes — downstream scenes update continuity context.
 
-### 8. Final Assembly & Export `[F-013, F-106]`
+#### 5e. Add Next Scene or Insert
+- **Add next scene**: Append a new scene after the last approved scene. Return to Step 5a.
+- **Insert scene between existing scenes**: Insert a new scene at any position in the sequence. Downstream scenes (N+1, N+2, ...) are flagged with a **stale badge** — their continuity context may no longer be accurate. The user decides whether to regenerate downstream scenes or keep them as-is.
+- All scenes can be generated independently and in any order — the system maintains continuity context per scene.
+
+### 6. Final Assembly & Export `[F-013, F-106]`
 - Once all segments are approved, the system concatenates them into a single continuous video with optional transition effects.
 - Export options:
   - **Aspect ratios**: 9:16 (TikTok/Reels), 16:9 (YouTube), 1:1 (Instagram feed).
@@ -96,54 +106,60 @@ Scene N → [Stage 1: Scene Image] → [Stage 2: Video] → Preview → Next Sce
 
 ## Detailed Flow Diagrams
 
-### End-to-End Story Creation
+### End-to-End Story Creation (Hybrid Flow)
 ```mermaid
 flowchart TD
-    A["Start: New Story"] --> B["Setup: Premise, Genre,<br/>Style, Model, Aspect Ratio"]
+    A["Start: New Story"] --> B["Setup: Title, Premise,<br/>Cover Image, Genre,<br/>Model, Aspect Ratio"]
     B --> C{"Use existing<br/>cast?"}
     C -->|Yes| D["Import characters<br/>from cast library"]
     C -->|No| E["Create characters:<br/>visual, voice, personality,<br/>reference images"]
-    D --> F["Define scenes"]
+    D --> F["Scene Outlining:<br/>define all scenes' settings,<br/>characters present, transitions<br/>(no dialogue yet)"]
     E --> F
-    F --> G["Enter dialogue script<br/>per scene with emotional<br/>annotations and pacing"]
-    G --> H["Review plan:<br/>scenes, characters,<br/>estimated cost"]
-    H --> I{"Approve &<br/>generate?"}
-    I -->|No| F
-    I -->|Yes| J["Launch generation"]
-    J --> K["Generate segments<br/>one by one<br/>(two-stage pipeline)"]
-    K --> L["Preview segment"]
+    F --> G["Select Scene N<br/>to build"]
+    G --> H["Write dialogue for Scene N:<br/>lines, speaker, emotional<br/>annotations, pauses"]
+    H --> I["Review scene plan +<br/>estimated credit cost"]
+    I --> J{"Approve &<br/>generate?"}
+    J -->|No| H
+    J -->|Yes| K["Generate Scene N<br/>(two-stage pipeline)"]
+    K --> L["Preview generated scene"]
     L --> M{"Satisfied?"}
     M -->|No| N{"What to fix?"}
-    N -->|"Dialogue"| O["Edit dialogue lines<br/>→ regen segment"]
-    N -->|"Performance"| P["Adjust char attributes<br/>→ regen segment"]
+    N -->|"Dialogue"| O["Edit dialogue lines<br/>→ regen scene"]
+    N -->|"Performance"| P["Adjust char attributes<br/>→ regen scene"]
     N -->|"Visuals"| Q["Regen scene image<br/>→ regen video"]
     O --> L
     P --> L
     Q --> L
-    M -->|Yes| R{"More segments?"}
-    R -->|Yes| K
-    R -->|No| S["Assemble final video"]
-    S --> T["Export & Share"]
+    M -->|Yes| R{"More scenes<br/>to build?"}
+    R -->|"Next scene"| G
+    R -->|"Insert scene"| S["Insert new scene<br/>→ downstream flagged stale"]
+    S --> H
+    R -->|No| T["Assemble final video"]
+    T --> U["Export & Share"]
 ```
 
-### Scene Editing & Continuity Propagation
+### Scene Editing & Continuity Propagation (Hybrid Flow)
 ```mermaid
 flowchart TD
-    A["User edits Scene N<br/>(dialogue, characters, mood)"] --> B["Segment N flagged<br/>for regeneration"]
-    B --> C["Continuity State updated:<br/>new last_scene_image,<br/>emotional_state, last_action"]
-    C --> D{"Are there downstream<br/>scenes (N+1, N+2...)?"}
-    D -->|No| E["Done — story ready"]
-    D -->|Yes| F["Downstream scenes flagged<br/>with stale continuity context"]
-    F --> G{"User wants to<br/>regenerate downstream?"}
-    G -->|"Auto (recommended)"| H["Regenerate Scene N+1<br/>with new continuity context"]
-    G -->|"Manual review"| I["User reviews each<br/>downstream scene"]
-    H --> J["Continuity State updated"]
-    J --> K{"More downstream?"}
-    K -->|Yes| H
-    K -->|No| E
-    I --> L{"Approved as-is?"}
-    L -->|Yes| E
-    L -->|No| H
+    A["User edits Scene N<br/>(dialogue, characters, mood)"] --> B["Scene N flagged<br/>for regeneration"]
+    A --> C{"Is Scene N<br/>already generated?"}
+    C -->|Yes| D["Regenerate Scene N<br/>with edited inputs"]
+    C -->|No| E["Update scene definition<br/>(no cost yet)"]
+    B --> F["Continuity State updated:<br/>new last_scene_image,<br/>emotional_state, last_action"]
+    D --> F
+    F --> G{"Are there downstream<br/>scenes (N+1, N+2...)?"}
+    G -->|No| H["Done — scene ready"]
+    G -->|Yes| I["Downstream scenes flagged<br/>with stale continuity badge"]
+    I --> J{"User wants to<br/>regenerate downstream?"}
+    J -->|"Auto (recommended)"| K["Regenerate Scene N+1<br/>with new continuity context"]
+    J -->|"Keep as-is"| H
+    K --> L["Continuity State updated"]
+    L --> M{"More downstream?"}
+    M -->|Yes| K
+    M -->|No| H
+
+    N["User inserts new scene<br/>between Scenes 2 and 3"] --> O["New scene becomes Scene 3;<br/>former Scene 3 → Scene 4, etc."]
+    O --> I
 ```
 
 ### Two-Stage Generation Per Segment
@@ -187,21 +203,24 @@ sequenceDiagram
 | Principle | Implementation | Feature IDs |
 |-----------|---------------|-------------|
 | **Character-First** | Define characters once, use across all scenes. Cast library enables reuse across stories. | F-003, F-102 |
+| **Outline Then Build** | Scene Planner provides bird's-eye narrative arc (fast, no cost). Each scene is then built, generated, and reviewed individually. | F-004, F-005 |
 | **Dialogue-Centric Input** | Users write what characters say — the system handles how they look and sound saying it. | F-005, F-006 |
+| **Immediate Feedback Loop** | Users see Scene 1's generated result before writing Scene 2's dialogue — enabling iterative learning and prompt refinement. | F-005, F-010, F-011 |
 | **Guided Complexity** | Prompt wizards and templates abstract the structured prompt system for non-technical users. | F-006, F-014 |
 | **Stage Visibility** | Users see generation progress per stage (scene image thumbnail → video), not a single spinner. | F-010 |
-| **Isolated Retries** | Fix only what's broken — dialogue edit regenerates only that segment; scene image regen skips Stage 2 rework. | F-012 |
-| **Cost Transparency** | Estimated credit cost shown before generation; per-segment cost tracked during production. | F-015 |
+| **Isolated Retries** | Fix only what's broken — per-scene edits regenerate only that scene; downstream scenes flagged stale, not auto-destroyed. | F-012 |
+| **Cost Transparency** | Per-scene credit cost shown before generation; per-scene cost tracked during production. Pay as you build. | F-015 |
 | **Platform-Native Export** | One-click publish in the correct aspect ratio for TikTok, Reels, Shorts, or YouTube. | F-013 |
 
 ## Edge Cases & Error Handling
 
 | Scenario | User Experience | Feature IDs |
 |----------|----------------|-------------|
-| **Generation fails (all retries exhausted)** | Segment shows "Needs review" state. User can edit prompt parameters or scene definition and retry. | F-007, F-008, F-012 |
+| **Generation fails (all retries exhausted)** | Scene shows "Needs review" state. User can edit prompt parameters or scene definition and retry. | F-007, F-008, F-012 |
 | **Character reference image missing** | System auto-generates a reference image from the visual description on first use. User can replace it. | F-003 |
 | **3+ character group scene** | System auto-selects primary speaker + primary listener as priority refs. Other characters appear in scene image. | F-006 |
-| **User reorders scenes mid-generation** | Current segment finishes. Reordered segments get updated continuity context. Pending segments regenerate. | F-009, F-012 |
-| **Credit balance runs out mid-story** | Generation pauses. User tops up credits and resumes from the last completed segment. | F-015 |
-| **Export fails** | Partial export available (segments up to the failure point). Retry with error details. | F-013 |
+| **User inserts new scene between generated scenes** | Existing scenes re-index. Downstream scenes flagged with stale badge. User decides whether to regenerate downstream. | F-004, F-009, F-012 |
+| **User reorders scenes after some are generated** | Reordered scenes get updated continuity context. Scenes with stale context flagged; user chooses to regenerate or keep. | F-009, F-012 |
+| **Credit balance runs out mid-scene** | Generation pauses. User tops up credits and resumes from the last completed stage. | F-015 |
+| **Export fails** | Partial export available (scenes up to the failure point). Retry with error details. | F-013 |
 | **Long story (20+ scenes)** | Continuity state summarized to prevent context bloat. User can review and adjust summaries. | F-009 |

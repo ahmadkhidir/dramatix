@@ -55,7 +55,7 @@ gantt
 
 **Goal**: Launch a functional platform generating multi-character dialogue video stories via the two-stage pipeline.
 
-**Features**: F-001 through F-016 (16 features)  
+**Features**: F-001 through F-017 (17 features)  
 **Target**: Beta Q4 2026, Public Launch Q1 2027
 
 ---
@@ -120,6 +120,27 @@ gantt
 | **AI/ML** | — | — |
 
 **Deliverables**: Users can create, list, view, and delete story projects. Dashboard shows relevant content per user state.
+
+---
+
+### Slice 1.3b — Story Cover Image
+
+| Field | Value |
+|-------|-------|
+| **Features** | F-017 |
+| **Timeline** | Week 5 (bundled with S-1.3 or standalone 2d) |
+| **Est. effort** | ~5 person-days |
+| **Depends on** | S-1.3 (F-002); auto-generate depends on S-1.8 (F-007) |
+
+| Layer | Work Items | Effort |
+|-------|-----------|--------|
+| **Backend** | Add `cover_image_url` column to Story table via Alembic migration, update StoryService to handle cover image upload to R2/MinIO and auto-generation via image model adapter | 2d |
+| **Frontend** | Cover image field in New Story Setup (upload from gallery/camera, "Generate Cover" button), cover image display in Story Detail (hero image + change/regenerate actions), cover thumbnails on Dashboard and My Stories story cards | 2d |
+| **Infra** | — (uses existing R2/MinIO bucket) | — |
+| **Design** | Cover image placeholder state, upload progress, generate loading skeleton, genre-based fallback placeholder illustrations | 1d |
+| **AI/ML** | Cover image generation prompt template (simpler than Stage 1: premise + genre + character summary → cinematic cover still). Uses same image model adapter as Stage 1. | — |
+
+**Deliverables**: Users can set a cover image during story creation (upload or auto-generate). If no cover is set, the first generated scene image serves as the fallback.
 
 ---
 
@@ -240,7 +261,7 @@ gantt
 | Layer | Work Items | Effort |
 |-------|-----------|--------|
 | **Backend** | Video model adapter (single provider: translate_prompt → provider-native format, generate_video, normalize_response), Stage 2 worker Lambda handler, async progress polling (provider → status → R2 URL), retry logic (max 3), video metadata extraction (duration, resolution, fps, file size) | 7d |
-| **Frontend** | Generation Progress screen (Stage 2 row: stage2_running with elapsed time → completed with play button), WebSocket event handling for `segment:preview`, `generation:error`, `story:complete` | 4d |
+| **Frontend** | Generation Progress screen (Stage 2 row: stage2_running with elapsed time → completed with play button), WebSocket event handling for `scene:preview`, `generation:error`, `story:complete` | 4d |
 | **Infra** | WebSocket API on API Gateway, Lambda WebSocket handler, video storage in R2 with CDN, CloudFront or R2 public bucket for streaming | 3d |
 | **Design** | Video generation progress animation (theater-curtain or stage-lighting), completion celebration | 1d |
 | **AI/ML** | Video model provider evaluation and selection, dialogue audio sync quality testing, multi-character rendering quality assessment | 1d |

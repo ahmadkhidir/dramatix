@@ -27,14 +27,11 @@ graph TD
     subgraph StoryCreation["Story Creation Wizard"]
         NEW_STORY["New Story Setup"]
         CHAR_CREATE["Character Creator"]
-        SCENE_PLAN["Scene Planner"]
-        DIALOG_EDIT["Dialogue Editor"]
-        STORY_REVIEW["Story Review & Launch"]
+        SCENE_PLAN["Scene Planner (Outline)"]
     end
 
-    subgraph GenerationFlow["Generation & Review"]
-        GEN_PROG["Generation Progress"]
-        PREVIEW["Preview & Review"]
+    subgraph SceneStudio["Scene Studio — Per-Scene Builder"]
+        SCENE_STUDIO["Scene Studio<br/>(Dialogue + Generate + Preview)"]
     end
 
     subgraph ExportFlow["Export & Share"]
@@ -78,14 +75,9 @@ graph TD
     NEW_STORY --> CHAR_CREATE
     CHAR_CREATE --> CHAR_CREATE
     CHAR_CREATE --> SCENE_PLAN
-    SCENE_PLAN --> DIALOG_EDIT
-    DIALOG_EDIT --> DIALOG_EDIT
-    DIALOG_EDIT --> STORY_REVIEW
-    STORY_REVIEW --> GEN_PROG
-    GEN_PROG --> PREVIEW
-    PREVIEW --> PREVIEW
-    PREVIEW --> DIALOG_EDIT
-    PREVIEW --> EXPORT
+    SCENE_PLAN --> SCENE_STUDIO
+    SCENE_STUDIO --> SCENE_STUDIO
+    SCENE_STUDIO --> EXPORT
     EXPORT --> PLATFORM_PUB
 
     STORIES --> STORY_DETAIL
@@ -97,11 +89,11 @@ graph TD
     CREDITS --> SUBSCRIPTION
 
     DASH -.-> TEAM_WS
-    PREVIEW -.-> COMMENTS
-    NEW_STORY -.-> MODEL_SEL
+    SCENE_STUDIO -.-> COMMENTS
+    MODEL_SEL -.-> NEW_STORY
     EXPORT -.-> DUBBING
-    DIALOG_EDIT -.-> BRANCH_EDITOR
-    SETTINGS -.-> API_KEYS
+    SCENE_STUDIO -.-> BRANCH_EDITOR
+    PROFILE -.-> API_KEYS
 ```
 
 > **Key**: Solid lines = Phase 1 primary navigation. Dashed lines = Phase 2/3 additions. Self-loops = repeated steps (e.g., create multiple characters, write multiple scenes).
@@ -119,27 +111,24 @@ graph TD
 | 5 | Template Gallery | 1 | P1 | Creators, Parents |
 | 6 | New Story Setup | 1 | P0 | All |
 | 7 | Character Creator | 1 | P0 | All |
-| 8 | Scene Planner | 1 | P0 | All |
-| 9 | Dialogue Editor | 1 | P0 | Storytellers, Writers |
-| 10 | Story Review & Launch | 1 | P0 | All |
-| 11 | Generation Progress | 1 | P0 | All |
-| 12 | Preview & Review | 1 | P0 | All |
-| 13 | Export & Share | 1 | P1 | Creators, Marketers |
-| 14 | My Stories | 1 | P0 | All |
-| 15 | Story Detail | 1 | P1 | All |
-| 16 | Cast Library | 1 | P0 | All |
-| 17 | Character Detail | 1 | P1 | All |
-| 18 | Profile | 1 | P1 | All |
-| 19 | Credit Management | 1 | P0 | All (paid) |
-| 20 | Subscription Management | 1 | P1 | Paid users |
-| 21 | Settings | 1 | P1 | All |
-| 22 | Platform Publish | 1 | P2 | Creators, Marketers |
-| 23 | Model Selector | 2 | P0 | All |
-| 24 | Team Workspace | 2 | P1 | Marketers, Indie Devs |
-| 25 | Comment & Review | 2 | P2 | Collaborators |
-| 26 | Multi-Language Dubbing | 3 | P1 | Educators, Indie Devs |
-| 27 | Branching Dialogue Editor | 3 | P2 | Storytellers, Indie Devs |
-| 28 | API & Enterprise | 3 | P2 | Enterprise, Indie Devs |
+| 8 | Scene Planner (Outline) | 1 | P0 | All |
+| 9 | Scene Studio | 1 | P0 | Storytellers, Writers |
+| 10 | Export & Share | 1 | P1 | Creators, Marketers |
+| 11 | My Stories | 1 | P0 | All |
+| 12 | Story Detail | 1 | P1 | All |
+| 13 | Cast Library | 1 | P0 | All |
+| 14 | Character Detail | 1 | P1 | All |
+| 15 | Profile | 1 | P1 | All |
+| 16 | Credit Management | 1 | P0 | All (paid) |
+| 17 | Subscription Management | 1 | P1 | Paid users |
+| 18 | Settings | 1 | P1 | All |
+| 19 | Platform Publish | 1 | P2 | Creators, Marketers |
+| 20 | Model Selector | 2 | P0 | All |
+| 21 | Team Workspace | 2 | P1 | Marketers, Indie Devs |
+| 22 | Comment & Review | 2 | P2 | Collaborators |
+| 23 | Multi-Language Dubbing | 3 | P1 | Educators, Indie Devs |
+| 24 | Branching Dialogue Editor | 3 | P2 | Storytellers, Indie Devs |
+| 25 | API & Enterprise | 3 | P2 | Enterprise, Indie Devs |
 
 ---
 
@@ -149,17 +138,17 @@ These reusable widgets appear across multiple screens. They are described here o
 
 | Component | Description | Used On |
 |-----------|-------------|---------|
-| **CreditBadge** | Small pill showing current credit balance. Tapping opens Credit Management. | Dashboard, Story Review, navbar |
+| **CreditBadge** | Small pill showing current credit balance. Tapping opens Credit Management. | Dashboard, Scene Studio, navbar |
 | **CharacterCard** | Compact card with avatar thumbnail, name, and voice/role summary. Swipe to expand. | Cast Library, Scene Planner, Story Detail |
-| **CharacterPicker** | Bottom sheet grid of available characters for a story. Multi-select with confirmation. | Scene Planner, Dialogue Editor |
-| **SegmentStatusBadge** | Colored indicator per segment: gray (pending), blue (running), green (complete), red (failed). | Generation Progress, Story Detail, My Stories |
-| **ModelChip** | Small label showing selected model name (Spotlight/Limelight/Premiere) with cost indicator. | New Story Setup, Story Review |
-| **VideoPlayer** | Reusable inline player with play/pause, scrub bar, and time display. Accepts R2 URL or local cache path. | Preview & Review, Story Detail, Export |
-| **DialogueLine** | A single line in the script editor — speaker label, text, emotional annotation tag, pause control. | Dialogue Editor, Preview & Review |
-| **SceneCard** | Collapsible card showing scene index, thumbnail, setting summary, character count, and duration. | Scene Planner, Story Detail |
-| **CostPreview** | Small breakdown showing estimated credits for an action, with model multiplier if applicable. | Story Review, Export, Dubbing |
+| **CharacterPicker** | Bottom sheet grid of available characters for a story. Multi-select with confirmation. | Scene Planner, Scene Studio |
+| **SceneStatusBadge** | Colored indicator per scene: gray (pending), blue (running), green (complete), red (failed), amber (stale — needs regeneration). | Scene Studio, Story Detail, My Stories |
+| **ModelChip** | Small label showing selected model name (Spotlight/Limelight/Premiere) with cost indicator. | New Story Setup, Scene Studio |
+| **VideoPlayer** | Reusable inline player with play/pause, scrub bar, and time display. Accepts R2 URL or local cache path. | Scene Studio, Story Detail, Export |
+| **DialogueLine** | A single line in the script editor — speaker label, text, emotional annotation tag, pause control. | Scene Studio |
+| **SceneCard** | Collapsible card showing scene index, thumbnail, setting summary, character count, duration, and status badge. | Scene Planner, Story Detail, Scene Studio |
+| **CostPreview** | Small breakdown showing estimated credits for an action, with model multiplier if applicable. | Scene Studio, Export, Dubbing |
 | **EmptyState** | Illustration + headline + body text + CTA. Used for empty lists throughout. | My Stories, Cast Library, Template Gallery |
-| **WizardProgress** | Horizontal step indicator showing current position in the story creation flow. | All wizard screens (6-10) |
+| **WizardProgress** | Horizontal step indicator showing current position in the story creation flow (now 4 steps). | All wizard screens (6-8) |
 
 ---
 
@@ -208,13 +197,13 @@ These reusable widgets appear across multiple screens. They are described here o
 |-----------|--------|
 | **Purpose** | Guide first-time users through creating a simple 2-character, 1-scene story in under 2 minutes. Teaches the core workflow while producing a real output. |
 | **Persona** | First-time users (all personas). |
-| **Key Elements** | **Step 1 — Welcome**: "Ready to direct your first scene?" with value prop bullets (character-driven, fully voiced, one-tap video). **Step 2 — Choose Template**: Grid of 3-4 simple starter templates ("Two friends at a café," "Detective interrogates suspect," "Bedtime adventure"). **Step 3 — Cast Characters**: Simplified character creator — name, basic appearance, voice tone. Pre-filled defaults from template. **Step 4 — Write One Line Each**: Two dialogue input fields, one per character. Pre-filled sample lines. **Step 5 — Generate**: "Your cast is ready. Let's see them perform." Launch button. Transitions to Generation Progress. |
+| **Key Elements** | **Step 1 — Welcome**: "Ready to direct your first scene?" with value prop bullets (character-driven, fully voiced, one-tap video). **Step 2 — Choose Template**: Grid of 3-4 simple starter templates ("Two friends at a café," "Detective interrogates suspect," "Bedtime adventure"). **Step 3 — Cast Characters**: Simplified character creator — name, basic appearance, voice tone. Pre-filled defaults from template. **Step 4 — Write One Line Each**: Two dialogue input fields, one per character. Pre-filled sample lines. **Step 5 — Generate**: "Your cast is ready. Let's see them perform." Launch button. Transitions to Scene Studio. |
 | **Interactions** | Tap to advance steps. Back button to revisit previous steps. Skip wizard link ("I know what I'm doing — take me to the Dashboard"). |
 | **States** | |
 | | *Step indicator* — Horizontal dots showing progress (1/5 through 5/5). |
 | | *Skip available* — Small text link at bottom of every screen. |
-| | *Generating* — Transitions to Generation Progress screen for the onboarding story. |
-| **Navigation** | ← Sign In. → Dashboard (on skip) or Generation Progress (on submit). |
+| | *Generating* — Transitions to Scene Studio for the onboarding story. |
+| **Navigation** | ← Sign In. → Dashboard (on skip) or Scene Studio (on submit). |
 
 ---
 
@@ -259,7 +248,7 @@ These reusable widgets appear across multiple screens. They are described here o
 |-----------|--------|
 | **Purpose** | Define the high-level parameters for a new story project before casting characters or writing scenes. |
 | **Persona** | All |
-| **Key Elements** | **WizardProgress** step indicator (Step 1 of 5). **Title field**: Text input for story title. **Premise field**: Multi-line text area for the story concept. **Genre selector**: Chip row — Drama, Comedy, Adventure, Romance, Mystery, Thriller, Sci-Fi, Fantasy, Historical, Custom. **Audience selector**: Chip row — General, Kids, Teens, Adults. **Dialogue style**: Chip row — Casual Banter, Dramatic, Comedic, Formal, Tense, Heartfelt, Educational. **ModelChip**: Shows Spotlight (Phase 1), with info tooltip explaining the option. **Aspect ratio**: Segmented control — 9:16 (vertical), 16:9 (horizontal), 1:1 (square). Free tier: 16:9 and 1:1 are locked with an upgrade prompt ("Unlock all aspect ratios with Creator"). **Language**: Dropdown for dialogue language (English default). **Next button**: "Cast Characters →" advances to Character Creator. |
+| **Key Elements** | **WizardProgress** step indicator (Step 1 of 4). **Title field**: Text input for story title. **Premise field**: Multi-line text area for the story concept. **Cover image** (optional): Large tappable area with camera icon. Three states: empty placeholder ("Add a cover image"), uploaded photo from gallery/camera, or auto-generated image. **"Generate Cover" button**: Below the cover area — auto-creates a cinematic cover still from the story premise, genre, and character descriptions (0.5 credits). If no cover is set, the first generated scene image will automatically become the cover. **Genre selector**: Chip row — Drama, Comedy, Adventure, Romance, Mystery, Thriller, Sci-Fi, Fantasy, Historical, Custom. **Audience selector**: Chip row — General, Kids, Teens, Adults. **Dialogue style**: Chip row — Casual Banter, Dramatic, Comedic, Formal, Tense, Heartfelt, Educational. **ModelChip**: Shows Spotlight (Phase 1), with info tooltip explaining the option. **Aspect ratio**: Segmented control — 9:16 (vertical), 16:9 (horizontal), 1:1 (square). Free tier: 16:9 and 1:1 are locked with an upgrade prompt ("Unlock all aspect ratios with Creator"). **Language**: Dropdown for dialogue language (English default). **Next button**: "Cast Characters →" advances to Character Creator. |
 | **Interactions** | All fields optional except title. ModelChip shows info sheet on tap. Next button validates title is non-empty. Back exits wizard (confirmation dialog if content entered). |
 | **States** | |
 | | *Default* — Empty fields with placeholder text. |
@@ -275,7 +264,7 @@ These reusable widgets appear across multiple screens. They are described here o
 |-----------|--------|
 | **Purpose** | Define each character's visual appearance, voice, personality, and relationships. Characters can be saved to the cast library for reuse. |
 | **Persona** | All |
-| **Key Elements** | **WizardProgress** (Step 2 of 5). **Generate Characters button** (wizard mode only): `OutlinedButton` with StageGold color and `auto_awesome` icon. Appears in the empty state ("No characters yet") and in the content area above the character form when below the 4-character limit. Tapping calls the auto-generate API (`POST /api/v1/characters/auto-generate`) which builds an LLM prompt from the story premise/genre and returns character profiles. **Character list**: Horizontal scrollable row of character avatars (add new card at the end). Tapping a character selects it for editing. **Character form** (for selected character): **Name** field. **Visual attributes**: Text description + "Generate Reference Image" button. Reference image grid (up to 3 slots — tap to upload from gallery/camera or auto-generate). **Voice attributes**: Tone selector (warm, sharp, soft, booming, raspy, etc.), accent dropdown, pitch slider, pace slider. **Personality traits**: Multi-select chip row (confident, anxious, sarcastic, nurturing, cold, etc.) + free-text field. **Relationship note**: Text field describing how this character relates to others in the story. **Delete character**: Remove from story (not from cast library). **Add Character**: "+" card at end of character row. MVP limit: 1-4. **Save to Cast Library** toggle. **Next button**: "Plan Scenes →". |
+| **Key Elements** | **WizardProgress** (Step 2 of 4). **Generate Characters button** (wizard mode only): `OutlinedButton` with StageGold color and `auto_awesome` icon. Appears in the empty state ("No characters yet") and in the content area above the character form when below the 4-character limit. Tapping calls the auto-generate API (`POST /api/v1/characters/auto-generate`) which builds an LLM prompt from the story premise/genre and returns character profiles. **Character list**: Horizontal scrollable row of character avatars (add new card at the end). Tapping a character selects it for editing. **Character form** (for selected character): **Name** field. **Visual attributes**: Text description + "Generate Reference Image" button. Reference image grid (up to 3 slots — tap to upload from gallery/camera or auto-generate). **Voice attributes**: Tone selector (warm, sharp, soft, booming, raspy, etc.), accent dropdown, pitch slider, pace slider. **Personality traits**: Multi-select chip row (confident, anxious, sarcastic, nurturing, cold, etc.) + free-text field. **Relationship note**: Text field describing how this character relates to others in the story. **Delete character**: Remove from story (not from cast library). **Add Character**: "+" card at end of character row. MVP limit: 1-4. **Save to Cast Library** toggle. **Next button**: "Plan Scenes →". |
 | **Interactions** | Tap character avatar → load form. Tap "+" → new blank character. Upload reference images from gallery/camera. Auto-generate reference image (consumes 0.2 credits). Swipe character card to delete. |
 | **States** | |
 | | *No characters yet* — "No characters yet. Every story needs a cast." with "Add First Character" CTA. In wizard mode, additionally shows "Generate Characters" button. |
@@ -291,102 +280,68 @@ These reusable widgets appear across multiple screens. They are described here o
 
 ---
 
-### 8. Scene Planner (Wizard Step 3)
+### 8. Scene Planner — Outline (Wizard Step 3)
 
 | Attribute | Detail |
 |-----------|--------|
-| **Purpose** | Define the story's scene sequence — settings, character presence, and scene-level direction. Scenes can be auto-generated or manually created. |
+| **Purpose** | Define the full story scene sequence as a lightweight outline — settings, character presence, and transitions. **No dialogue is written here.** This step provides narrative coherence: users see the complete story arc before committing to per-scene generation costs in the Scene Studio. |
 | **Persona** | All |
-| **Key Elements** | **WizardProgress** (Step 3 of 5). **Auto-plan toggle**: "Let Dramatix plan your scenes" — generates scenes from premise + characters. When enabled, scenes appear in the list. **Scene list**: Vertical scrollable list of SceneCards. Each card shows: scene number, setting thumbnail (placeholder until generated), setting name, characters present (avatar row), estimated duration. Drag handle for reordering. **Add Scene button**: Opens an inline form or modal to define a new scene. **Scene form** (inline or per card): **Setting** text field (location, time of day, mood). **Characters Present** — CharacterPicker (multi-select from story's cast). **Scene direction note**: Optional text field for actions, transitions, camera notes. **Duration estimate**: Auto-calculated from dialogue length (shows after dialogue is written). **Back / Next buttons**. |
-| **Interactions** | Drag-and-drop to reorder scenes. Tap a SceneCard to edit its form inline. Tap "+" to add new scene. Auto-plan generates scenes; user can edit, reorder, or delete them. CharacterPicker opens as bottom sheet. |
+| **Key Elements** | **WizardProgress** (Step 3 of 4). **Auto-plan toggle**: "Let Dramatix plan your scenes" — generates scene outlines from premise + characters. When enabled, scenes appear in the list. **Scene list**: Vertical scrollable list of SceneCards. Each card shows: scene number, setting thumbnail (placeholder until generated), setting name, characters present (avatar row). Drag handle for reordering. **Add Scene button**: Opens an inline form to define a new scene. **Scene form** (inline or per card): **Setting** text field (location, time of day, mood). **Characters Present** — CharacterPicker (multi-select from story's cast). **Scene direction note**: Optional text field for actions, transitions, camera notes. Insert scene between existing scenes via long-press context menu. **Next button**: "Build Scenes →" advances to Scene Studio. |
+| **Interactions** | Drag-and-drop to reorder scenes. Tap a SceneCard to edit inline. Tap "+" to add new scene. Insert scene via long-press → "Insert Scene Above/Below". Auto-plan generates outlines; user can edit, reorder, or delete. CharacterPicker opens as bottom sheet. |
 | **States** | |
-| | *No scenes* — "Your stage is set. Write the first scene." with auto-plan suggestion and manual add button. |
+| | *No scenes* — "Your stage is set. Outline the first scene." with auto-plan suggestion and manual add button. |
 | | *Auto-plan loading* — Skeleton cards appear. |
-| | *Scenes defined* — Scrollable list with reorder handles. |
+| | *Scenes outlined* — Scrollable list with reorder handles. |
 | | *Character missing from story* — If user deletes a character, scenes using that character show a warning badge. |
-| **Edge Cases** | At least 1 scene required to proceed. Free tier: max 5 scenes. Auto-plan may suggest more — user must trim. Scene with 0 characters = establishing shot (environmental only). |
-| **Navigation** | ← Character Creator. → Dialogue Editor. |
+| **Edge Cases** | At least 1 scene required to proceed. Free tier: max 5 scenes. Auto-plan may suggest more — user must trim. Scene with 0 characters = establishing shot (environmental only). Outlining is free — no credits consumed until generation in Scene Studio. |
+| **Navigation** | ← Character Creator. → Scene Studio. Also reachable from Scene Studio to add/reorder/insert scenes. |
 
 ---
 
-### 9. Dialogue Editor (Wizard Step 4)
+### 9. Scene Studio — Per-Scene Builder
 
 | Attribute | Detail |
 |-----------|--------|
-| **Purpose** | Write the dialogue script for each scene — speaker-assigned lines with emotional annotations and pacing controls. This is the product's creative centerpiece. |
+| **Purpose** | The central creative workspace where each scene is built, generated, and reviewed — all in one view. Replaces the former separate Dialogue Editor, Story Review & Launch, Generation Progress, and Preview & Review screens. Users work through one scene at a time: write dialogue → review cost → generate → preview → approve, then move to the next scene. |
 | **Persona** | Storytellers, Writers (heaviest use). |
-| **Key Elements** | **WizardProgress** (Step 4 of 5). **Scene selector**: Horizontal scrollable scene tabs across the top — tapping switches the dialogue editor to that scene. Shows scene number + setting name. **Dialogue script area**: Vertical scrollable list of DialogueLine components. Each line shows: **Speaker selector** (dropdown of characters in this scene), **Line text** (multi-line input, styled in script/monospace font per branding), **Emotion annotation** (chip selector — angry, sad, joyful, scared, sarcastic, neutral, etc.), **Pause control** (small slider for pause duration before/after line). **Add Line button**: Inserts a new line after the current one. **Preview Voice button**: Plays a TTS preview of the selected line in the character's voice (Phase 1: basic TTS; Phase 2: uses full voice profile). **Character quick-switch**: Tap a character avatar at the top of the script to auto-select them as speaker for the next line. **Line actions**: Swipe left to delete a line. Long-press to reorder. **Scene duration estimate**: Live-updating estimate based on line count + pacing. **Back / Next buttons**. |
-| **Interactions** | Type dialogue lines. Select speaker per line. Set emotion per line. Switch between scenes via tabs. Preview voice. Add/delete/reorder lines. |
+| **Key Elements** | **Scene header**: Scene number + setting name. SceneCard summary (characters present, setting, transitions from Scene Planner). **Edit outline** link opens Scene Planner. **Scene selector bar**: Horizontal scrollable row of SceneCards across the top — tapping switches the Scene Studio to that scene. Shows SceneStatusBadge per scene (pending, stage1_running, stage1_complete, stage2_running, completed, failed, stale). **Dialogue tab** (default): Vertical scrollable list of DialogueLine components. Each line: **Speaker selector** (dropdown of characters in this scene), **Line text** (multi-line input, styled in script/monospace font), **Emotion annotation** (chip selector — angry, sad, joyful, scared, sarcastic, neutral, etc.), **Pause control** (small slider). **Add Line button**. **Preview Voice button**: TTS playback of selected line. **Character quick-switch**: Tap character avatar to auto-select as speaker. **Line actions**: Swipe to delete, long-press to reorder. **Scene duration estimate**: Live-updating from line count + pacing. **CostPreview**: Estimated credits for this scene at selected model. **"Generate Scene" button**: Primary CTA. Launches the two-stage pipeline for this scene only. Disabled if balance insufficient. **Generation area** (visible during/after generation): **Stage 1 thumbnail**: Appears when scene image is ready (~2-5s). **Stage 2 progress**: Progress indicator during video generation (~15-45s). Driven by WebSocket events. **Preview player** (visible when generation completes): Inline VideoPlayer with playback controls. **Action buttons** (post-generation): **Approve** → marks scene complete, advances to next pending scene. **Regenerate** → action sheet with options: Regenerate Stage 1 only (0.2 credits), Stage 2 only (0.5 credits), Full (1 credit). **Edit dialogue** → returns to dialogue tab, triggers regeneration on save. **Add Scene button**: Append a new scene after the last one. **Insert Scene** (long-press a scene in selector bar): Insert new scene at that position → downstream scenes flagged stale. |
+| **Interactions** | Write dialogue per scene. Launch generation per scene. Preview video inline. Approve → auto-advance to next unbuilt scene. Regenerate with stage selection. Insert scenes between existing ones. Switch between scenes via selector bar. |
 | **States** | |
-| | *No lines in scene* — "Write the first line. Who's speaking?" with speaker selector pre-opened. |
-| | *Lines written* — Full script visible, scrollable. |
-| | *Voice preview playing* — Line highlights, audio plays. |
-| | *Scene with 0 characters* — "This is an establishing shot. No dialogue needed." Skip dialogue for this scene. |
-| | *Unsaved changes* — Back navigation triggers confirmation dialog. |
-| **Edge Cases** | Character removed from scene after lines written → speaker selector shows warning, lines remain but marked. Pacing controls affect total duration — shown in cost preview. |
-| **Navigation** | ← Scene Planner. → Story Review & Launch. |
-
----
-
-### 10. Story Review & Launch (Wizard Step 5)
-
-| Attribute | Detail |
-|-----------|--------|
-| **Purpose** | Final checkpoint before generation. Users review the complete story plan, see estimated cost, and launch generation. |
-| **Persona** | All |
-| **Key Elements** | **WizardProgress** (Step 5 of 5). **Story summary card**: Title, premise, genre, dialogue style, model, aspect ratio. **Character summary**: Horizontal scrollable row of CharacterCards showing name, avatar, voice summary. **Scene breakdown**: Vertical list of SceneCards with scene number, setting, character count, estimated duration, dialogue line count. **Credit CostPreview**: Total estimated credits with breakdown (scenes × credits-per-segment at selected model). Warning if balance insufficient. **"Generate Story" button**: Primary CTA. Prominent, with credit cost shown. Disabled if balance insufficient. **Edit links**: Each section has a small "Edit" link that jumps back to the relevant wizard step. |
-| **Interactions** | Review all sections. Tap Edit links to jump back and fix. Tap Generate Story → credit deduction confirmation dialog → Generation Progress. |
-| **States** | |
-| | *Balance sufficient* — Generate button active, shows cost. |
-| | *Balance low* — Generate button active, but credit badge shows amber. |
+| | *Scene pending (no dialogue)* — "Write the first line. Who's speaking?" with speaker selector pre-opened. |
+| | *Dialogue written, not generated* — Script visible, cost estimate shown, Generate button active. |
+| | *Generating (Stage 1)* — Dialogue tab read-only, Stage 1 progress indicator with spinner. |
+| | *Generating (Stage 2)* — Stage 1 thumbnail visible, Stage 2 progress with estimated time. |
+| | *Generation complete* — Video player inline with approve/regenerate/edit actions. |
+| | *Generation failed* — Error message with retry specific stage or edit dialogue options. |
+| | *Scene approved* — SceneStatusBadge green, video playable on tap. Advance to next scene. |
+| | *Scene stale (downstream flagged)* — SceneStatusBadge amber with "Needs review — upstream scene changed" tooltip. User can play existing video, regenerate, or keep as-is. |
 | | *Balance insufficient* — Generate button disabled, "Need X more credits" with quick top-up CTA. |
-| | *Confirming* — Dialog: "Use X credits to generate this story?" with Cancel/Confirm. |
-| | *Generating* — Transitions to Generation Progress. |
-| **Edge Cases** | Editing any step upstream resets the review. User backs out of wizard → story saved as draft. |
-| **Navigation** | ← Dialogue Editor. → Generation Progress. Jump back to any wizard step via edit links. |
+| | *Scene with 0 characters* — "This is an establishing shot. No dialogue needed." Skip dialogue, generate scene image only, no Stage 2. |
+| **Edge Cases** | Character removed from scene after dialogue written → speaker selector shows warning, lines remain but marked. Inserting scene between generated scenes → new scene starts pending, downstream scenes flagged stale (amber badge). Reordering in Scene Planner → reflected immediately in Scene Studio scene selector; generated scenes that moved get stale badge. Long story (20+ scenes) → continuity state summarized; stale badge shows if summary context is outdated. |
+| **WebSocket Events** | `generation:status` updates scene status badge. `scene:preview` loads thumbnail + enables inline video player. `scene:complete` triggers preview player appearance. `generation:error` updates scene to failed state. `credit:update` refreshes credit counter. |
+| **Navigation** | ← Scene Planner. → Export & Share (when all scenes approved). Can jump back to Scene Planner at any time via "Edit Outline" link. Scene selector bar navigates between scenes. |
+
+#### Why the Consolidation?
+
+The previous wizard separated concerns across four screens:
+1. **Dialogue Editor** — write dialogue for all scenes
+2. **Story Review & Launch** — review full plan, launch all generation
+3. **Generation Progress** — watch all scenes generate
+4. **Preview & Review** — review each generated scene
+
+The **Scene Studio** collapses these into one per-scene view:
+
+| Benefit | Why It Matters |
+|---------|---------------|
+| **Immediate feedback loop** | Users see Scene 1's output before writing Scene 2 — enabling iterative learning and prompt refinement. |
+| **Better cost control** | Generate and pay for one scene at a time. No all-or-nothing commitment. |
+| **Reduced context switching** | Dialogue, generation progress, and preview are all visible without navigating between screens. |
+| **Natural creative flow** | Storytellers develop scenes sequentially, letting each scene inform the next — the tool now matches the creative process. |
+| **Pipeline unchanged** | The two-stage generation pipeline still processes scene-by-scene — only the UX wrapper changed. |
 
 ---
 
-### 11. Generation Progress
-
-| Attribute | Detail |
-|-----------|--------|
-| **Purpose** | Live view of the two-stage generation pipeline. Shows per-segment progress with stage-level granularity, driven by WebSocket events. |
-| **Persona** | All |
-| **Key Elements** | **Header**: "Your cast is performing..." with theater-curtain loading animation. **Overall progress bar**: X of Y segments complete. **Segment list**: Vertical scrollable list. Each segment row shows: **Segment number** + scene name. **SegmentStatusBadge** (pending → stage1_running → stage1_completed → stage2_running → completed). **Stage 1 thumbnail**: Scene image appears inline when Stage 1 completes. **Stage 2 progress**: Elapsed time or indeterminate spinner during video generation. **Credit counter**: Live-updating credits consumed so far. **Cancel button**: Stop generation (consumed credits are not refunded). |
-| **Interactions** | Scroll segment list. Tap a completed segment thumbnail → opens Preview & Review in a sheet overlay (non-blocking). Cancel button with confirmation. |
-| **States** | |
-| | *Generation running* — Active segment pulses blue, completed segments show thumbnails. |
-| | *Segment failed (retrying)* — Badge turns amber, shows retry count. |
-| | *Segment failed (exhausted)* — Badge turns red, "Needs review" label. Tap opens regeneration options. |
-| | *All segments complete* — "Your story is ready" banner appears. "Watch Story" CTA. |
-| | *Cancelled* — Shows which segments completed; option to keep drafts or discard. |
-| **WebSocket Events** | `generation:status` updates segment badges. `segment:preview` loads thumbnail + enables tap-to-preview. `story:complete` triggers completion banner. `generation:error` updates failed segment state. `credit:update` refreshes credit counter. |
-| **Edge Cases** | App backgrounded → WebSocket may disconnect; reconnects on foreground with `lastSeq`. Network lost → segments continue server-side; status syncs on reconnect. Credit exhaustion mid-generation → pauses, prompts top-up. |
-| **Navigation** | ← Story Review & Launch (back, if not yet started). → Preview & Review. |
-
----
-
-### 12. Preview & Review
-
-| Attribute | Detail |
-|-----------|--------|
-| **Purpose** | Watch completed segments, approve them, or trigger targeted regeneration. The primary review and quality-control screen. |
-| **Persona** | All |
-| **Key Elements** | **Segment selector**: Horizontal scrollable row of segment thumbnails (completed = thumbnail, failed = error icon, pending = placeholder). Current segment highlighted. **VideoPlayer**: Dominant, playing the selected segment. Full playback controls (play/pause, scrub, 10s skip). **Segment info bar**: Scene name, duration, model used, credit cost. **Action buttons**: **Approve** (checkmark, green) — advances to next segment. **Regenerate** (refresh icon) — opens Regenerate Options sheet. **Edit Dialogue** (pencil icon) — opens Dialogue Editor for this scene only. **Adjust Characters** — opens Character Creator for this scene's characters. **Scene reorder**: Drag handle on segment thumbnails. **"Assemble & Export" button**: Appears once all segments are approved. |
-| **Interactions** | Play/pause video. Scrub timeline. Tap segment thumbnail to switch. Swipe between segments. Approve → auto-advance to next unapproved segment. Regenerate → pick stage (scene image only, video only, or full) in bottom sheet. Edit dialogue → inline or push to Dialogue Editor. |
-| **States** | |
-| | *Segment loading* — VideoPlayer shows spinner. |
-| | *Segment ready* — Full playback. |
-| | *Segment failed* — Error state with "This take didn't land" message + regenerate options. |
-| | *All approved* — "Assemble & Export" button prominent. |
-| | *Downstream stale* — After editing an earlier segment, downstream segments show "Needs regeneration" badge. |
-| **Edge Cases** | Regeneration from Stage 1 only (0.2 credits) preserves scene image reuse cost. Regeneration from Stage 2 only (0.5 credits) uses existing scene image. Scene reordering triggers continuity context update; downstream segments may need regeneration. |
-| **Navigation** | ← Generation Progress. → Export & Share (on assemble). Jump to Dialogue Editor or Character Creator. |
-
----
-
-### 13. Export & Share
+### 10. Export & Share
 
 | Attribute | Detail |
 |-----------|--------|
@@ -400,17 +355,17 @@ These reusable widgets appear across multiple screens. They are described here o
 | | *Ready* — Download + Share buttons active. |
 | | *Export failed* — "Rendering failed. Try a lower resolution or contact support." |
 | **Edge Cases** | 4K option disabled for non-Studio users with upgrade prompt. Subtitle editing available only for burn-in export. Large stories (20+ scenes) may take longer to concatenate — show estimated time. |
-| **Navigation** | ← Preview & Review. → Platform Publish. Story saved to My Stories on completion. |
+| **Navigation** | ← Scene Studio. → Platform Publish. Story saved to My Stories on completion. |
 
 ---
 
-### 14. My Stories
+### 11. My Stories
 
 | Attribute | Detail |
 |-----------|--------|
 | **Purpose** | Browse, search, and manage all user-created stories. Grid or list view with status filters. |
 | **Persona** | All |
-| **Key Elements** | **View toggle**: Grid / List icons. **Filter chips**: All, Drafts, Generating, Ready, Failed. **Sort dropdown**: Newest, Oldest, Last Modified, Title A-Z. **Story grid/list**: Each story card shows: thumbnail (first scene image or placeholder), title, status badge (SegmentStatusBadge style), last-edited date, scene count, credit cost. **Search bar**: Text search by title. **Empty state**: "No stories yet. Ready to direct your first scene?" with New Story CTA. |
+| **Key Elements** | **View toggle**: Grid / List icons. **Filter chips**: All, Drafts, Generating, Ready, Failed. **Sort dropdown**: Newest, Oldest, Last Modified, Title A-Z. **Story grid/list**: Each story card shows: thumbnail (first scene image or placeholder), title, status badge (SceneStatusBadge style), last-edited date, scene count, credit cost. **Search bar**: Text search by title. **Empty state**: "No stories yet. Ready to direct your first scene?" with New Story CTA. |
 | **Interactions** | Tap story card → Story Detail. Long-press → context menu (Duplicate, Delete, Share). Pull-to-refresh syncs status from server. |
 | **States** | |
 | | *Populated* — Stories shown per filter/sort. |
@@ -421,27 +376,27 @@ These reusable widgets appear across multiple screens. They are described here o
 
 ---
 
-### 15. Story Detail
+### 12. Story Detail
 
 | Attribute | Detail |
 |-----------|--------|
 | **Purpose** | View and manage a single story — play the full video, inspect scenes, edit, or duplicate. |
 | **Persona** | All |
-| **Key Elements** | **Header**: Story title, status badge, credit cost, last-modified date. **Action bar** (draft state): Edit Story (reopens wizard), Duplicate, Delete (with confirmation), and two context-sensitive action chips — **"Cast Characters"** (navigates to Character Creator at `/story/:storyId/characters`) and **"Generate Cast"** (calls the auto-generate API; shows spinner during generation). Play Full Story available for ready stories. **Cast section**: Horizontal scrollable CharacterCards fetched via `CharacterRepository.listByStory()`. Each card shows name, role, voice summary, and avatar thumbnail. Tap a card → Character Detail. **Scene breakdown**: Vertical SceneCard list — tapping a scene opens its segment in Preview & Review if generated, or jumps to Dialogue Editor if draft. **Export button**: Opens Export & Share (if story is ready). **Credit breakdown**: Credits spent on this story (regenerations included). |
+| **Key Elements** | **Cover image**: Hero image at the top of the screen — either the user-set cover, the auto-generated cover, or the first scene image. Tapping opens options: "Change Cover" (upload new), "Generate Cover" (0.5 credits, if premise/genre available), or "Use Scene Image" (revert to first scene image). **Header**: Story title, status badge, credit cost, last-modified date. **Action bar** (draft state): Edit Story (reopens wizard), Duplicate, Delete (with confirmation), and two context-sensitive action chips — **"Cast Characters"** (navigates to Character Creator at `/story/:storyId/characters`) and **"Generate Cast"** (calls the auto-generate API; shows spinner during generation). Play Full Story available for ready stories. **Cast section**: Horizontal scrollable CharacterCards fetched via `CharacterRepository.listByStory()`. Each card shows name, role, voice summary, and avatar thumbnail. Tap a card → Character Detail. **Scene breakdown**: Vertical SceneCard list — tapping a scene opens it in Scene Studio. **Export button**: Opens Export & Share (if story is ready). **Credit breakdown**: Credits spent on this story (regenerations included). |
 | **Interactions** | Play Full Story → inline VideoPlayer of concatenated video. Edit Story → enters wizard at the step where the story left off. "Cast Characters" action chip → navigate to Character Creator screen for this story. "Generate Cast" action chip → calls auto-generate API (`POST /api/v1/characters/auto-generate`) with loading state. Duplicate → creates copy with "(Copy)" suffix. Delete → confirmation dialog. Tap a CharacterCard → Character Detail. |
 | **States** | |
 | | *Draft* — Play disabled. Edit, Duplicate, Delete, "Cast Characters" and "Generate Cast" action chips available. Cast section shows real characters. |
 | | *Cast loading* — Spinner in the Cast section. Error state includes retry button. |
 | | *Cast empty (draft)* — "No characters cast yet. Every story needs a cast." with "Cast Characters" and "Generate Cast" CTA buttons. |
-| | *Generating* — "Your cast is performing..." with link to Generation Progress. Cast section still visible. |
+| | *Generating* — "Your cast is performing..." with link to Scene Studio. Cast section still visible. |
 | | *Ready* — Play, Export, Duplicate, Delete available. |
-| | *Failed* — Warning banner. "Some scenes need review." Link to Preview & Review. |
+| | *Failed* — Warning banner. "Some scenes need review." Link to Scene Studio. |
 | | *Generating cast* — "Generate Cast" chip shows spinner; Cast section shows skeleton cards during API call. |
-| **Navigation** | ← My Stories. → Preview & Review, Dialogue Editor, Export & Share. |
+| **Navigation** | ← My Stories. → Scene Studio, Export & Share. |
 
 ---
 
-### 16. Cast Library
+### 13. Cast Library
 
 | Attribute | Detail |
 |-----------|--------|
@@ -457,7 +412,7 @@ These reusable widgets appear across multiple screens. They are described here o
 
 ---
 
-### 17. Character Detail
+### 14. Character Detail
 
 | Attribute | Detail |
 |-----------|--------|
@@ -473,7 +428,7 @@ These reusable widgets appear across multiple screens. They are described here o
 
 ---
 
-### 18. Profile
+### 15. Profile
 
 | Attribute | Detail |
 |-----------|--------|
@@ -489,7 +444,7 @@ These reusable widgets appear across multiple screens. They are described here o
 
 ---
 
-### 19. Credit Management
+### 16. Credit Management
 
 | Attribute | Detail |
 |-----------|--------|
@@ -509,7 +464,7 @@ These reusable widgets appear across multiple screens. They are described here o
 
 ---
 
-### 20. Subscription Management
+### 17. Subscription Management
 
 | Attribute | Detail |
 |-----------|--------|
@@ -527,7 +482,7 @@ These reusable widgets appear across multiple screens. They are described here o
 
 ---
 
-### 21. Settings
+### 18. Settings
 
 | Attribute | Detail |
 |-----------|--------|
@@ -543,7 +498,7 @@ These reusable widgets appear across multiple screens. They are described here o
 
 ---
 
-### 22. Platform Publish
+### 19. Platform Publish
 
 | Attribute | Detail |
 |-----------|--------|
@@ -564,7 +519,7 @@ These reusable widgets appear across multiple screens. They are described here o
 
 ## Phase 2 — Growth Screens
 
-### 23. Model Selector
+### 20. Model Selector
 
 | Attribute | Detail |
 |-----------|--------|
@@ -581,7 +536,7 @@ These reusable widgets appear across multiple screens. They are described here o
 
 ---
 
-### 24. Team Workspace
+### 21. Team Workspace
 
 | Attribute | Detail |
 |-----------|--------|
@@ -598,7 +553,7 @@ These reusable widgets appear across multiple screens. They are described here o
 
 ---
 
-### 25. Comment & Review
+### 22. Comment & Review
 
 | Attribute | Detail |
 |-----------|--------|
@@ -610,13 +565,13 @@ These reusable widgets appear across multiple screens. They are described here o
 | | *No comments* — "No feedback yet. Tap the timeline to leave a comment." |
 | | *Active review* — Thread with unresolved comments. |
 | | *All resolved* — "All feedback addressed." |
-| **Navigation** | ← Preview & Review or Team Workspace. |
+| **Navigation** | ← Scene Studio or Team Workspace. |
 
 ---
 
 ## Phase 3 — Advanced Screens
 
-### 26. Multi-Language Dubbing
+### 23. Multi-Language Dubbing
 
 | Attribute | Detail |
 |-----------|--------|
@@ -634,7 +589,7 @@ These reusable widgets appear across multiple screens. They are described here o
 
 ---
 
-### 27. Branching Dialogue Editor
+### 24. Branching Dialogue Editor
 
 | Attribute | Detail |
 |-----------|--------|
@@ -647,11 +602,11 @@ These reusable widgets appear across multiple screens. They are described here o
 | | *Branch point defined* — Tree splits, branches shown as parallel paths. |
 | | *Branches generating* — Progress per branch. |
 | | *Interactive preview* — Simulated viewer experience with choice buttons. |
-| **Navigation** | ← Dialogue Editor. → Story Review & Launch (with branches factored into plan). |
+| **Navigation** | ← Scene Studio. → Scene Studio (with branches factored into plan). |
 
 ---
 
-### 28. API & Enterprise
+### 25. API & Enterprise
 
 | Attribute | Detail |
 |-----------|--------|
@@ -674,11 +629,11 @@ These transient UI surfaces appear across multiple screens.
 | Overlay | Trigger | Content |
 |---------|---------|---------|
 | **Credit Top-Up Sheet** | Low credit banner, CreditBadge tap, blocked action | Mini version of Credit Management — balance, recommended pack, quick purchase button. |
-| **Regenerate Options Sheet** | Regenerate button on Preview & Review | Three options: "Scene Image Only (0.2 credits)", "Video Only (0.5 credits)", "Full Regeneration (1 credit)". Radio selection + Confirm. |
-| **CharacterPicker Sheet** | Character selection on Scene Planner, Dialogue Editor | Grid of character avatars with checkmarks. Multi-select. "Done" applies selection. |
+| **Regenerate Options Sheet** | Regenerate button on Scene Studio | Three options: "Scene Image Only (0.2 credits)", "Video Only (0.5 credits)", "Full Regeneration (1 credit)". Radio selection + Confirm. |
+| **CharacterPicker Sheet** | Character selection on Scene Planner, Scene Studio | Grid of character avatars with checkmarks. Multi-select. "Done" applies selection. |
 | **Story Picker Sheet** | "Import to Story" on Cast Library | Scrollable list of user's stories. Tap to select → character added to that story. |
 | **Confirmation Dialog** | Delete actions, Cancel generation, Sign out, Discard draft | Standard dialog with title, body, Cancel + Destructive action buttons. |
-| **Credit Deduction Dialog** | "Generate Story" tap | Shows cost breakdown, current balance, balance after generation. "Generate" or "Cancel". |
+| **Credit Deduction Dialog** | "Generate Scene" tap | Shows cost breakdown, current balance, balance after generation. "Generate" or "Cancel". |
 | **Plan Comparison Sheet** | Upgrade prompts throughout the app | Side-by-side plan cards. "Upgrade Now" per plan. |
 | **Video Full-Screen** | Tap VideoPlayer | Immersive full-screen playback with controls overlay. |
 
@@ -698,8 +653,8 @@ Dramatix is mobile-first (Flutter for iOS/Android). A responsive web app is plan
 
 ### Tablet (Phase 3 Web App)
 - Dashboard: multi-column layout — recent stories + templates + cast library side-by-side.
-- Dialogue Editor: two-pane — scene selector + character list on left, script on right.
-- Preview & Review: larger video player, segment thumbnails in a sidebar.
+- Scene Studio: two-pane — scene selector + character list on left, dialogue script + preview on right.
+- Export & Share: larger video player, scene thumbnails in a sidebar.
 - Team Workspace: member list + activity feed split view.
 - Branching Editor: full-canvas tree visualization.
 
@@ -716,10 +671,10 @@ Dramatix is mobile-first (Flutter for iOS/Android). A responsive web app is plan
 | Pattern | Usage |
 |---------|-------|
 | **Bottom Navigation** | App shell: Dashboard, My Stories, Cast Library, Profile (always visible). |
-| **Wizard (Step-by-Step)** | Story creation flow: Setup → Characters → Scenes → Dialogue → Review → Generate. Back/Next buttons, progress indicator. |
+| **Wizard (Step-by-Step)** | Story creation flow: Setup → Characters → Scene Outline → Scene Studio. Back/Next buttons, progress indicator. |
 | **Push Navigation** | Detail screens (Story Detail, Character Detail) pushed onto nav stack. Back button returns. |
 | **Modal Sheets** | Quick actions (regenerate options, character picker, credit top-up). Dismissible by swipe or tap-outside. |
-| **Tab Selector** | Switching between scenes within Dialogue Editor, segment selection in Preview & Review. |
+| **Tab Selector / Scene Bar** | Switching between scenes within Scene Studio via horizontal scrollable SceneCard bar. |
 | **Deep Link** | Shared story URLs open directly into Story Detail. |
 
 ---

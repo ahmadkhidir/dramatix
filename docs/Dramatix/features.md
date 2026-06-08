@@ -13,7 +13,7 @@
 | **Phase** | 1 — MVP |
 | **Priority** | P0 |
 | **Depends on** | None |
-| **Blocks** | F-002, F-003, F-015 |
+| **Blocks** | F-002, F-003, F-014, F-015, F-016 |
 
 User authentication via Firebase Auth (Apple, Google, Email), user profile management (display name, avatar, preferences), session persistence, and sign-out. Backend validates JWT on all endpoints.
 
@@ -35,7 +35,7 @@ User authentication via Firebase Auth (Apple, Google, Email), user profile manag
 | **Phase** | 1 — MVP |
 | **Priority** | P0 |
 | **Depends on** | F-001 |
-| **Blocks** | F-003, F-004, F-005 |
+| **Blocks** | F-003, F-004, F-005, F-017 |
 
 Full CRUD for story projects: create with title/premise/genre/style/model/aspect ratio/language, retrieve with scene and character joins, update (blocked during generation), soft-delete with cascade, list with filters/pagination, duplicate (deep copy). Dashboard shows recent stories, quick-start templates, and credit balance.
 
@@ -76,7 +76,7 @@ Define characters with visual attributes (appearance, style), voice attributes (
 
 ---
 
-### F-004 — Scene Planner
+### F-004 — Scene Planner (Outlining)
 
 | Field | Value |
 |-------|-------|
@@ -85,21 +85,24 @@ Define characters with visual attributes (appearance, style), voice attributes (
 | **Depends on** | F-002, F-003 |
 | **Blocks** | F-005, F-010 |
 
-Define story scenes in sequence: setting (location, time, mood), characters present, transition hints. Support manual scene creation and LLM-assisted auto-segmentation from the story premise. Scenes are reorderable via drag-and-drop. Auto-generated scenes are fully editable (split, merge, delete). Validates characters exist in story's cast.
+Define the full story scene sequence as a lightweight outline — settings, characters present, transition hints, and actions. **No dialogue is written at this stage.** This step provides narrative coherence: users can see the complete story arc, reorder scenes via drag-and-drop, and split/merge scenes before committing to generation costs. Auto-planning generates scenes from the story premise via LLM. Validates characters exist in story's cast.
+
+Per the [hybrid flow](user_flow.md), the Scene Planner is the *outlining* step. Dialogue, generation, and review happen per-scene in the [Scene Studio](screens.md#scene-studio). Scene insertion, deletion, and reordering are cheap when no assets have been generated yet.
 
 **Acceptance Criteria**:
-- Manual scene creation with all fields
+- Manual scene creation with all fields (setting, characters present, transitions, actions)
 - Auto-plan generates scenes from premise; user can edit/reorder/delete
 - Drag-and-drop reorder with index update
 - Split and merge scenes
 - Free tier: max 5 scenes
 - CharacterPicker validates against story cast
+- After one or more scenes are generated, inserting or reordering scenes flags downstream as stale (see [User Flow](user_flow.md#scene-editing--continuity-propagation-hybrid-flow))
 
 **Screens**: Scene Planner (wizard step)
 
 ---
 
-### F-005 — Dialogue Editor
+### F-005 — Dialogue Editor (Per-Scene)
 
 | Field | Value |
 |-------|-------|
@@ -108,17 +111,19 @@ Define story scenes in sequence: setting (location, time, mood), characters pres
 | **Depends on** | F-002, F-003, F-004 |
 | **Blocks** | F-006, F-010 |
 
-Write dialogue scripts per scene — speaker-assigned lines with emotional annotations (angry, sad, joyful, sarcastic, etc.) and pause controls. Per-scene tab switching, character quick-select for speaker assignment, line add/delete/reorder. Scene duration auto-estimated from line count and pacing. Basic TTS voice preview per line.
+Write dialogue scripts **per scene** within the Scene Studio — speaker-assigned lines with emotional annotations (angry, sad, joyful, sarcastic, etc.) and pause controls. Character quick-select for speaker assignment from the scene's character list, line add/delete/reorder. Scene duration auto-estimated from line count and pacing. Basic TTS voice preview per line.
+
+In the [hybrid flow](user_flow.md), the Dialogue Editor is invoked **one scene at a time** within the [Scene Studio](screens.md#scene-studio), rather than as a batch across all scenes. This enables immediate feedback: users write Scene 1's dialogue, generate it, review the result, and apply what they learned to Scene 2.
 
 **Acceptance Criteria**:
 - Assign speaker per line from scene's character list
 - Set emotion tag and pause duration per line
-- Switch between scenes via tabs; unsaved changes warned
+- Voice preview plays TTS of selected line
 - Add, delete, and reorder dialogue lines
 - Live duration estimate per scene
-- Voice preview plays TTS of selected line
+- Scene Studio shows: scene outline summary, dialogue editor, "Generate Scene" button with cost estimate, generation progress, and inline preview player
 
-**Screens**: Dialogue Editor (wizard step)
+**Screens**: Scene Studio (dialogue tab within per-scene builder)
 
 ---
 
@@ -163,7 +168,7 @@ Integrate one image model via adapter to generate scene frames capturing all cha
 - 2-5 second target; Stage 1 thumbnail appears in UI on completion
 - Retry up to 3 times on failure (cost: 0.2 credits per retry)
 
-**Screens**: Generation Progress (Stage 1 status)
+**Screens**: Scene Studio (Stage 1 status)
 
 ---
 
@@ -186,7 +191,7 @@ Integrate one video model via adapter to generate animated video segments with s
 - Retry up to 3 times on failure (cost: 0.5 credits per retry)
 - Tracks quality score from QualityValidator
 
-**Screens**: Generation Progress (Stage 2 status, WebSocket-driven)
+**Screens**: Scene Studio (Stage 2 status, WebSocket-driven)
 
 ---
 
@@ -208,7 +213,7 @@ Maintains story continuity across segments — tracks last scene image URL, emot
 - Summarize state for stories with 20+ segments to prevent context bloat
 - Propagate edits: editing segment N flags segments N+1 onward as stale
 
-**Screens**: Implemented behind the scenes; effects visible in Preview & Review (stale badges)
+**Screens**: Implemented behind the scenes; effects visible in Scene Studio (stale badges)
 
 ---
 
@@ -221,16 +226,17 @@ Maintains story continuity across segments — tracks last scene image URL, emot
 | **Depends on** | F-004, F-005, F-006, F-007, F-008, F-009 |
 | **Blocks** | F-011 |
 
-Central orchestrator that coordinates the full two-stage pipeline: scene planning → segment sequencing → Stage 1 → Stage 2 → quality validation → continuity update. Enqueues segments to SQS, processes via worker Lambda, streams progress to Flutter client via WebSocket. Manages segment lifecycle state machine and credit consumption tracking.
+Central orchestrator that coordinates the two-stage pipeline **per scene**: scene sequencing → Stage 1 → Stage 2 → quality validation → continuity update. Generation is launched one scene at a time from the Scene Studio. Enqueues segments to SQS, processes via worker Lambda, streams progress to Flutter client via WebSocket. Manages segment lifecycle state machine and credit consumption tracking. Handles scene insertion: new scenes are enqueued independently; downstream scenes flagged stale after insertion.
 
 **Acceptance Criteria**:
-- Generate story: enqueue all segments, process sequentially with continuity
-- WebSocket events: `generation:status`, `segment:preview`, `story:complete`, `generation:error`, `credit:update`
-- Cancel generation: stops queue, preserves completed segments
-- Credit consumption tracked per segment
+- Generate scene: enqueue one scene's segments, process sequentially with continuity from previous scene
+- WebSocket events: `generation:status`, `scene:preview`, `scene:complete`, `generation:error`, `credit:update`
+- Cancel generation: stops queue for current scene, preserves completed stages
+- Credit consumption tracked per scene
 - Segment lifecycle: pending → stage1_running → stage1_completed → stage2_running → completed/failed
+- Scene insertion: new scene enqueued independently; downstream scenes receive stale flag
 
-**Screens**: Generation Progress, Story Review & Launch
+**Screens**: Scene Studio (generation progress integrated into per-scene builder)
 
 ---
 
@@ -243,20 +249,20 @@ Central orchestrator that coordinates the full two-stage pipeline: scene plannin
 | **Depends on** | F-008, F-010 |
 | **Blocks** | F-012, F-013 |
 
-Inline video player with play/pause, scrub bar, and 10s skip. Per-segment review flow: watch, approve, or regenerate. Segment thumbnail selector (horizontal scroll). Supports full-screen playback. Shows segment metadata: scene name, duration, model used, credit cost.
+Inline video player integrated into the Scene Studio. Per-scene review flow: watch, approve, or regenerate — all within the same view where the scene was written and generated. Playback controls (play/pause, scrub bar, 10s skip). Full-screen playback mode. Shows scene metadata: scene name, duration, model used, credit cost.
 
 **Acceptance Criteria**:
-- Play video segment with full playback controls
-- Horizontal segment thumbnail selector; tap to switch
-- Approve segment → auto-advance to next unapproved
+- Play generated scene video with full playback controls in Scene Studio
+- Approve scene → advance to next unbuilt scene
 - Full-screen playback mode
-- Shows segment info bar (scene, duration, model, cost)
+- Shows scene info bar (scene, duration, model, cost)
+- Horizontal scene selector bar for jumping between scenes (approved, in-progress, pending)
 
-**Screens**: Preview & Review
+**Screens**: Scene Studio (preview integrated into per-scene builder)
 
 ---
 
-### F-012 — Segment Editing & Regeneration
+### F-012 — Scene Editing & Regeneration
 
 | Field | Value |
 |-------|-------|
@@ -265,16 +271,17 @@ Inline video player with play/pause, scrub bar, and 10s skip. Per-segment review
 | **Depends on** | F-011 |
 | **Blocks** | None |
 
-Targeted editing and regeneration of individual segments. Options: regenerate scene image only (Stage 1, 0.2 credits), regenerate video only (Stage 2, 0.5 credits), or full regeneration (1 credit). Dialogue editing triggers segment regeneration. Scene reordering triggers continuity update and flags downstream segments.
+Targeted editing and regeneration of individual scenes within the Scene Studio. Options: regenerate scene image only (Stage 1, 0.2 credits), regenerate video only (Stage 2, 0.5 credits), or full regeneration (1 credit). Dialogue editing triggers scene regeneration. Scene reordering triggers continuity update and flags downstream scenes as stale. Scene insertion between generated scenes: new scene enqueued independently, downstream scenes flagged stale — user chooses to regenerate or keep.
 
 **Acceptance Criteria**:
-- Regenerate per segment with stage selection (Stage 1 / Stage 2 / Full)
-- Edit dialogue lines and regenerate affected segment only
-- Reorder scenes and flag downstream segments as stale
+- Regenerate per scene with stage selection (Stage 1 / Stage 2 / Full)
+- Edit dialogue lines and regenerate affected scene only
+- Reorder scenes and flag downstream scenes as stale
+- Insert scene between generated scenes; downstream flagged stale
 - Character attribute changes update continuity context
 - Credit cost shown for each regeneration option
 
-**Screens**: Preview & Review (regenerate sheet), Dialogue Editor (edit mode)
+**Screens**: Scene Studio (regenerate action sheet, edit mode)
 
 ---
 
@@ -315,7 +322,7 @@ Video assembly and export: concatenate approved segments into a single video wit
 Guided first-time user experience: 5-step wizard creating a simple 2-character, 1-scene story in under 2 minutes. Template gallery with pre-built stories organized by genre, cast size, and tone. One-tap template start pre-fills story setup. Skip-wizard option for experienced users.
 
 **Acceptance Criteria**:
-- 5-step onboarding wizard: Welcome → Template → Characters → Dialogue → Generate
+- 5-step onboarding wizard: Welcome → Template → Characters → Dialogue → Generate (launches Scene Studio with pre-filled scene)
 - Pre-filled defaults from template; user can edit any field
 - Skip wizard link available on every step
 - Template gallery: browse by genre, preview template details, start with one tap
@@ -366,6 +373,32 @@ Input text filtering for story premises, character descriptions, and dialogue sc
 - Flagged: queue for human review
 
 **Screens**: Error states and moderation notices (no dedicated screen in MVP)
+
+---
+
+### F-017 — Story Cover Image
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 1 — MVP |
+| **Priority** | P1 |
+| **Depends on** | F-002, F-007 |
+| **Blocks** | None |
+
+Set a cover image for a story to visually distinguish it in the dashboard, library, and share previews. Options: upload from device gallery/camera, or auto-generate from the story premise, genre, and character descriptions. Auto-generation uses the Stage 1 image model to produce a cinematic cover still.
+
+If no cover is set during story setup, the **first generated scene image** automatically serves as the cover once Scene 1 completes generation. Before that point, a genre-based placeholder is shown.
+
+**Acceptance Criteria**:
+- Upload cover image from device gallery or camera during New Story Setup
+- Auto-generate cover image from story premise + genre + character descriptions (0.5 credits)
+- Cover image appears on story cards (Dashboard, My Stories), Story Detail header, and export/share previews
+- Cover can be changed later from Story Detail (upload new or regenerate)
+- Auto-generation shows loading state with skeleton placeholder
+- If no cover set: genre-based placeholder shown until first scene image is generated, then scene image becomes cover
+- Cover image stored in R2/MinIO; URL persisted on story record
+
+**Screens**: New Story Setup (cover image field), Story Detail (cover image editing)
 
 ---
 
@@ -433,9 +466,9 @@ Automated quality scoring (0.0-1.0) for generated outputs. Checks: character pre
 - Character presence check comparing output to expected character list
 - Dialogue detection threshold: ≥80% lines detected
 - Stage-isolated retry: only retry the failing stage
-- Quality indicator badge on segment in Preview & Review
+- Quality indicator badge on segment in Scene Studio
 
-**Screens**: Preview & Review (quality badge, implemented behind the scenes)
+**Screens**: Scene Studio (quality badge, implemented behind the scenes)
 
 ---
 
@@ -636,6 +669,8 @@ graph TD
         F002 --> F014
         F001 --> F015["F-015 Credits"]
         F001 --> F016["F-016 Moderation"]
+        F002 --> F017["F-017 Cover Image"]
+        F007 --> F017
     end
 
     subgraph "Phase 2 — Growth"
@@ -668,10 +703,10 @@ graph TD
 
 | Phase | Features | Count |
 |-------|----------|-------|
-| **1 — MVP** | F-001 through F-016 | 16 |
+| **1 — MVP** | F-001 through F-017 | 17 |
 | **2 — Growth** | F-101 through F-106 | 6 |
 | **3 — Advanced** | F-201 through F-204 | 4 |
-| **Total** | | **26** |
+| **Total** | | **27** |
 
 ---
 
