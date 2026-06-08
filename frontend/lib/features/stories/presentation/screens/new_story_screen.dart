@@ -18,7 +18,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:dramatix/core/network/api_client.dart';
 import 'package:dramatix/core/theme/app_colors.dart';
 import 'package:dramatix/features/stories/data/repositories/story_repository.dart';
 import 'package:dramatix/core/widgets/model_chip.dart';

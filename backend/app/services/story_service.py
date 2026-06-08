@@ -12,6 +12,8 @@ from sqlalchemy import select, func, or_
 from sqlalchemy.sql import Select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from app.models.character import Character
+from app.models.scene import Scene
 from app.models.story import Story
 
 
@@ -217,6 +219,10 @@ class StoryService:
     ) -> Optional[Story]:
         """Duplicate a story with a new title. Deep-copies characters and scenes.
 
+        Copies every character and scene from the original story into the copy,
+        with new UUIDs. Character UUID references inside scenes (characters_present,
+        primary_speaker, primary_listener) are remapped to the matching copy.
+
         Args:
             story_id: The story UUID to duplicate.
             user_id: Must match the owner.
@@ -228,6 +234,7 @@ class StoryService:
         if original is None:
             return None
 
+        # 1. Create the story copy
         copy = Story(
             user_id=user_id,
             title=f"{original.title} (Copy)",
@@ -241,6 +248,89 @@ class StoryService:
             status="draft",
         )
         self.session.add(copy)
+        await self.session.flush()  # Assign story_id without committing
+
+        # 2. Deep-copy characters — build old→new UUID map for scene remapping
+        char_result = await self.session.execute(
+            select(Character).where(Character.story_id == story_id)
+        )
+        original_characters = char_result.scalars().all()
+
+        char_id_map: dict[uuid.UUID, uuid.UUID] = {}
+        for orig_char in original_characters:
+            new_char_id = uuid.uuid4()
+            char_id_map[orig_char.character_id] = new_char_id
+            self.session.add(
+                Character(
+                    character_id=new_char_id,
+                    user_id=orig_char.user_id,
+                    story_id=copy.story_id,
+                    name=orig_char.name,
+                    role=orig_char.role,
+                    visual_attributes=orig_char.visual_attributes,
+                    voice_attributes=orig_char.voice_attributes,
+                    personality_traits=orig_char.personality_traits,
+                    speech_patterns=orig_char.speech_patterns,
+                    relationships=orig_char.relationships,
+                    is_cast_member=False,  # Copies are not library entries
+                )
+            )
+
+        # 3. Deep-copy scenes — remap character UUIDs in JSON fields
+        scene_result = await self.session.execute(
+            select(Scene)
+            .where(Scene.story_id == story_id)
+            .order_by(Scene.index)
+        )
+        original_scenes = scene_result.scalars().all()
+
+        for orig_scene in original_scenes:
+            # Remap characters_present (list of UUID strings → list of new UUID strings)
+            new_characters_present = [
+                str(char_id_map[uuid.UUID(cid)])
+                for cid in orig_scene.characters_present
+                if uuid.UUID(cid) in char_id_map
+            ]
+
+            # Remap primary_speaker and primary_listener
+            new_primary_speaker = None
+            if orig_scene.primary_speaker and orig_scene.primary_speaker in char_id_map:
+                new_primary_speaker = char_id_map[orig_scene.primary_speaker]
+
+            new_primary_listener = None
+            if orig_scene.primary_listener and orig_scene.primary_listener in char_id_map:
+                new_primary_listener = char_id_map[orig_scene.primary_listener]
+
+            # Remap speaker_ids inside dialogue_script lines
+            new_dialogue = []
+            for line in orig_scene.dialogue_script:
+                old_speaker = uuid.UUID(line["speaker_id"]) if "speaker_id" in line else None
+                new_speaker_id = (
+                    str(char_id_map[old_speaker]) if old_speaker and old_speaker in char_id_map
+                    else line.get("speaker_id", "")
+                )
+                new_line = {**line, "speaker_id": new_speaker_id}
+                new_dialogue.append(new_line)
+
+            self.session.add(
+                Scene(
+                    scene_id=uuid.uuid4(),
+                    story_id=copy.story_id,
+                    index=orig_scene.index,
+                    title=orig_scene.title,
+                    setting=orig_scene.setting,
+                    mood=orig_scene.mood,
+                    characters_present=new_characters_present,
+                    primary_speaker=new_primary_speaker,
+                    primary_listener=new_primary_listener,
+                    dialogue_script=new_dialogue,
+                    actions=orig_scene.actions,
+                    transition_in=orig_scene.transition_in,
+                    transition_out=orig_scene.transition_out,
+                    estimated_duration_sec=orig_scene.estimated_duration_sec,
+                )
+            )
+
         await self.session.commit()
         await self.session.refresh(copy)
         return copy

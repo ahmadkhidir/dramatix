@@ -18,7 +18,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:dramatix/core/domain/entities/story.dart';
 import 'package:dramatix/core/network/api_client.dart';
-import 'package:dramatix/core/network/api_client.dart';
 import 'package:dramatix/core/theme/app_colors.dart';
 import 'package:dramatix/features/stories/data/repositories/story_repository.dart';
 import 'package:dramatix/core/widgets/empty_state.dart';
@@ -48,6 +47,7 @@ class _MyStoriesScreenState extends State<MyStoriesScreen> {
   static const _statusFilters = <String?>[
     null, // All
     'draft',
+    'planning',
     'generating',
     'completed',
     'failed',
@@ -56,6 +56,7 @@ class _MyStoriesScreenState extends State<MyStoriesScreen> {
   static const _statusLabels = <String>[
     'All',
     'Drafts',
+    'Planning',
     'Generating',
     'Ready',
     'Failed',
