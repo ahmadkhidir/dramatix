@@ -34,6 +34,7 @@ import 'package:dramatix/features/auth/presentation/screens/splash_screen.dart';
 import 'package:dramatix/features/stories/presentation/screens/story_detail_screen.dart';
 import 'package:dramatix/features/stories/presentation/screens/story_review_screen.dart';
 import 'package:dramatix/features/prompts/presentation/screens/prompt_wizard_screen.dart';
+import 'package:dramatix/features/generation/presentation/screens/generation_progress_screen.dart';
 
 /// Creates and configures the GoRouter instance with all app routes.
 class AppRouter {
@@ -217,6 +218,15 @@ class AppRouter {
           path: '/story/:storyId/review',
           name: 'storyReview',
           builder: (context, state) => StoryReviewScreen(
+            storyId: state.pathParameters['storyId']!,
+          ),
+        ),
+
+        // ── Generation Progress ──────────────────────────────────
+        GoRoute(
+          path: '/story/:storyId/generate',
+          name: 'generationProgress',
+          builder: (context, state) => GenerationProgressScreen(
             storyId: state.pathParameters['storyId']!,
           ),
         ),

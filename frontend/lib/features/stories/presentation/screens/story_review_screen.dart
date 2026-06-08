@@ -40,7 +40,9 @@ class _StoryReviewScreenState extends State<StoryReviewScreen> {
   }
 
   void _launchGeneration() {
-    // TODO (Slice 1.11): Navigate to Generation Progress screen.
+    context.pushNamed('generationProgress', pathParameters: {
+      'storyId': widget.storyId,
+    });
   }
 
   @override

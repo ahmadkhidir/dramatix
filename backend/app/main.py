@@ -12,11 +12,13 @@ from mangum import Mangum
 
 from app.api.v1.characters import router as characters_router
 from app.api.v1.dashboard import router as dashboard_router
+from app.api.v1.generation import router as generation_router
 from app.api.v1.health import router as health_router
 from app.api.v1.prompts import router as prompts_router
 from app.api.v1.scenes import router as scenes_router
 from app.api.v1.stories import router as stories_router
 from app.api.v1.users import router as users_router
+from app.api.v1.ws import router as ws_router
 from app.config import settings
 from app.database import create_tables, dispose_engine
 
@@ -61,6 +63,10 @@ def create_app() -> FastAPI:
     app.include_router(dashboard_router, prefix="/api/v1", tags=["dashboard"])
     app.include_router(scenes_router, prefix="/api/v1", tags=["scenes"])
     app.include_router(prompts_router, prefix="/api/v1", tags=["prompts"])
+    app.include_router(generation_router, prefix="/api/v1", tags=["generation"])
+
+    # WebSocket router (no API prefix — direct at /ws)
+    app.include_router(ws_router, tags=["websocket"])
 
     return app
 

@@ -9,8 +9,12 @@ from sqlmodel import SQLModel
 # All models must be imported here so Alembic can detect their table metadata.
 from app.models.character import Character as Character
 from app.models.character_ref import CharacterRef as CharacterRef
+from app.models.continuity_state import ContinuityState as ContinuityState
+from app.models.generation_job import GenerationJob as GenerationJob
 from app.models.model_provider import ModelProvider as ModelProvider
 from app.models.scene import Scene as Scene
+from app.models.scene_image import SceneImage as SceneImage
+from app.models.segment import Segment as Segment
 from app.models.story import Story as Story
 from app.models.user import User as User
 
