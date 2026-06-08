@@ -1,4 +1,20 @@
-# Staging environment Terraform variables — placeholder
-aws_region = "eu-central-1"
+# Staging environment Terraform variables.
+# Copy to terraform.tfvars and fill in secrets before applying.
+
+aws_region  = "eu-central-1"
 environment = "staging"
 project_name = "dramatix-staging"
+
+# Networking
+vpc_cidr             = "10.1.0.0/16"
+private_subnet_cidrs = ["10.1.1.0/24", "10.1.2.0/24", "10.1.3.0/24"]
+public_subnet_cidrs  = ["10.1.101.0/24", "10.1.102.0/24", "10.1.103.0/24"]
+
+# Database
+db_instance_class = "db.t4g.small"
+db_name           = "dramatix_staging"
+# db_username     = "dramatix_admin"
+# db_password     = ""
+
+# Redis
+redis_node_type = "cache.t4g.small"

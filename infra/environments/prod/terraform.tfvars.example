@@ -1,4 +1,20 @@
-# Production environment Terraform variables — placeholder
-aws_region = "eu-central-1"
+# Production environment Terraform variables.
+# Copy to terraform.tfvars and fill in secrets before applying.
+
+aws_region  = "eu-central-1"
 environment = "prod"
 project_name = "dramatix-prod"
+
+# Networking
+vpc_cidr             = "10.2.0.0/16"
+private_subnet_cidrs = ["10.2.1.0/24", "10.2.2.0/24", "10.2.3.0/24"]
+public_subnet_cidrs  = ["10.2.101.0/24", "10.2.102.0/24", "10.2.103.0/24"]
+
+# Database
+db_instance_class = "db.t4g.medium"
+db_name           = "dramatix_prod"
+# db_username     = "dramatix_admin"
+# db_password     = ""
+
+# Redis
+redis_node_type = "cache.t4g.small"

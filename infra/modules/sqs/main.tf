@@ -19,8 +19,8 @@ resource "aws_sqs_queue" "dead_letter" {
 resource "aws_sqs_queue" "generation" {
   name = "${var.project_name}-${var.environment}-generation"
 
-  visibility_timeout_seconds  = 300 # 5 minutes (matches Lambda max timeout)
-  message_retention_seconds   = 86400 # 24 hours
+  visibility_timeout_seconds = 300    # 5 minutes (matches Lambda max timeout)
+  message_retention_seconds  = 86400  # 24 hours
   max_message_size           = 262144 # 256 KB
   delay_seconds              = 0
   receive_wait_time_seconds  = 20

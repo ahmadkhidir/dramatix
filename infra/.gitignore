@@ -3,4 +3,9 @@
 *.tfstate
 *.tfstate.*
 *.tfplan
-.terraform.lock.hcl
+
+# Lambda deployment placeholder (CI builds the real artifact)
+placeholder.zip
+
+# Note: .terraform.lock.hcl is COMMITTED to pin provider versions.
+# Do NOT add it to .gitignore.
