@@ -515,6 +515,23 @@ class _DialogueEditorScreenState extends State<DialogueEditorScreen> {
         tooltip: 'Back to Scene Planner',
       ),
       actions: [
+        // Prompt Wizard — preview generated prompts for current scene
+        IconButton(
+          icon: const Icon(Icons.auto_awesome, size: 20),
+          tooltip: 'Prompt Wizard',
+          onPressed: () {
+            final scene = _currentScene;
+            if (scene != null) {
+              context.pushNamed(
+                'promptWizard',
+                pathParameters: {
+                  'storyId': widget.storyId,
+                  'sceneId': scene.sceneId,
+                },
+              );
+            }
+          },
+        ),
         // Save button with dirty indicator
         if (_hasUnsavedChanges)
           Padding(

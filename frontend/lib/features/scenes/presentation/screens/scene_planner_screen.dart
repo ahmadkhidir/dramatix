@@ -683,6 +683,21 @@ class _ScenePlannerScreenState extends State<ScenePlannerScreen> {
           onPressed: () => context.pop(),
         ),
         actions: [
+          // Prompt Wizard — preview the generated prompt for this scene
+          if (_editingSceneId != null)
+            IconButton(
+              icon: const Icon(Icons.auto_awesome, size: 20),
+              tooltip: 'Prompt Wizard',
+              onPressed: () {
+                context.pushNamed(
+                  'promptWizard',
+                  pathParameters: {
+                    'storyId': widget.storyId,
+                    'sceneId': _editingSceneId!,
+                  },
+                );
+              },
+            ),
           // Show Add button when not editing a specific scene
           if (_editingSceneId == null && _scenes.isNotEmpty)
             TextButton.icon(
@@ -929,6 +944,15 @@ class _ScenePlannerScreenState extends State<ScenePlannerScreen> {
                               ? () =>
                                   _mergeWithNext(scene)
                               : null,
+                      onPromptWizard: () {
+                        context.pushNamed(
+                          'promptWizard',
+                          pathParameters: {
+                            'storyId': widget.storyId,
+                            'sceneId': scene.sceneId,
+                          },
+                        );
+                      },
                     ),
                   ],
                 ),

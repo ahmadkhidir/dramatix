@@ -33,6 +33,7 @@ import 'package:dramatix/features/auth/presentation/screens/sign_in_screen.dart'
 import 'package:dramatix/features/auth/presentation/screens/splash_screen.dart';
 import 'package:dramatix/features/stories/presentation/screens/story_detail_screen.dart';
 import 'package:dramatix/features/stories/presentation/screens/story_review_screen.dart';
+import 'package:dramatix/features/prompts/presentation/screens/prompt_wizard_screen.dart';
 
 /// Creates and configures the GoRouter instance with all app routes.
 class AppRouter {
@@ -217,6 +218,19 @@ class AppRouter {
           name: 'storyReview',
           builder: (context, state) => StoryReviewScreen(
             storyId: state.pathParameters['storyId']!,
+          ),
+        ),
+
+        // ── Prompt Wizard (accessible from Scene Planner / Story Review) ──
+        GoRoute(
+          path: '/story/:storyId/prompt-wizard/:sceneId',
+          name: 'promptWizard',
+          builder: (context, state) => PromptWizardScreen(
+            storyId: state.pathParameters['storyId']!,
+            sceneId: state.pathParameters['sceneId']!,
+            initialStage: state.uri.queryParameters['stage'] ?? 'stage1',
+            modelLabel:
+                state.uri.queryParameters['model'] ?? 'Spotlight',
           ),
         ),
 

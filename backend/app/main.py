@@ -13,6 +13,7 @@ from mangum import Mangum
 from app.api.v1.characters import router as characters_router
 from app.api.v1.dashboard import router as dashboard_router
 from app.api.v1.health import router as health_router
+from app.api.v1.prompts import router as prompts_router
 from app.api.v1.scenes import router as scenes_router
 from app.api.v1.stories import router as stories_router
 from app.api.v1.users import router as users_router
@@ -59,6 +60,7 @@ def create_app() -> FastAPI:
     app.include_router(characters_router, prefix="/api/v1", tags=["characters"])
     app.include_router(dashboard_router, prefix="/api/v1", tags=["dashboard"])
     app.include_router(scenes_router, prefix="/api/v1", tags=["scenes"])
+    app.include_router(prompts_router, prefix="/api/v1", tags=["prompts"])
 
     return app
 

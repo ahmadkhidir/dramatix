@@ -29,6 +29,7 @@ class SceneCard extends StatelessWidget {
   final bool highlighted;
   final VoidCallback? onSplit;
   final VoidCallback? onMergeWithNext;
+  final VoidCallback? onPromptWizard;
 
   const SceneCard({
     super.key,
@@ -42,6 +43,7 @@ class SceneCard extends StatelessWidget {
     this.highlighted = false,
     this.onSplit,
     this.onMergeWithNext,
+    this.onPromptWizard,
   });
 
   @override
@@ -176,6 +178,8 @@ class SceneCard extends StatelessWidget {
                   padding: EdgeInsets.zero,
                   onSelected: (value) {
                     switch (value) {
+                      case 'prompt_wizard':
+                        onPromptWizard?.call();
                       case 'delete':
                         onDelete?.call();
                       case 'split':
@@ -185,6 +189,18 @@ class SceneCard extends StatelessWidget {
                     }
                   },
                   itemBuilder: (context) => [
+                    if (onPromptWizard != null)
+                      const PopupMenuItem<String>(
+                        value: 'prompt_wizard',
+                        child: Row(
+                          children: [
+                            Icon(Icons.auto_awesome,
+                                size: 18, color: AppColors.stageGold),
+                            SizedBox(width: 8),
+                            Text('Prompt Wizard'),
+                          ],
+                        ),
+                      ),
                     if (onSplit != null)
                       const PopupMenuItem<String>(
                         value: 'split',
