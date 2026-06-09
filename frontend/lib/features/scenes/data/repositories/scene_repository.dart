@@ -35,11 +35,9 @@ class SceneRepository {
       if (title != null) 'title': title,
       if (setting != null) 'setting': setting,
       if (mood != null) 'mood': mood,
-      if (charactersPresent != null)
-        'characters_present': charactersPresent,
+      if (charactersPresent != null) 'characters_present': charactersPresent,
       if (primarySpeaker != null) 'primary_speaker': primarySpeaker,
-      if (primaryListener != null)
-        'primary_listener': primaryListener,
+      if (primaryListener != null) 'primary_listener': primaryListener,
       if (transitionIn != null) 'transition_in': transitionIn,
       if (transitionOut != null) 'transition_out': transitionOut,
       if (actions != null) 'actions': actions,
@@ -52,9 +50,7 @@ class SceneRepository {
   Future<List<Scene>> listScenes(String storyId) async {
     final data = await _client.get('/scenes?story_id=$storyId');
     final items = data['items'] as List<dynamic>;
-    return items
-        .map((e) => Scene.fromJson(e as Map<String, dynamic>))
-        .toList();
+    return items.map((e) => Scene.fromJson(e as Map<String, dynamic>)).toList();
   }
 
   /// Get a single scene by ID.
@@ -115,14 +111,15 @@ class SceneRepository {
     String storyId,
     List<String> sceneOrder,
   ) async {
-    final data = await _client.put('/scenes/reorder', body: {
-      'story_id': storyId,
-      'scene_order': sceneOrder,
-    },);
+    final data = await _client.put(
+      '/scenes/reorder',
+      body: {
+        'story_id': storyId,
+        'scene_order': sceneOrder,
+      },
+    );
     final items = data['items'] as List<dynamic>;
-    return items
-        .map((e) => Scene.fromJson(e as Map<String, dynamic>))
-        .toList();
+    return items.map((e) => Scene.fromJson(e as Map<String, dynamic>)).toList();
   }
 
   // -------------------------------------------------------------------------
@@ -180,9 +177,7 @@ class SceneRepository {
     };
     final data = await _client.post('/scenes/auto-plan', body: body);
     final items = data['items'] as List<dynamic>;
-    return items
-        .map((e) => Scene.fromJson(e as Map<String, dynamic>))
-        .toList();
+    return items.map((e) => Scene.fromJson(e as Map<String, dynamic>)).toList();
   }
 
   /// Check if a story's scenes are valid to proceed to dialogue editing.
@@ -222,10 +217,13 @@ class SceneRepository {
     required String speakerId,
     String emotion = 'neutral',
   }) async {
-    return await _client.post('/scenes/$sceneId/voice-preview', body: {
-      'line_text': lineText,
-      'speaker_id': speakerId,
-      'emotion': emotion,
-    },);
+    return await _client.post(
+      '/scenes/$sceneId/voice-preview',
+      body: {
+        'line_text': lineText,
+        'speaker_id': speakerId,
+        'emotion': emotion,
+      },
+    );
   }
 }
