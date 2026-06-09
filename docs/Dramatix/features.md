@@ -72,7 +72,7 @@ Define characters with visual attributes (appearance, style), voice attributes (
 - Delete character removes from story
 
 **API Endpoints**: `POST /api/v1/characters/auto-generate` — accepts `story_id` and `count` (1-4, default 2), returns 201 with generated character items
-**Screens**: Character Creator (wizard step), Character Detail
+**Screens**: Character Creator, Character Detail
 
 ---
 
@@ -91,16 +91,16 @@ The former Scene Planner (F-004) and Dialogue Editor have been absorbed into F-0
 | **Depends on** | F-002, F-003 |
 | **Blocks** | F-006, F-010 |
 
-The **Scene Studio** is the consolidated workspace for per-scene dialogue writing and full scene management — combining the former Scene Planner (F-004) and Dialogue Editor (F-005). The main canvas shows only the active scene's dialogue editor, maximizing writing space. All scene management lives in an **end drawer**: draggable scene list with reorder, add/edit (bottom modal form), auto-plan, split/merge/delete. Swipe left/right to navigate between scenes. Character quick-select and scene details in the end drawer. The Generate Scene button opens a bottom modal with cost breakdown and Export Story link.
+The **Scene Studio** is the consolidated workspace for per-scene dialogue writing and full scene management — combining the former Scene Planner (F-004) and Dialogue Editor (F-005). The main canvas shows only the active scene's dialogue editor, maximizing writing space. All scene management lives in an **end drawer**: draggable scene list with reorder, add/edit (bottom modal form), auto-plan, split/merge/delete. Swipe left/right to navigate between scenes. Character quick-select and scene details in the end drawer. Characters can be accessed from the end drawer by tapping a character. **Constraint**: Cannot enter Scene Studio if the story has 0 characters — user must create at least one character first. The Generate Scene button opens a bottom modal with cost breakdown and Merge All / Watch Full / Export action buttons.
 
 **Acceptance Criteria**:
 - **Dialogue**: Assign speaker, emotion tag, pause duration per line. Add/delete/reorder lines via drag handles. Live duration estimate in bottom bar. Save with unsaved-changes protection.
 - **Scene management** (end drawer): Manual scene creation and editing via bottom modal form (title, location, time, mood, characters as FilterChips, transitions, direction notes). Auto-plan generates scenes from story premise. Drag-and-drop scene reorder. Split and merge scenes. Delete with confirmation. Free tier: max 5 scenes.
-- **Navigation**: Swipe left/right to switch scenes. Tap scene card in Story Detail → opens Scene Studio with that scene selected (`?sceneId=` deep-link). Wizard flow: 3 steps (Setup → Characters → Scene Studio).
-- **Generate modal**: Fixed header with scene badge, swipe chevrons, and three action buttons (Merge All / Watch Full / Export). Swipeable PageView body for per-scene cost breakdown (Stage 1 / Stage 2 / continuity / total), Start Generation button, and progress placeholder.
+- **Navigation**: Swipe left/right to switch scenes. Tap scene card in Story Detail → opens Scene Studio with that scene selected (`?sceneId=` deep-link). Tap character in end drawer → opens Character Creator. Back navigation returns to Story Detail. **Cannot access Scene Studio if story has 0 characters.**
+- **Generate modal**: Fixed header with scene badge, swipe chevrons, and three action buttons: **Merge All** (concatenates all generated scenes into the full story video and bakes in subtitles), **Watch Full** (opens video player to preview the merged video), **Export** (download or share the finished video). Swipeable PageView body for per-scene cost breakdown (Stage 1 / Stage 2 / continuity / total), Start Generation button, and progress placeholder.
 - **States**: Loading, empty, error, populated. End drawer open/closed. Scene form modal. Generate modal. Unsaved changes prompt.
 
-**Screens**: Scene Studio (wizard step 3 of 3, with end drawer + form modal + generate modal)
+**Screens**: Scene Studio (end drawer + form modal + generate modal; accessed from Story Detail)
 
 ---
 
@@ -113,16 +113,16 @@ The **Scene Studio** is the consolidated workspace for per-scene dialogue writin
 | **Depends on** | F-003, F-005 |
 | **Blocks** | F-007, F-008 |
 
-Assembles Stage 1 (scene image) and Stage 2 (video) prompts from scene data, character profiles, continuity context, and model-specific tokens. Manages reference image selection within model limits (max 3: scene image + 2 priority characters). Includes prompt wizards and templates to abstract complexity for non-technical users. Supports retry refinement based on quality validator feedback.
+Assembles Stage 1 (scene image) and Stage 2 (video) prompts from scene data, character profiles, continuity context, and model-specific tokens. Manages reference image selection within model limits (max 3: scene image + 2 priority characters). All prompt engineering is internal — users interact only with character profiles, scene descriptions, and dialogue; the system handles prompt assembly behind the scenes. Supports retry refinement based on quality validator feedback.
 
 **Acceptance Criteria**:
 - Build Stage 1 prompt: scene setting + all character visual descriptions + mood
 - Build Stage 2 prompt: scene image ref + 2 character refs + full dialogue + voice attributes + emotional context
 - Reference selection adapts per scene (0/1/2/3+ characters)
-- Prompt wizard guides non-technical users through structured input
+- Prompt assembly is fully automated — no user-facing prompt controls needed
 - Retry refinement adjusts prompt params based on failure reason
 
-**Screens**: Implemented behind the scenes; exposed via Prompt Wizard overlays
+**Screens**: None — entirely internal; no user-visible prompt UI
 
 ---
 
@@ -143,7 +143,7 @@ Integrate one image model via adapter to generate scene frames capturing all cha
 - Saves full-res + thumbnail to R2
 - Tracks generation metadata (model, provider, prompt, timing)
 - 2-5 second target; Stage 1 thumbnail appears in UI on completion
-- Retry up to 3 times on failure (cost: 0.2 credits per retry)
+- Retry up to 3 times on failure (automatic; no extra user cost)
 
 **Screens**: Scene Studio (Stage 1 status)
 
@@ -165,7 +165,7 @@ Integrate one video model via adapter to generate animated video segments with s
 - Synchronized dialogue audio with reasonable lip-sync
 - Multi-character rendering with proper spatial placement
 - 15-45 second target per 30s segment
-- Retry up to 3 times on failure (cost: 0.5 credits per retry)
+- Retry up to 3 times on failure (automatic; no extra user cost)
 - Tracks quality score from QualityValidator
 
 **Screens**: Scene Studio (Stage 2 status, WebSocket-driven)
@@ -217,25 +217,26 @@ Central orchestrator that coordinates the two-stage pipeline **per scene**: scen
 
 ---
 
-### F-011 — Preview & Review Player
+### F-011 — Video Preview Player
 
 | Field | Value |
 |-------|-------|
 | **Phase** | 1 — MVP |
 | **Priority** | P0 |
 | **Depends on** | F-008, F-010 |
-| **Blocks** | F-012, F-013 |
+| **Blocks** | F-013 |
 
-Inline video player integrated into the Scene Studio. Per-scene review flow: watch, approve, or regenerate — all within the same view where the scene was written and generated. Playback controls (play/pause, scrub bar, 10s skip). Full-screen playback mode. Shows scene metadata: scene name, duration, model used, credit cost.
+Inline video player triggered from the **Watch Full** button in the Scene Studio's generate modal. Previews the merged story video (or individual scene videos) in a full-screen overlay. No approval step — the user watches and decides for themselves if the result is solid. Playback controls: play/pause, scrub bar, 10s skip, full-screen. Scene metadata shown: scene name, duration, model used, credit cost. If changes are needed, the user closes the player, edits the scene naturally in the main canvas, regenerates, and previews again.
 
 **Acceptance Criteria**:
-- Play generated scene video with full playback controls in Scene Studio
-- Approve scene → advance to next unbuilt scene
+- Watch Full button in generate modal opens video player overlay
+- Play merged video with full playback controls
+- Play individual scene videos via scene selector
 - Full-screen playback mode
-- Shows scene info bar (scene, duration, model, cost)
-- Horizontal scene selector bar for jumping between scenes (approved, in-progress, pending)
+- Scene info bar (scene, duration, model, cost)
+- No approval step — user decides when done via Export button
 
-**Screens**: Scene Studio (preview integrated into per-scene builder)
+**Screens**: Scene Studio (video player overlay triggered from generate modal)
 
 ---
 
@@ -245,20 +246,20 @@ Inline video player integrated into the Scene Studio. Per-scene review flow: wat
 |-------|-------|
 | **Phase** | 1 — MVP |
 | **Priority** | P1 |
-| **Depends on** | F-011 |
+| **Depends on** | F-008 |
 | **Blocks** | None |
 
-Targeted editing and regeneration of individual scenes within the Scene Studio. Options: regenerate scene image only (Stage 1, 0.2 credits), regenerate video only (Stage 2, 0.5 credits), or full regeneration (1 credit). Dialogue editing triggers scene regeneration. Scene reordering triggers continuity update and flags downstream scenes as stale. Scene insertion between generated scenes: new scene enqueued independently, downstream scenes flagged stale — user chooses to regenerate or keep.
+Natural editing workflow within Scene Studio — no extra steps, modes, or options sheets. Users edit dialogue, characters, or scene settings directly on the main canvas or in the end drawer. After making changes, they tap **Generate Scene** to regenerate the affected scene through the full two-stage pipeline. The system handles regenerating scene image and video. Scene reordering triggers continuity update and flags downstream scenes as stale. Scene insertion between generated scenes: new scene enqueued independently, downstream scenes flagged stale — user regenerates or keeps. Users can merge all scenes and export the video; if they want further changes after previewing, they simply edit and regenerate again — no limit.
 
 **Acceptance Criteria**:
-- Regenerate per scene with stage selection (Stage 1 / Stage 2 / Full)
-- Edit dialogue lines and regenerate affected scene only
+- Edit dialogue, characters, or scene settings directly in Scene Studio
+- Tap Generate Scene to regenerate — no stage selection; system handles full regeneration
 - Reorder scenes and flag downstream scenes as stale
 - Insert scene between generated scenes; downstream flagged stale
 - Character attribute changes update continuity context
-- Credit cost shown for each regeneration option
+- Credit cost shown in generate modal before regeneration
 
-**Screens**: Scene Studio (regenerate action sheet, edit mode)
+**Screens**: Scene Studio (edits on main canvas + end drawer; regeneration via generate modal)
 
 ---
 
@@ -271,19 +272,16 @@ Targeted editing and regeneration of individual scenes within the Scene Studio. 
 | **Depends on** | F-008, F-011 |
 | **Blocks** | None |
 
-Video assembly and export: concatenate approved segments into a single video with optional transitions. Export in 9:16 (TikTok/Reels), 16:9 (YouTube), 1:1 (Instagram). 720p (free), 1080p (paid). Download to device, share via native share sheet. Audio-only MP3 extract. Individual segment downloads.
+Export triggered from the **Export** button in the Scene Studio generate modal — located next to Watch Full. By the time Export is tapped, the video has already been merged and subtitled via **Merge All** — the final video is already rendered at the story's chosen aspect ratio and resolution. Export simply: downloads the finished video to the device, shares via native share sheet, or publishes directly to connected social platforms (TikTok, Instagram, YouTube). No transcoding, aspect ratio changes, or resolution options at export time — all were locked in during story setup and Merge All.
 
 **Acceptance Criteria**:
-- Concatenate all approved segments into single video
-- Export in 3 aspect ratios (9:16, 16:9, 1:1)
-- Resolution options: 720p (free), 1080p (paid)
-- Download to device storage
+- Download merged video to device storage
 - Share via native OS share sheet
 - Direct publishing to connected TikTok, Instagram, YouTube accounts (OAuth)
-- Audio-only MP3 extract
-- Individual segment video downloads
+- Audio-only MP3 extract of the merged video
+- Individual scene downloads
 
-**Screens**: Export & Share
+**Screens**: Export & Share (download/share/publish buttons only)
 
 ---
 
@@ -318,11 +316,11 @@ Guided first-time user experience: 5-step wizard creating a simple 2-character, 
 | **Depends on** | F-001 |
 | **Blocks** | F-104 |
 
-Credit balance tracking: 3 free credits for new users, credit consumption on generation (1 credit/segment Spotlight), balance display in header and dashboard. Low/zero balance states with top-up prompts. Credit packs available for purchase via Stripe (mobile) / IAP (app stores).
+Credit balance tracking: 3 free credits for new users, credit consumption on generation (1 credit/scene Spotlight), balance display in header and dashboard. Low/zero balance states with top-up prompts. Credit packs available for purchase via Stripe (mobile) / IAP (app stores).
 
 **Acceptance Criteria**:
 - 3 free credits granted on sign-up
-- Credit deducted per segment generation (1 credit = 1 Spotlight segment ≤60s)
+- Credit deducted per scene generation (1 credit = 1 Spotlight scene ≤60s)
 - CreditBadge component visible in header and dashboard
 - Low balance (<10) shows amber warning; zero balance blocks generation actions
 - Credit pack purchase flow (Sample: $9/10 credits, Creator: $22/30 credits)
@@ -443,7 +441,7 @@ Automated quality scoring (0.0-1.0) for generated outputs. Checks: character pre
 - Character presence check comparing output to expected character list
 - Dialogue detection threshold: ≥80% lines detected
 - Stage-isolated retry: only retry the failing stage
-- Quality indicator badge on segment in Scene Studio
+- Quality indicator badge on scene in Scene Studio
 
 **Screens**: Scene Studio (quality badge, implemented behind the scenes)
 
@@ -506,16 +504,16 @@ Team workspaces with role-based access (Owner/Editor/Viewer). Invite collaborato
 | **Depends on** | F-008, F-013 |
 | **Blocks** | None |
 
-Auto-generate subtitles from dialogue script. Burn-in rendering on video export. SRT file download for external use. Editable subtitle text and timing before export. Credit cost: 0.5 credits per story for burn-in.
+Auto-generate subtitles from dialogue script. Burn-in rendering during Merge All. SRT file download for external use. Editable subtitle text and timing before Merge All. Credit cost: 0.5 credits per story for burn-in.
 
 **Acceptance Criteria**:
 - Auto-generate subtitles from dialogue script text and timing
-- Burn-in subtitles on video during export
+- Burn-in subtitles on video during Merge All
 - SRT file download option
-- Edit subtitle text and timing before export
+- Edit subtitle text and timing before Merge All
 - Included in Pro/Studio subscriptions; 0.5 credits per story otherwise
 
-**Screens**: Export & Share (subtitle toggle + editor)
+**Screens**: Merge All flow (subtitle preferences + editor)
 
 ---
 
@@ -530,7 +528,7 @@ Auto-generate subtitles from dialogue script. Burn-in rendering on video export.
 | **Depends on** | F-008, F-101 |
 | **Blocks** | None |
 
-Generate alternate language versions of a story with translated dialogue, preserved voice characteristics, and adapted lip-sync. Support 50+ languages. Per-language preview before export. Credit cost: 1 credit per segment per language. Available on Studio plan only.
+Generate alternate language versions of a story with translated dialogue, preserved voice characteristics, and adapted lip-sync. Support 50+ languages. Per-language preview before export. Credit cost: 1 credit per scene per language. Available on Studio plan only.
 
 **Acceptance Criteria**:
 - Select target language(s) from 50+ supported
@@ -634,9 +632,8 @@ graph TD
         F007 --> F010
         F008 --> F010
         F009 --> F010
-        F010 --> F011["F-011 Preview"]
-        F008 --> F011
-        F011 --> F012["F-012 Editing"]
+        F008 --> F011["F-011 Preview"]
+        F008 --> F012["F-012 Editing"]
         F008 --> F013["F-013 Export"]
         F011 --> F013
         F001 --> F014["F-014 Onboarding"]

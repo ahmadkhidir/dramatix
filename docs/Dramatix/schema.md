@@ -688,7 +688,7 @@ erDiagram
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://dramatix.com/schema/export.schema.json",
   "title": "Export",
-  "description": "A video export job — concatenation, transcoding, and delivery of generated story segments into a final deliverable.",
+  "description": "A video export job — delivery of the final merged video (or individual scenes / audio extract) to the user. Video assembly and subtitle burn-in are handled by Merge All prior to export.",
   "type": "object",
   "properties": {
     "export_id": {
@@ -716,12 +716,12 @@ erDiagram
     "aspect_ratio": {
       "type": "string",
       "enum": ["9:16", "16:9", "1:1"],
-      "description": "Output aspect ratio"
+      "description": "Output aspect ratio (inherited from story setup — not configurable at export)"
     },
     "resolution": {
       "type": "string",
       "enum": ["720p", "1080p", "4K"],
-      "description": "Output resolution"
+      "description": "Output resolution (locked at generation time — not configurable at export)"
     },
     "subtitle_included": {
       "type": "boolean",
@@ -747,7 +747,7 @@ erDiagram
     "credits_consumed": {
       "type": "number",
       "minimum": 0,
-      "description": "Credits consumed by this export (subtitle burn-in, resolution upcharge)"
+      "description": "Credits consumed by this export (platform publishing, if applicable)"
     },
     "error_message": {
       "type": "string",

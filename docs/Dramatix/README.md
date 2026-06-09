@@ -40,7 +40,7 @@ Dramatix is not a narrated story generator or a general-purpose text-to-video to
 - **Broader Platform Appeal**: Video-first output aligns perfectly with TikTok, Reels, Shorts — platforms that reward short, character-driven, dialogue-heavy content.
 
 ### Weaknesses
-- **Prompt Engineering Complexity**: The structured prompt system needed for consistent multi-character video — incorporating voice attributes, visual references, scene transitions, and pacing — is inherently complex. Users may need guidance (wizards, templates) to produce good results without expertise.
+- **Prompt Engineering Complexity**: The structured prompt system needed for consistent multi-character video — incorporating voice attributes, visual references, scene transitions, and pacing — is inherently complex. Dramatix handles this complexity internally; users provide character profiles and dialogue without ever seeing the prompt layer.
 - **Quality Ceiling of Current Tech**: Unified video generation models are still maturing. Multi-character consistency, precise lip-sync, and long-scene coherence remain challenging regardless of prompt quality.
 - **Higher Compute Cost Per Output**: Full video generation with character animation is significantly more expensive than still-image approaches, impacting scalability, free-tier viability, and margin.
 - **Multi-Character Consistency Risk**: Even with reference images and structured prompts, keeping multiple characters visually and behaviorally consistent across scenes is a hard, unsolved problem in current models.
@@ -71,7 +71,7 @@ Dramatix is not a narrated story generator or a general-purpose text-to-video to
 | **Compute** | AWS Lambda (Python 3.12) | Serverless; API + worker functions |
 | **Database** | PostgreSQL (Amazon RDS / Aurora) | Relational schema; Alembic migrations; full local parity |
 | **ORM** | SQLModel (SQLAlchemy + Pydantic) | Single class = DB table + API schema — no duplication |
-| **Cache** | Amazon ElastiCache (Redis) | Continuity state, prompt templates |
+| **Cache** | Amazon ElastiCache (Redis) | Continuity state |
 | **Job Queue** | AWS SQS (+ Celery for local dev) | Async generation jobs with dead-letter queue |
 | **Storage & CDN** | Cloudflare R2 (zero egress) | S3-compatible; MinIO for local development |
 | **IaC** | Terraform (HCL) | Modular AWS provisioning; S3 backend + DynamoDB lock |

@@ -21,14 +21,14 @@ gantt
     S-1.2  Auth & User Profile         :s1b, after s1a, 2w
     S-1.3  Story Management            :s1c, after s1b, 2w
     S-1.4  Character Creator           :s1d, after s1c, 3w
-    S-1.5  Scene Planner               :s1e, after s1d, 2w
+    S-1.5  Scene Studio                 :s1e, after s1d, 2w
     S-1.6  Dialogue Editor             :s1f, after s1e, 3w
     S-1.7  Prompt Engine               :s1g, after s1d, 3w
     S-1.8  Stage 1: Scene Image        :s1h, after s1g, 3w
     S-1.9  Stage 2: Video Gen          :s1i, after s1h, 3w
     S-1.10 Continuity Engine           :s1j, after s1h, 2w
     S-1.11 Generation Orchestrator     :s1k, after s1i, 3w
-    S-1.12 Preview & Review            :s1l, after s1k, 2w
+    S-1.12 Video Preview Player         :s1l, after s1k, 2w
     S-1.13 Editing & Export            :s1m, after s1l, 3w
     S-1.14 Onboarding & Templates      :s1n, after s1m, 2w
     S-1.15 Credits & Moderation        :s1o, after s1n, 2w
@@ -182,7 +182,7 @@ gantt
 | **Design** | End drawer layout, scene form modal, generate modal, beautified Scene Details card, mood color mapping, metric cards | 2d | ✅ |
 | **AI/ML** | LLM prompt for auto-plan (Gemini) | 1d | ✅ |
 
-**Deliverables**: Self-contained Scene Studio with dialogue editing, swipe navigation, end drawer scene management (add/edit/reorder/auto-plan/split/merge/delete), bottom modal forms, and generate/export modal. Story Detail deep-links to specific scenes. 3-step wizard flow. Scene Planner screen removed — all functionality consolidated into Scene Studio.
+**Deliverables**: Self-contained Scene Studio with dialogue editing, swipe navigation, end drawer scene management (add/edit/reorder/auto-plan/split/merge/delete), bottom modal forms, and generate/export modal. Story Detail deep-links to specific scenes. Story Detail serves as the hub — Characters and Scene Studio are accessed from it and navigate back. Scene Planner screen removed — all functionality consolidated into Scene Studio.
 
 ---
 
@@ -198,18 +198,18 @@ The former Slice 1.6 (Dialogue Editor) has been consolidated into Slice 1.5. The
 |-------|-------|
 | **Features** | F-006 |
 | **Timeline** | Weeks 8–11 |
-| **Est. effort** | ~16 person-days |
+| **Est. effort** | ~10 person-days |
 | **Depends on** | S-1.5 (character data + dialogue data) |
 
 | Layer | Work Items | Effort |
 |-------|-----------|--------|
 | **Backend** | PromptBuilder service (build_stage1_prompt: scene setting + all character visual descriptions + mood keywords; build_stage2_prompt: scene image + 2 character refs + full dialogue script + voice attributes + emotional context; refine_on_retry), ReferenceImageManager (select_refs with character-count logic, priority character detection, speaker-swap handling), model-specific token injection | 7d |
-| **Frontend** | Prompt Wizard overlay (guided form for non-technical users: structured input fields with defaults, preview assembled prompt), prompt template selector | 4d |
-| **Infra** | Prompt template storage (PostgreSQL JSONB or Redis cache) | 1d |
-| **Design** | Prompt Wizard step layout, template card design, prompt preview panel | 2d |
+| **Frontend** | None — prompt assembly is internal; no user-facing prompt UI to build | — |
+| **Infra** | Internal prompt template storage (PostgreSQL JSONB) — not user-exposed | 1d |
+
 | **AI/ML** | Prompt engineering: design Stage 1 and Stage 2 prompt templates, character visual description → prompt token mapping, emotional context → performance direction mapping, reference image strategy design | 2d |
 
-**Deliverables**: Structured prompts assembled for both stages. Reference images selected within model limits. Prompt wizards available for non-technical users.
+**Deliverables**: Structured prompts assembled for both stages. Reference images selected within model limits. All prompt engineering is internal and invisible to the user.
 
 ---
 
@@ -267,7 +267,7 @@ The former Slice 1.6 (Dialogue Editor) has been consolidated into Slice 1.5. The
 | Layer | Work Items | Effort |
 |-------|-----------|--------|
 | **Backend** | ContinuityStateManager service (initialize_state, get_continuity_context, update_after_segment, propagate_edit, summarize_state for 20+ segments, get_character_state), Redis caching layer (key patterns: `continuity:{story_id}`, `continuity:char:{story_id}:{char_id}`, `continuity:emotion:{story_id}`, TTL: 24h), PostgreSQL persistence (canonical copy) | 5d |
-| **Frontend** | Downstream stale badges in Preview & Review, edit propagation confirmation dialog | 2d |
+| **Frontend** | Downstream stale badges in Scene Studio end drawer, edit propagation confirmation dialog | 2d |
 | **Infra** | ElastiCache Redis cluster (dev: single node; prod: cluster mode), Redis connection from Lambda via VPC | 2d |
 | **Design** | Stale segment badge, continuity warning icon | 1d |
 | **AI/ML** | — | — |
@@ -282,39 +282,39 @@ The former Slice 1.6 (Dialogue Editor) has been consolidated into Slice 1.5. The
 |-------|-------|
 | **Features** | F-010 |
 | **Timeline** | Weeks 14–17 |
-| **Est. effort** | ~16 person-days |
+| **Est. effort** | ~13 person-days |
 | **Depends on** | S-1.7 (Prompt Engine), S-1.8 (Stage 1), S-1.9 (Stage 2), S-1.10 (Continuity) |
 
 | Layer | Work Items | Effort |
 |-------|-----------|--------|
 | **Backend** | GenerationService (generate_story: plan segments, initialize continuity, enqueue all segments to SQS; generate_segment: fetch context → build prompts → Stage 1 → Stage 2 → validate → update continuity; get_progress; cancel_generation), segment lifecycle state machine, WebSocket event emission per stage transition, credit deduction on segment completion | 8d |
-| **Frontend** | Generation Progress screen (full integration: segment list with live status, overall progress bar, credit counter, cancel button), WebSocket connection with reconnection logic (exponential backoff, `lastSeq` resume), Review & Launch screen (story summary, character summary, scene breakdown, cost preview, generate button) | 5d |
+| **Frontend** | Generation progress integrated into Scene Studio generate modal (segment list with live status, overall progress bar, credit counter, cancel button), WebSocket connection with reconnection logic (exponential backoff, `lastSeq` resume), generate modal integration (cost breakdown, Start Generation button) | 3d |
 | **Infra** | SQS visibility timeout tuning, Lambda concurrency limits, CloudWatch alarms on queue depth | 1d |
-| **Design** | Story Review & Launch screen layout, cost preview component, generation cancel confirmation dialog | 1d |
+| **Design** | Generate modal layout, cost preview component, generation cancel confirmation dialog | 1d |
 | **AI/ML** | — | — |
 
-**Deliverables**: Users launch generation from Review screen, watch live progress per segment via WebSocket, and can cancel. Full pipeline orchestration working end-to-end.
+**Deliverables**: Users launch generation from Scene Studio generate modal, watch live progress per scene via WebSocket, and can cancel. Full pipeline orchestration working end-to-end.
 
 ---
 
-### Slice 1.12 — Preview & Review Player
+### Slice 1.12 — Video Preview Player
 
 | Field | Value |
 |-------|-------|
 | **Features** | F-011 |
 | **Timeline** | Weeks 16–18 |
-| **Est. effort** | ~10 person-days |
+| **Est. effort** | ~8 person-days |
 | **Depends on** | S-1.11 (needs generated segments to preview) |
 
 | Layer | Work Items | Effort |
 |-------|-----------|--------|
 | **Backend** | Video streaming endpoint (R2 presigned URLs or CDN), segment metadata endpoint | 1d |
-| **Frontend** | Preview & Review screen (VideoPlayer with play/pause/scrub/10s-skip/fullscreen, horizontal segment thumbnail selector, approve button with auto-advance, segment info bar: scene name, duration, model, cost), swipe between segments | 6d |
+| **Frontend** | Video player overlay triggered from Watch Full button in generate modal (VideoPlayer with play/pause/scrub/10s-skip/fullscreen, scene selector for individual scenes, segment info bar: scene name, duration, model, cost). No approval step — user decides when done. | 4d |
 | **Infra** | CDN/caching config for video streaming, adaptive bitrate if needed | 1d |
-| **Design** | Video player chrome (Backstage Black background, Dramatic Crimson scrub bar), segment thumbnail treatment, approve button animation | 2d |
+| **Design** | Video player overlay chrome (Backstage Black background, Dramatic Crimson scrub bar), scene selector treatment, Watch Full → Export button pairing | 2d |
 | **AI/ML** | — | — |
 
-**Deliverables**: Users can watch, approve, and navigate between generated segments in a polished video player.
+**Deliverables**: Users preview merged and individual scene videos from the Watch Full button in the generate modal. Full playback controls. No approval step — user decides when ready to export.
 
 ---
 
@@ -324,18 +324,18 @@ The former Slice 1.6 (Dialogue Editor) has been consolidated into Slice 1.5. The
 |-------|-------|
 | **Features** | F-012, F-013 |
 | **Timeline** | Weeks 17–20 |
-| **Est. effort** | ~18 person-days |
+| **Est. effort** | ~11 person-days |
 | **Depends on** | S-1.12 |
 
 | Layer | Work Items | Effort |
 |-------|-----------|--------|
-| **Backend** | Regeneration endpoints (retry_stage with stage selection, edit dialogue → regenerate segment), scene reorder with continuity propagation, ExportService (video concatenation via FFmpeg, transcoding to target aspect ratios and resolutions, subtitle burn-in prep, audio-only extract, segment download), export job tracking | 7d |
-| **Frontend** | Regenerate Options sheet (Stage 1 only: 0.2cr / Stage 2 only: 0.5cr / Full: 1cr), dialogue edit mode in Preview & Review, scene reorder in Preview & Review, Export & Share screen (aspect ratio selector, resolution selector, subtitle toggle, format radio, export progress, download/share buttons) | 7d |
+| **Backend** | Regeneration endpoint (full scene regeneration — no stage selection), scene reorder with continuity propagation, Merge All endpoint (video concatenation via FFmpeg, subtitle burn-in), ExportService (presigned download URLs, platform publish integration, audio-only extract, scene download) | 6d |
+| **Frontend** | Export & Share screen triggered from generate modal Export button (download button, native share sheet, platform publish button). No aspect ratio, resolution, or subtitle options — all locked during story setup and Merge All. | 2d |
 | **Infra** | FFmpeg Lambda layer for video processing, S3/R2 presigned URLs for downloads, export job queue | 2d |
-| **Design** | Regenerate options sheet, export progress indicator, share confirmation | 2d |
+| **Design** | Download/share confirmation, platform publish progress | 1d |
 | **AI/ML** | — | — |
 
-**Deliverables**: Users can regenerate problematic segments (targeted by stage), edit dialogue, reorder scenes, and export final videos in platform-native formats.
+**Deliverables**: Users export final videos via download/share from the generate modal Export button. Merge All handles concatenation and subtitle burn-in — Export just delivers the finished file.
 
 ---
 
@@ -346,7 +346,7 @@ The former Slice 1.6 (Dialogue Editor) has been consolidated into Slice 1.5. The
 | **Features** | F-014 |
 | **Timeline** | Weeks 18–20 |
 | **Est. effort** | ~12 person-days |
-| **Depends on** | S-1.3 (Dashboard), S-1.4 (Character Creator), S-1.6 (Dialogue Editor) |
+| **Depends on** | S-1.3 (Dashboard), S-1.4 (Character Creator), S-1.5 (Scene Studio) |
 
 | Layer | Work Items | Effort |
 |-------|-----------|--------|
@@ -480,7 +480,7 @@ The former Slice 1.6 (Dialogue Editor) has been consolidated into Slice 1.5. The
 | Layer | Work Items | Effort |
 |-------|-----------|--------|
 | **Backend** | QualityValidator service (validate_scene_image: character presence comparison, resolution check; validate_video: dialogue transcription + line detection ≥80%, lip-sync assessment, resolution/fps check; score_output 0.0-1.0; check_retry_eligibility), quality thresholds per model tier, retry budget management | 6d |
-| **Frontend** | Quality score badge on segment in Preview & Review, quality breakdown tooltip (characters: ✓, dialogue: 92%, lip-sync: good), regenerate suggestions based on validator output | 3d |
+| **Frontend** | Quality score badge on scenes in video player overlay, quality breakdown tooltip (characters: ✓, dialogue: 92%, lip-sync: good), inline quality indicators during generation | 3d |
 | **Infra** | — | — |
 | **Design** | Quality badge (color-coded by score range), quality breakdown tooltip | 1d |
 | **AI/ML** | Character presence detection model, dialogue transcription accuracy evaluation, lip-sync quality heuristics | — |
@@ -517,8 +517,8 @@ The former Slice 1.6 (Dialogue Editor) has been consolidated into Slice 1.5. The
 
 | Layer | Work Items | Effort |
 |-------|-----------|--------|
-| **Backend** | Subtitle generation (dialogue script → SRT/VTT with timing from pacing data), burn-in rendering during export (FFmpeg subtitle filter), SRT file download endpoint | 3d |
-| **Frontend** | Subtitle editor (inline text editing per line, timing adjustment, preview with video sync), subtitle toggle on Export & Share screen | 3d |
+| **Backend** | Subtitle generation (dialogue script → SRT/VTT with timing from pacing data), burn-in rendering during Merge All (FFmpeg subtitle filter), SRT file download endpoint | 3d |
+| **Frontend** | Subtitle editor (inline text editing per line, timing adjustment, preview with video sync), subtitle preferences accessible from Merge All flow | 3d |
 | **Infra** | — | — |
 | **Design** | Subtitle editor layout, burn-in style options (font, size, position, background) | 1d |
 | **AI/ML** | — | — |

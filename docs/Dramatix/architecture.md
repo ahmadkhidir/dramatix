@@ -183,7 +183,7 @@ graph TD
 | **ModelRouter** | Routes generation requests: user-facing tier labels (Spotlight/Limelight/Premiere) for image/video; transparent routing for text generation (auto-segmentation, character suggestions) to cheapest capable provider. Handles fallback routing on provider failure | PostgreSQL, BaseModelAdapter instances |
 | **QualityValidator** | Evaluates generated output quality; determines retry eligibility with defined thresholds (missing characters, dialogue detection, lip-sync, resolution) | — |
 | **GenerationService** | Central orchestrator — coordinates all services through the two-stage pipeline. Manages segment lifecycle and WebSocket progress streaming | All core services, SQS |
-| **ExportService** | Video assembly, transcoding, subtitle generation, platform-specific export | PostgreSQL, R2/MinIO |
+| **ExportService** | Generates presigned download URLs, handles platform publish integration (TikTok, Instagram, YouTube OAuth), audio-only extract, and individual scene downloads. Video assembly and subtitle burn-in are handled by Merge All in the generation pipeline — Export only delivers the finished file. | PostgreSQL, R2/MinIO |
 
 ### Adapter Pattern
 
@@ -456,8 +456,8 @@ Streams generation status to the Flutter client without polling.
 |-------|-----------|---------|-------------|
 | `generation:status` | Server → Client | `{ seq, storyId, sceneIndex, stage, status, progress? }` | Per-scene stage progress |
 | `scene:preview` | Server → Client | `{ seq, storyId, sceneIndex, thumbnailUrl, videoUrl }` | Scene generation complete, ready for preview in Scene Studio |
-| `scene:complete` | Server → Client | `{ seq, storyId, sceneIndex }` | Scene approved by user |
-| `story:complete` | Server → Client | `{ seq, storyId, totalScenes, totalCredits }` | All scenes approved — story ready for export |
+| `scene:complete` | Server → Client | `{ seq, storyId, sceneIndex }` | Scene generation complete (all stages finished successfully) |
+| `story:complete` | Server → Client | `{ seq, storyId, totalScenes, totalCredits }` | All scenes generated — story ready for Merge/Preview/Export |
 | `generation:error` | Server → Client | `{ seq, storyId, sceneIndex, stage, error, retryable }` | Generation failure with retry guidance |
 | `credit:update` | Server → Client | `{ seq, balance, consumed }` | Credit balance change |
 | `heartbeat` | Bidirectional | `{ seq, ts }` | Keep-alive every 30s |

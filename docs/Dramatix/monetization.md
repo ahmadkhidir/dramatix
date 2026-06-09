@@ -24,10 +24,8 @@ Dramatix uses a **credit-based model** where users purchase credit packs and spe
 | Generate full segment (Limelight, ≤60 sec) | 1.5 | Higher quality model |
 | Generate full segment (Premiere, ≤60 sec) | 2 | Premium quality model |
 | Additional 30 seconds over 60s (any model) | +1 | Pro-rated; minimum +1 |
-| Regenerate Stage 1 only (scene image) | 0.2 | Cheap isolated retry |
-| Regenerate Stage 2 only (video) | 0.5 | Discounted video-only retry |
 | Generate character reference image | 0.2 | Per character, per image |
-| Export with subtitles (burn-in) | 0.5 | Per story |
+| Merge All with subtitles (burn-in) | 0.5 | Per story |
 | Multi-language dubbing (per language) | 1 per segment | Studio-only; draws from monthly subscription credits |
 
 ---
@@ -64,7 +62,7 @@ Dramatix uses a **credit-based model** where users purchase credit packs and spe
 
 | Tier | Price | Credits/mo | Bonus Features |
 |------|-------|------------|----------------|
-| **Creator** | $19/mo | 35 ($0.54/credit) | No watermark, all aspect ratios, 1080p export, priority queue |
+| **Creator** | $19/mo | 35 ($0.54/credit) | No watermark, all aspect ratios, 1080p video, priority queue |
 | **Pro** | $49/mo | 100 ($0.49/credit) | All models, cast library unlimited, subtitles included, team workspace (3 seats) |
 | **Studio** | $129/mo | 300 ($0.43/credit) | 4K export, multi-language dubbing included, team workspace (10 seats), API access |
 | **Enterprise** | Custom | Custom | SSO, dedicated support, custom models, SLA, volume discounts |
@@ -145,7 +143,7 @@ Dramatix uses a **credit-based model** where users purchase credit packs and spe
 | Max segment duration | 30 sec | 120 sec | 90 sec | 120 sec | 180 sec |
 | Max story length | 5 scenes | Unlimited | Unlimited | Unlimited | Unlimited |
 | Aspect ratios | 9:16 | All | All | All | All |
-| Export resolution | 720p | 1080p | 1080p | 1080p | 4K |
+| Video resolution | 720p | 1080p | 1080p | 1080p | 4K |
 | Watermark | Yes | No (paid packs) | No | No | No (custom optional) |
 | Cast library size | 5 chars | 20 chars | 50 chars | Unlimited | Unlimited |
 | Subtitles (burn-in) | No | 0.5 credits/story | No | Yes | Yes |
@@ -207,7 +205,7 @@ Dramatix uses a **credit-based model** where users purchase credit packs and spe
 | Free tier cannibalizes paid | Low conversion | Strict 3-credit cap with watermark; make quality difference visible in upgrade prompts |
 | Credit pack buyers don't repurchase | Revenue lumpiness | Subscriptions provide recurring baseline; credit expiry encourages regular use |
 | Competitors undercut on price | Price war | Differentiate on unique features (character continuity, dialogue orchestration, model abstraction) rather than competing on price alone |
-| High generation failure rate erodes trust | Churn | Stage-isolated retries at steep discount (0.2/0.5 credits); free retry credits for first 3 failures/month |
+| High generation failure rate erodes trust | Churn | Automatic retries (max 3) built into generation cost; free retry credits for first 3 failures/month |
 | Users perceive video quality as "not worth it" | Low WTP | Free tier demonstrates quality; user-selected model tiers let them choose cost/quality tradeoff |
 
 ---

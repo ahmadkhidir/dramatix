@@ -8,9 +8,10 @@
 |------|-------------|-------------------|
 | 1. Onboarding & Discovery | F-001, F-014 | Auth & User Profile, Onboarding & Templates |
 | 2. Story Setup | F-002, F-017 | Story Project Management, Story Cover Image |
-| 3. Character Creation & Casting | F-003, F-102 | Character Creator, Cast Library (Phase 2) |
-| 4. Scene Studio (Builder + Management) | F-004, F-005, F-006, F-007, F-008, F-009, F-010, F-011, F-012, F-015 | Scene Studio (3-step wizard: Setup → Characters → Scene Studio). Single-scene canvas with swipe navigation. End drawer: draggable scene list, Auto-Plan, Add/Edit via bottom modal, split/merge/delete, character quick-switch, scene details. Bottom modals: scene form, generate + export. Deep-link from Story Detail (`?sceneId=`) — all per scene |
-| 5. Final Assembly & Export | F-013, F-106 | Story Export, Subtitles (Phase 2) |
+| 3. Story Detail (Hub) | F-002 | Story Detail — central hub for characters, scenes, and generation |
+| 4. Character Creation & Casting | F-003, F-102 | Character Creator — accessed from Story Detail or Scene Studio end drawer |
+| 5. Scene Studio (Builder + Management) | F-004, F-005, F-006, F-007, F-008, F-009, F-010, F-011, F-012, F-015 | Scene Studio — accessed from Story Detail. End drawer for scene management, generation modal for Merge All / Watch Full / Export. Character tap in end drawer → Character Creator. |
+| 6. Export & Share | F-013, F-106 | Story Export, Subtitles (Phase 2) |
 
 ---
 
@@ -27,9 +28,17 @@
 - **Cover image**: Optionally upload a cover image from the device gallery/camera, or tap "Generate Cover" to auto-create one from the story premise, genre, and character descriptions (0.5 credits). If no cover is set, the first generated scene image will serve as the cover once Scene 1 completes.
 - Selects the target model (Spotlight, Limelight, etc.) and video aspect ratio (9:16, 16:9, 1:1). Free tier restricted to 9:16 only — other ratios show an upgrade prompt.
 - Chooses language for dialogue generation.
-- Result: A story project shell is created, ready for character and scene definition.
+- Taps **Create Story** → navigates to **Story Detail** — the central hub for characters, scenes, and generation.
 
-### 3. Character Creation & Casting `[F-003, F-102]`
+### 3. Story Detail (Hub) `[F-002]`
+Story Detail is the central hub screen for each story. From here, the user accesses everything:
+- **Cast section**: Shows all characters in the story. Tap a character → Character Detail. "Cast Characters" action chip → Character Creator. "Generate Cast" action chip → auto-generates cast via API.
+- **Scenes section**: Lists all scenes with status badges. "Studio" header action → Scene Studio. Tap a scene card → Scene Studio with that scene selected (`?sceneId=`). **Disabled if story has 0 characters** — banner: "Cast at least one character before writing scenes."
+- **Story info**: Title, status badge, credit cost, last-modified date.
+- **Action bar**: Edit Story (reopens setup), Duplicate, Delete, Play Full Story, Export (for completed stories).
+
+### 4. Character Creation & Casting `[F-003, F-102]`
+- Accessed from **Story Detail** (Cast section action chips) or **Scene Studio** (tapping a character in the end drawer).
 - User creates characters manually or uses AI to auto-generate a cast from the story premise. The auto-generate option builds an LLM prompt from the story's premise and genre, requesting a JSON array of characters with names, roles, visual/voice attributes, personality traits, speech patterns, and relationships. Generated characters are created as Character rows in the database and can be edited afterward.
 - User can also import characters from their cast library.
 - For each character, the user provides:
@@ -40,11 +49,12 @@
   - **Reference images**: Upload 1-3 images, or let the system auto-generate reference images from the visual description.
 - Characters can be saved to the cast library for reuse in future stories.
 - Auto-casting option: the system suggests characters from the user's library based on the story premise.
+- Navigate back to Story Detail or forward to Scene Studio.
 
-### 4. Scene Studio (Builder + Scene Management) `[F-004, F-005, F-006, F-007, F-008, F-009, F-010, F-011, F-012, F-015]`
-The **Scene Studio** is the consolidated workspace — the only destination after Character Creator. It combines dialogue writing, scene management, generation, and preview in one view. The wizard is **3 steps**: Setup → Characters → Scene Studio.
+### 5. Scene Studio (Builder + Scene Management) `[F-004, F-005, F-006, F-007, F-008, F-009, F-010, F-011, F-012, F-015]`
+The **Scene Studio** is the consolidated workspace — accessed from Story Detail. It combines dialogue writing, scene management, generation, preview, and export in one view. Characters can be accessed by tapping a character in the end drawer, which opens the Character Creator. **Cannot be accessed if the story has 0 characters.**
 
-#### 4a. Scene Management (End Drawer)
+#### 5a. Scene Management (End Drawer)
 Scene creation and management happens in the **end drawer** (info button in AppBar):
 - **Add Scene**: Opens bottom modal form (title, location, time, mood, characters as FilterChips, transitions, direction notes).
 - **Edit Scene**: ✏️ button on each scene row → same modal pre-filled.
@@ -53,24 +63,24 @@ Scene creation and management happens in the **end drawer** (info button in AppB
 - **Split / Merge / Delete**: ⋮ popup menu on each scene row.
 - **Tap to switch**: Tap a scene row to make it active.
 
-#### 4b. Write Dialogue
+#### 5b. Write Dialogue
 - **Main canvas**: Enter dialogue lines with speaker assignment, emotional annotations, pause controls, and line reordering via drag handles. Occupies the full remaining screen height.
 - **Swipe navigation**: Swipe left/right to navigate between scenes. AppBar shows "Scene 2 of 4".
 - **Live duration estimate**: Shown in the bottom bar, updated as lines are added/edited.
 - **Save**: Bottom bar save button persists dialogue to the backend. Unsaved changes trigger a confirmation dialog on scene switch or back navigation.
 - **Voice preview**: TTS playback of individual lines (future Slice 1.7).
 
-#### 4c. Generate Scene
+#### 5c. Generate Scene
 - User taps the **"Generate Scene"** button in the bottom bar.
 - A **bottom modal sheet** slides up showing:
   - Scene info (number, title, duration, line count)
   - **Cost breakdown**: Stage 1 image (0.2cr), Stage 2 video (0.5cr), continuity processing (0.3cr), total (1cr)
   - **"Start Generation"** button (placeholder for Slice 1.11)
-  - **"Export Story"** button — moved here from the main canvas (future Slice 1.13)
   - Generation progress placeholder area
+  - After generation completes: **three action buttons** in fixed header — **Merge All** (concatenates all scenes and bakes in subtitles), **Watch Full** (opens video player for preview), **Export** (downloads or shares the finished video)
 - Modal is dismissible by swipe down.
 
-#### 4d. Generation (Two-Stage)
+#### 5d. Generation (Two-Stage)
 Generation proceeds through the two-stage pipeline for the current scene:
 
 ```
@@ -81,31 +91,32 @@ Current Scene → [Stage 1: Scene Image] → [Stage 2: Video] → Preview
 ```
 
 - **Stage 1 (Scene Image)**: The system generates a scene frame showing all characters in the setting. User sees a thumbnail when complete (~2-5 seconds).
-- **Stage 2 (Video)**: The system generates the animated video segment with dialogue, lip-sync, and performance (~15-45 seconds). Progress is streamed via WebSocket.
+- **Stage 2 (Video)**: The system generates the animated video scene with dialogue, lip-sync, and performance (~15-45 seconds). Progress is streamed via WebSocket.
 - Generation status: pending → stage1_running → stage1_completed → stage2_running → completed.
 - If generation fails, the system retries the failing stage only (up to 3 attempts).
 
-#### 4e. Preview, Review & Edit
-- User watches the completed scene in an inline video player with playback controls.
-- For the scene, the user can:
-  - **Approve**: Mark as done, move to the next scene.
-  - **Regenerate**: Re-run the scene (preserves scene image if Stage 1 was good; can regenerate from Stage 1 or Stage 2 only).
-  - **Edit dialogue**: Modify lines, emotional delivery, or pauses — triggers regeneration.
-  - **Adjust characters**: Swap character references or modify attributes — downstream scenes update continuity context.
+#### 5e. Preview & Export
+- After scenes are generated, user taps **Merge All** in the generate modal to concatenate all scenes into the full story video and bake in subtitles.
+- User taps **Watch Full** → a full-screen video player overlay opens with playback controls (play/pause, scrub bar, 10s skip, full-screen). User watches the merged video to assess the result.
+- User taps **Export** → opens the Export & Share screen: download the finished video to device, share via native share sheet, or publish directly to social platforms. No configuration — the video is already rendered at the story's aspect ratio and resolution.
+- **No approval step** — the user decides when the result is solid and ready to export.
+- If changes are needed: user closes the video player, returns to the main canvas, edits dialogue/characters/settings directly, regenerates the affected scene, taps Merge All again, previews, and exports. No extra modes, sheets, or steps.
 
-#### 4f. Add Next Scene or Insert
-- **Add next scene**: Append a new scene after the last approved scene. Return to Step 5a.
-- **Insert scene between existing scenes**: Insert a new scene at any position in the sequence. Downstream scenes (N+1, N+2, ...) are flagged with a **stale badge** — their continuity context may no longer be accurate. The user decides whether to regenerate downstream scenes or keep them as-is.
+#### 5f. Add Next Scene or Insert
+- **Add next scene**: Append a new scene after the last scene. Return to Step 5b (Write Dialogue).
+- **Insert scene between existing scenes**: Insert a new scene at any position in the sequence. Downstream scenes (N+1, N+2, ...) are flagged with a **stale badge** in the end drawer — their continuity context may no longer be accurate. The user decides whether to regenerate downstream scenes or keep them as-is.
 - All scenes can be generated independently and in any order — the system maintains continuity context per scene.
 
-### 5. Final Assembly & Export `[F-013, F-106]`
-- Once all segments are approved, the system concatenates them into a single continuous video with optional transition effects.
-- Export options:
-  - **Aspect ratios**: 9:16 (TikTok/Reels), 16:9 (YouTube), 1:1 (Instagram feed).
-  - **Subtitles**: Auto-generated from dialogue script — burn-in or SRT download. Editable before export.
+### 6. Export & Share `[F-013]`
+- After previewing via Watch Full and confirming satisfaction, user taps **Export** in the generate modal.
+- The video is already rendered at the story's chosen aspect ratio and resolution — no configuration needed.
+- Export actions:
+  - **Download**: Save the finished video to device storage.
+  - **Share**: Native OS share sheet (copy link, share to apps).
+  - **Direct publishing**: One-click post to connected TikTok, Instagram, or YouTube accounts.
   - **Audio-only extract**: MP3 download of the dialogue track.
-  - **Segment downloads**: Individual scene videos.
-- **Direct publishing**: One-click share to connected TikTok, Instagram, or YouTube accounts.
+  - **Scene downloads**: Individual scene videos.
+- If changes are needed after export, user can edit and regenerate freely, then re-merge and re-export — no limits.
 - Story is saved to the user's library for future editing, duplicating, or using as a template.
 
 ## Detailed Flow Diagrams
@@ -117,29 +128,20 @@ flowchart TD
     B --> C{"Use existing<br/>cast?"}
     C -->|Yes| D["Import characters<br/>from cast library"]
     C -->|No| E["Create characters:<br/>visual, voice, personality,<br/>reference images"]
-    D --> F["Scene Outlining:<br/>define all scenes' settings,<br/>characters present, transitions<br/>(no dialogue yet)"]
+    D --> F["Scene Management<br/>(end drawer): define settings,<br/>characters present, transitions"]
     E --> F
     F --> G["Select Scene N<br/>to build"]
     G --> H["Write dialogue for Scene N:<br/>lines, speaker, emotional<br/>annotations, pauses"]
-    H --> I["Review scene plan +<br/>estimated credit cost"]
-    I --> J{"Approve &<br/>generate?"}
-    J -->|No| H
-    J -->|Yes| K["Generate Scene N<br/>(two-stage pipeline)"]
-    K --> L["Preview generated scene"]
+    H --> K["Generate Scene N<br/>(two-stage pipeline)"]
+    K --> L["Preview via Watch Full<br/>in generate modal"]
     L --> M{"Satisfied?"}
-    M -->|No| N{"What to fix?"}
-    N -->|"Dialogue"| O["Edit dialogue lines<br/>→ regen scene"]
-    N -->|"Performance"| P["Adjust char attributes<br/>→ regen scene"]
-    N -->|"Visuals"| Q["Regen scene image<br/>→ regen video"]
-    O --> L
-    P --> L
-    Q --> L
+    M -->|No| N["Edit dialogue, characters,<br/>or settings on main canvas<br/>→ regenerate scene"]
+    N --> K
     M -->|Yes| R{"More scenes<br/>to build?"}
     R -->|"Next scene"| G
     R -->|"Insert scene"| S["Insert new scene<br/>→ downstream flagged stale"]
     S --> H
-    R -->|No| T["Assemble final video"]
-    T --> U["Export & Share"]
+    R -->|No| T["Merge All → Watch Full<br/>→ Export & Share"]
 ```
 
 ### Scene Editing & Continuity Propagation (Hybrid Flow)
@@ -147,23 +149,17 @@ flowchart TD
 flowchart TD
     A["User edits Scene N<br/>(dialogue, characters, mood)"] --> B["Scene N flagged<br/>for regeneration"]
     A --> C{"Is Scene N<br/>already generated?"}
-    C -->|Yes| D["Regenerate Scene N<br/>with edited inputs"]
+    C -->|Yes| D["User taps Generate Scene<br/>→ full regeneration"]
     C -->|No| E["Update scene definition<br/>(no cost yet)"]
     B --> F["Continuity State updated:<br/>new last_scene_image,<br/>emotional_state, last_action"]
     D --> F
     F --> G{"Are there downstream<br/>scenes (N+1, N+2...)?"}
     G -->|No| H["Done — scene ready"]
-    G -->|Yes| I["Downstream scenes flagged<br/>with stale continuity badge"]
-    I --> J{"User wants to<br/>regenerate downstream?"}
-    J -->|"Auto (recommended)"| K["Regenerate Scene N+1<br/>with new continuity context"]
-    J -->|"Keep as-is"| H
-    K --> L["Continuity State updated"]
-    L --> M{"More downstream?"}
-    M -->|Yes| K
-    M -->|No| H
+    G -->|Yes| I["Downstream scenes flagged<br/>with stale continuity badge<br/>in end drawer"]
+    I --> H
 
-    N["User inserts new scene<br/>between Scenes 2 and 3"] --> O["New scene becomes Scene 3;<br/>former Scene 3 → Scene 4, etc."]
-    O --> I
+    J["User inserts new scene<br/>between Scenes 2 and 3"] --> K["New scene becomes Scene 3;<br/>former Scene 3 → Scene 4, etc."]
+    K --> I
 ```
 
 ### Two-Stage Generation Per Segment
@@ -193,7 +189,7 @@ sequenceDiagram
     alt Quality pass
         API->>API: Save assets + update continuity
         API-->>UI: Segment ready for preview
-        UI-->>User: Play video segment
+        UI-->>User: Play video scene
     else Quality fail
         API->>API: Refine prompt (retry stage 2)
         Note over API: Max 3 retries per stage
@@ -207,10 +203,9 @@ sequenceDiagram
 | Principle | Implementation | Feature IDs |
 |-----------|---------------|-------------|
 | **Character-First** | Define characters once, use across all scenes. Cast library enables reuse across stories. | F-003, F-102 |
-| **Outline Then Build** | Scene Planner provides bird's-eye narrative arc (fast, no cost). Each scene is then built, generated, and reviewed individually. | F-004, F-005 |
+| **Outline Then Build** | Auto-Plan in end drawer provides narrative structure (fast, no cost). Each scene is then written, generated, and previewed individually. | F-004, F-005 |
 | **Dialogue-Centric Input** | Users write what characters say — the system handles how they look and sound saying it. | F-005, F-006 |
-| **Immediate Feedback Loop** | Users see Scene 1's generated result before writing Scene 2's dialogue — enabling iterative learning and prompt refinement. | F-005, F-010, F-011 |
-| **Guided Complexity** | Prompt wizards and templates abstract the structured prompt system for non-technical users. | F-006, F-014 |
+| **Immediate Feedback Loop** | Users see Scene 1's generated result before writing Scene 2's dialogue — enabling iterative learning and scene refinement. | F-005, F-010, F-011 |
 | **Stage Visibility** | Users see generation progress per stage (scene image thumbnail → video), not a single spinner. | F-010 |
 | **Isolated Retries** | Fix only what's broken — per-scene edits regenerate only that scene; downstream scenes flagged stale, not auto-destroyed. | F-012 |
 | **Cost Transparency** | Per-scene credit cost shown before generation; per-scene cost tracked during production. Pay as you build. | F-015 |
@@ -220,7 +215,7 @@ sequenceDiagram
 
 | Scenario | User Experience | Feature IDs |
 |----------|----------------|-------------|
-| **Generation fails (all retries exhausted)** | Scene shows "Needs review" state. User can edit prompt parameters or scene definition and retry. | F-007, F-008, F-012 |
+| **Generation fails (all retries exhausted)** | Scene shows "Needs review" state. User can edit scene definition (dialogue, characters, setting) and retry. | F-007, F-008, F-012 |
 | **Character reference image missing** | System auto-generates a reference image from the visual description on first use. User can replace it. | F-003 |
 | **3+ character group scene** | System auto-selects primary speaker + primary listener as priority refs. Other characters appear in scene image. | F-006 |
 | **User inserts new scene between generated scenes** | Existing scenes re-index. Downstream scenes flagged with stale badge. User decides whether to regenerate downstream. | F-004, F-009, F-012 |
