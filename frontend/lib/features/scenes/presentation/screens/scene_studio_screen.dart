@@ -293,18 +293,23 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
 
   /// Shows a bottom modal sheet with generation controls and export.
   void _openGenerateModal() {
-    final s = _currentScene;
-    if (s == null) return;
+    if (_scenes.isEmpty) return;
 
-    final dur = _currentDuration;
-    final lineCount = _currentLines.length;
+    // Build a map of scene ID → line count for the modal header.
+    final lineCounts = <String, int>{};
+    for (final entry in _dialogueStates.entries) {
+      lineCounts[entry.key] = entry.value.length;
+    }
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) =>
-          GenerateModal(scene: s, durationSec: dur, lineCount: lineCount),
+      builder: (ctx) => GenerateModal(
+        scenes: _scenes,
+        initialIndex: _currentIndex,
+        dialogueLineCounts: lineCounts,
+      ),
     );
   }
 
