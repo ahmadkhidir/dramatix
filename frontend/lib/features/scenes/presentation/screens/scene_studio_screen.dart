@@ -112,7 +112,8 @@ String _formatDuration(int s) {
 // ---------------------------------------------------------------------------
 
 class SceneStudioScreen extends StatefulWidget {
-  const SceneStudioScreen({super.key, required this.storyId, this.initialSceneId});
+  const SceneStudioScreen(
+      {super.key, required this.storyId, this.initialSceneId});
   final String storyId;
 
   /// If provided, the studio opens with this scene selected.
@@ -191,8 +192,8 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
         }
         // Jump to initial scene if provided.
         if (widget.initialSceneId != null) {
-          final idx = _scenes.indexWhere(
-              (s) => s.sceneId == widget.initialSceneId);
+          final idx =
+              _scenes.indexWhere((s) => s.sceneId == widget.initialSceneId);
           if (idx != -1) _currentIndex = idx;
         }
       });
@@ -262,9 +263,7 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
       }
     }
     if (counts.isEmpty) return null;
-    return counts.entries
-        .reduce((a, b) => a.value >= b.value ? a : b)
-        .key;
+    return counts.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
   }
 
   void _quickSwitch(String charId) {
@@ -446,8 +445,7 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
 
   /// Opens a bottom modal to add a new scene or edit an existing one.
   void _openSceneForm({scene_model.Scene? scene}) {
-    final allChars =
-        _characters.values.toList();
+    final allChars = _characters.values.toList();
 
     showModalBottomSheet(
       context: context,
@@ -514,8 +512,7 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(
-                backgroundColor: AppColors.errorRed),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.errorRed),
             child: const Text('Delete'),
           ),
         ],
@@ -602,8 +599,8 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
             context: context,
             builder: (ctx) => AlertDialog(
               title: const Text('Replace existing scenes?'),
-              content: const Text(
-                  'Auto-plan will replace all existing scenes.'),
+              content:
+                  const Text('Auto-plan will replace all existing scenes.'),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx, false),
@@ -625,8 +622,7 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
     });
 
     try {
-      final charIds =
-          _characters.values.map((c) => c.characterId).toList();
+      final charIds = _characters.values.map((c) => c.characterId).toList();
       await _sceneRepo.autoPlan(
         storyId: widget.storyId,
         premise: '', // Backend reads from the story record.
@@ -651,8 +647,8 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Unsaved Changes'),
-        content:
-            const Text('You have unsaved dialogue changes. Save before switching?'),
+        content: const Text(
+            'You have unsaved dialogue changes. Save before switching?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -783,9 +779,8 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
             Text(
               'Outline your scenes in the Scene Planner\nbefore building them here.',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6)),
             ),
             const SizedBox(height: 16),
             OutlinedButton.icon(
@@ -896,14 +891,12 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
             children: [
               Icon(Icons.chat_bubble_outline,
                   size: 48,
-                  color: theme.colorScheme.onSurface
-                      .withValues(alpha: 0.15)),
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.15)),
               const SizedBox(height: 12),
               Text(
                 'Write the first line.\nWho\'s speaking?',
                 style: theme.textTheme.bodyLarge?.copyWith(
-                  color: theme.colorScheme.onSurface
-                      .withValues(alpha: 0.5),
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -941,10 +934,8 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
             onSpeakerChanged: (v) => setState(() => line.speakerId = v),
             onTextChanged: (v) => setState(() => line.lineText = v),
             onEmotionChanged: (v) => setState(() => line.emotion = v),
-            onPauseBeforeChanged: (v) =>
-                setState(() => line.pauseBeforeMs = v),
-            onPauseAfterChanged: (v) =>
-                setState(() => line.pauseAfterMs = v),
+            onPauseBeforeChanged: (v) => setState(() => line.pauseBeforeMs = v),
+            onPauseAfterChanged: (v) => setState(() => line.pauseAfterMs = v),
             onDelete: () => _deleteLine(i),
             onPreviewVoice: () => _voicePreview(i),
             isPreviewPlaying: _previewPlayingKey == line.key.toString(),
@@ -1020,8 +1011,7 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
                           ? const SizedBox(
                               width: 16,
                               height: 16,
-                              child:
-                                  CircularProgressIndicator(strokeWidth: 2),
+                              child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.save_outlined, size: 18),
                       label: const Text('Save'),
@@ -1087,9 +1077,7 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
                         final sc = _scenes[i];
                         final isActive = i == _currentIndex;
                         final hasDialogue =
-                            (_dialogueStates[sc.sceneId]
-                                    ?.isNotEmpty ??
-                                false);
+                            (_dialogueStates[sc.sceneId]?.isNotEmpty ?? false);
                         return _drawerSceneRow(
                           key: ValueKey(sc.sceneId),
                           theme: theme,
@@ -1105,8 +1093,7 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
             const Divider(height: 1),
 
             // ── Characters + Details below ──────────────────────
-            _buildDrawerBottomSheet(theme, chars, active, duration,
-                lineCount),
+            _buildDrawerBottomSheet(theme, chars, active, duration, lineCount),
           ],
         ),
       ),
@@ -1126,17 +1113,14 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
                   ? const SizedBox(
                       width: 14,
                       height: 14,
-                      child:
-                          CircularProgressIndicator(strokeWidth: 2),
+                      child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.auto_awesome, size: 16),
-              label: Text(
-                  _autoPlanning ? 'Planning...' : 'Auto-Plan'),
+              label: Text(_autoPlanning ? 'Planning...' : 'Auto-Plan'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.stageGold,
                 minimumSize: const Size(0, 38),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
               ),
             ),
           ),
@@ -1152,8 +1136,7 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
               label: const Text('Add Scene'),
               style: FilledButton.styleFrom(
                 minimumSize: const Size(0, 38),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
               ),
             ),
           ),
@@ -1170,8 +1153,7 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.list_alt,
-                size: 40,
-                color: AppColors.sceneGray.withValues(alpha: 0.3)),
+                size: 40, color: AppColors.sceneGray.withValues(alpha: 0.3)),
             const SizedBox(height: 8),
             Text('No scenes yet',
                 style: theme.textTheme.bodyMedium
@@ -1179,8 +1161,7 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
             const SizedBox(height: 4),
             Text('Use Auto-Plan or Add Scene above.',
                 style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.sceneGray,
-                    fontStyle: FontStyle.italic)),
+                    color: AppColors.sceneGray, fontStyle: FontStyle.italic)),
           ],
         ),
       ),
@@ -1200,8 +1181,7 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           // ── Characters ───────────────────────────────────────
-          _drawerSectionLabel(theme,
-              'Characters', Icons.people_outline,
+          _drawerSectionLabel(theme, 'Characters', Icons.people_outline,
               '${chars.length} in scene'),
           const SizedBox(height: 6),
           if (chars.isEmpty)
@@ -1257,8 +1237,7 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
                 width: 26,
                 height: 26,
                 decoration: BoxDecoration(
-                  color: AppColors.dramaticCrimson
-                      .withValues(alpha: 0.08),
+                  color: AppColors.dramaticCrimson.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(7),
                 ),
                 alignment: Alignment.center,
@@ -1292,25 +1271,21 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
           Row(
             children: [
               const SizedBox(width: 2),
-              Icon(Icons.mood, size: 15,
-                  color: _moodColor(active.mood)),
+              Icon(Icons.mood, size: 15, color: _moodColor(active.mood)),
               const SizedBox(width: 8),
               Text('Mood',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                      color: AppColors.sceneGray)),
+                  style: theme.textTheme.labelSmall
+                      ?.copyWith(color: AppColors.sceneGray)),
               const Spacer(),
-              if (active.mood != null &&
-                  active.mood!.isNotEmpty)
+              if (active.mood != null && active.mood!.isNotEmpty)
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 10, vertical: 3),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                   decoration: BoxDecoration(
-                    color: _moodColor(active.mood)
-                        .withValues(alpha: 0.1),
+                    color: _moodColor(active.mood).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: _moodColor(active.mood)
-                          .withValues(alpha: 0.25),
+                      color: _moodColor(active.mood).withValues(alpha: 0.25),
                     ),
                   ),
                   child: Text(
@@ -1339,8 +1314,7 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: AppColors.sceneGray
-                    .withValues(alpha: 0.04),
+                color: AppColors.sceneGray.withValues(alpha: 0.04),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(
@@ -1355,11 +1329,8 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
                                 size: 13, color: AppColors.sceneGray),
                             const SizedBox(width: 4),
                             Text('In',
-                                style: theme
-                                    .textTheme.labelSmall
-                                    ?.copyWith(
-                                        color: AppColors.sceneGray,
-                                        fontSize: 10)),
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                    color: AppColors.sceneGray, fontSize: 10)),
                           ],
                         ),
                         const SizedBox(height: 2),
@@ -1371,12 +1342,10 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
                     ),
                   ),
                   Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: Icon(Icons.arrow_forward,
                         size: 14,
-                        color: AppColors.sceneGray
-                            .withValues(alpha: 0.3)),
+                        color: AppColors.sceneGray.withValues(alpha: 0.3)),
                   ),
                   Expanded(
                     child: Column(
@@ -1388,11 +1357,8 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
                                 size: 13, color: AppColors.sceneGray),
                             const SizedBox(width: 4),
                             Text('Out',
-                                style: theme
-                                    .textTheme.labelSmall
-                                    ?.copyWith(
-                                        color: AppColors.sceneGray,
-                                        fontSize: 10)),
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                    color: AppColors.sceneGray, fontSize: 10)),
                           ],
                         ),
                         const SizedBox(height: 2),
@@ -1418,11 +1384,8 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: _metricCard(
-                    theme,
-                    Icons.menu_book,
-                    '$lineCount ${lineCount == 1 ? "line" : "lines"}',
-                    'Lines'),
+                child: _metricCard(theme, Icons.menu_book,
+                    '$lineCount ${lineCount == 1 ? "line" : "lines"}', 'Lines'),
               ),
             ],
           ),
@@ -1445,8 +1408,8 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
       ),
       child: Column(
         children: [
-          Icon(icon, size: 16,
-              color: AppColors.stageGold.withValues(alpha: 0.7)),
+          Icon(icon,
+              size: 16, color: AppColors.stageGold.withValues(alpha: 0.7)),
           const SizedBox(height: 2),
           Text(
             value,
@@ -1515,15 +1478,15 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
     if (m.contains('joyful') || m.contains('happy') || m.contains('upbeat')) {
       return const Color(0xFFF5A623);
     }
-    if (m.contains('sad') || m.contains('melancholic') ||
+    if (m.contains('sad') ||
+        m.contains('melancholic') ||
         m.contains('somber')) {
       return const Color(0xFF1565C0);
     }
     if (m.contains('romantic') || m.contains('loving')) {
       return const Color(0xFFC2185B);
     }
-    if (m.contains('peaceful') || m.contains('calm') ||
-        m.contains('serene')) {
+    if (m.contains('peaceful') || m.contains('calm') || m.contains('serene')) {
       return const Color(0xFF2E7D32);
     }
     if (m.contains('mysterious') || m.contains('suspense')) {
@@ -1584,16 +1547,14 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
           IconButton(
             icon: const Icon(Icons.close, size: 20),
             visualDensity: VisualDensity.compact,
-            onPressed: () =>
-                _scaffoldKey.currentState?.closeEndDrawer(),
+            onPressed: () => _scaffoldKey.currentState?.closeEndDrawer(),
           ),
         ],
       ),
     );
   }
 
-  Widget _drawerSectionLabel(
-      ThemeData theme, String label, IconData icon,
+  Widget _drawerSectionLabel(ThemeData theme, String label, IconData icon,
       [String? subtitle]) {
     return Row(
       children: [
@@ -1645,8 +1606,7 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
             _goToScene(index);
           },
           child: Padding(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
             child: Row(
               children: [
                 // Drag handle
@@ -1673,8 +1633,7 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
                   child: Text(
                     '${scene.index + 1}',
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color:
-                          isActive ? Colors.white : AppColors.sceneGray,
+                      color: isActive ? Colors.white : AppColors.sceneGray,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -1689,9 +1648,8 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
                       Text(
                         scene.title ?? 'Scene ${scene.index + 1}',
                         style: theme.textTheme.labelMedium?.copyWith(
-                          fontWeight: isActive
-                              ? FontWeight.w700
-                              : FontWeight.w500,
+                          fontWeight:
+                              isActive ? FontWeight.w700 : FontWeight.w500,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -1723,8 +1681,8 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
                   icon: const Icon(Icons.edit_outlined, size: 16),
                   visualDensity: VisualDensity.compact,
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                      minWidth: 28, minHeight: 28),
+                  constraints:
+                      const BoxConstraints(minWidth: 28, minHeight: 28),
                   tooltip: 'Edit scene',
                   onPressed: () {
                     _scaffoldKey.currentState?.closeEndDrawer();
@@ -1737,8 +1695,8 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
                   icon: const Icon(Icons.more_vert, size: 16),
                   color: AppColors.sceneGray,
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                      minWidth: 28, minHeight: 28),
+                  constraints:
+                      const BoxConstraints(minWidth: 28, minHeight: 28),
                   tooltip: 'Scene actions',
                   onSelected: (v) {
                     switch (v) {
@@ -1777,8 +1735,7 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
                             size: 18, color: AppColors.errorRed),
                         SizedBox(width: 8),
                         Text('Delete Scene',
-                            style:
-                                TextStyle(color: AppColors.errorRed)),
+                            style: TextStyle(color: AppColors.errorRed)),
                       ]),
                     ),
                   ],
@@ -1805,21 +1762,18 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
             _quickSwitch(ch.characterId);
           },
           child: Padding(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
               children: [
                 CircleAvatar(
                   radius: 14,
-                  backgroundColor: AppColors.dramaticCrimson
-                      .withValues(alpha: 0.12),
+                  backgroundColor:
+                      AppColors.dramaticCrimson.withValues(alpha: 0.12),
                   backgroundImage:
                       avatarUrl != null ? NetworkImage(avatarUrl) : null,
                   child: avatarUrl == null
                       ? Text(
-                          ch.name.isNotEmpty
-                              ? ch.name[0].toUpperCase()
-                              : '?',
+                          ch.name.isNotEmpty ? ch.name[0].toUpperCase() : '?',
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: AppColors.dramaticCrimson,
                             fontWeight: FontWeight.bold,
@@ -1876,8 +1830,7 @@ class _GenerateModal extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        borderRadius:
-            const BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.65,
@@ -1902,16 +1855,14 @@ class _GenerateModal extends StatelessWidget {
 
             // ── Header ──────────────────────────────────────────
             Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
               child: Row(
                 children: [
                   Container(
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: AppColors.dramaticCrimson
-                          .withValues(alpha: 0.12),
+                      color: AppColors.dramaticCrimson.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     alignment: Alignment.center,
@@ -1939,10 +1890,9 @@ class _GenerateModal extends StatelessWidget {
                           children: [
                             Text(
                               _formatDuration(durationSec),
-                              style: theme.textTheme.labelSmall
-                                  ?.copyWith(
-                                      color: AppColors.stageGold,
-                                      fontWeight: FontWeight.w600),
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                  color: AppColors.stageGold,
+                                  fontWeight: FontWeight.w600),
                             ),
                             const SizedBox(width: 8),
                             Text(
@@ -1970,12 +1920,10 @@ class _GenerateModal extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppColors.dramaticCrimson
-                          .withValues(alpha: 0.04),
+                      color: AppColors.dramaticCrimson.withValues(alpha: 0.04),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: AppColors.dramaticCrimson
-                            .withValues(alpha: 0.1),
+                        color: AppColors.dramaticCrimson.withValues(alpha: 0.1),
                       ),
                     ),
                     child: Column(
@@ -1989,23 +1937,20 @@ class _GenerateModal extends StatelessWidget {
                             Text(
                               'Cost Estimate',
                               style: theme.textTheme.labelLarge
-                                  ?.copyWith(
-                                      fontWeight: FontWeight.w600),
+                                  ?.copyWith(fontWeight: FontWeight.w600),
                             ),
                           ],
                         ),
                         const SizedBox(height: 12),
-                        _costRow(theme, 'Scene image (Stage 1)',
-                            '0.2 credits'),
+                        _costRow(theme, 'Scene image (Stage 1)', '0.2 credits'),
                         const SizedBox(height: 6),
-                        _costRow(theme, 'Video generation (Stage 2)',
-                            '0.5 credits'),
+                        _costRow(
+                            theme, 'Video generation (Stage 2)', '0.5 credits'),
                         const SizedBox(height: 6),
-                        _costRow(theme, 'Continuity + processing',
-                            '0.3 credits'),
+                        _costRow(
+                            theme, 'Continuity + processing', '0.3 credits'),
                         const Divider(height: 16),
-                        _costRow(theme, 'Total estimated',
-                            '1 credit',
+                        _costRow(theme, 'Total estimated', '1 credit',
                             bold: true),
                       ],
                     ),
@@ -2034,8 +1979,7 @@ class _GenerateModal extends StatelessWidget {
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.dramaticCrimson,
                         foregroundColor: Colors.white,
-                        textStyle:
-                            theme.textTheme.labelLarge?.copyWith(
+                        textStyle: theme.textTheme.labelLarge?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -2048,16 +1992,14 @@ class _GenerateModal extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppColors.sceneGray
-                          .withValues(alpha: 0.05),
+                      color: AppColors.sceneGray.withValues(alpha: 0.05),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
                       children: [
                         Icon(Icons.hourglass_empty,
                             size: 20,
-                            color: AppColors.sceneGray
-                                .withValues(alpha: 0.4)),
+                            color: AppColors.sceneGray.withValues(alpha: 0.4)),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
@@ -2104,8 +2046,7 @@ class _GenerateModal extends StatelessWidget {
                           ),
                         );
                       },
-                      icon:
-                          const Icon(Icons.ios_share, size: 18),
+                      icon: const Icon(Icons.ios_share, size: 18),
                       label: const Text('Export Story'),
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(double.infinity, 44),
@@ -2129,20 +2070,18 @@ class _GenerateModal extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: (bold
-                    ? theme.textTheme.bodyMedium
-                    : theme.textTheme.bodySmall)
-                ?.copyWith(
+            style:
+                (bold ? theme.textTheme.bodyMedium : theme.textTheme.bodySmall)
+                    ?.copyWith(
               fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
             ),
           ),
         ),
         Text(
           value,
-          style: (bold
-                  ? theme.textTheme.labelMedium
-                  : theme.textTheme.labelSmall)
-              ?.copyWith(
+          style:
+              (bold ? theme.textTheme.labelMedium : theme.textTheme.labelSmall)
+                  ?.copyWith(
             fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
             color: bold ? AppColors.dramaticCrimson : AppColors.sceneGray,
           ),
@@ -2242,9 +2181,7 @@ class _SceneFormModalState extends State<_SceneFormModal> {
           widget.scene!.sceneId,
           title: title,
           setting: setting.isNotEmpty ? setting : null,
-          mood: _moodCtrl.text.trim().isNotEmpty
-              ? _moodCtrl.text.trim()
-              : null,
+          mood: _moodCtrl.text.trim().isNotEmpty ? _moodCtrl.text.trim() : null,
           charactersPresent: _selectedCharIds,
           transitionIn: _transInCtrl.text.trim().isNotEmpty
               ? _transInCtrl.text.trim()
@@ -2261,9 +2198,7 @@ class _SceneFormModalState extends State<_SceneFormModal> {
           storyId: widget.storyId,
           title: title,
           setting: setting.isNotEmpty ? setting : null,
-          mood: _moodCtrl.text.trim().isNotEmpty
-              ? _moodCtrl.text.trim()
-              : null,
+          mood: _moodCtrl.text.trim().isNotEmpty ? _moodCtrl.text.trim() : null,
           charactersPresent:
               _selectedCharIds.isNotEmpty ? _selectedCharIds : null,
           transitionIn: _transInCtrl.text.trim().isNotEmpty
@@ -2299,8 +2234,7 @@ class _SceneFormModalState extends State<_SceneFormModal> {
       ),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        borderRadius:
-            const BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: SafeArea(
         top: false,
@@ -2319,8 +2253,7 @@ class _SceneFormModalState extends State<_SceneFormModal> {
               ),
             ),
             Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Row(
                 children: [
                   Text(label,
@@ -2379,8 +2312,7 @@ class _SceneFormModalState extends State<_SceneFormModal> {
                     textInputAction: TextInputAction.next,
                   ),
                   const SizedBox(height: 16),
-                  Text('Characters Present',
-                      style: theme.textTheme.labelLarge),
+                  Text('Characters Present', style: theme.textTheme.labelLarge),
                   const SizedBox(height: 8),
                   if (widget.characters.isEmpty)
                     Text('No characters in this story yet.',

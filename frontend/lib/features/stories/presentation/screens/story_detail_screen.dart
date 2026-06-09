@@ -479,6 +479,8 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
     final isDraft = story.status == StoryStatus.draft;
     final isReady = story.status == StoryStatus.completed;
     final isFailed = story.status == StoryStatus.failed;
+    /// Show editing actions for all statuses except completed.
+    final canEdit = !isReady;
 
     return RefreshIndicator(
       onRefresh: _fetchStory,
@@ -570,7 +572,6 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                   avatar: const Icon(Icons.edit, size: 16),
                   label: const Text('Edit Story'),
                   onPressed: () {
-                    // Future: reopen wizard. For now, edit title inline.
                     _showEditDialog();
                   },
                 ),
@@ -589,6 +590,8 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                       : 'Generate Cast',),
                   onPressed: _generatingCharacters ? null : _generateCharacters,
                 ),
+              ],
+              if (canEdit)
                 ActionChip(
                   avatar: const Icon(Icons.movie_creation_outlined, size: 16),
                   label: const Text('Scene Studio'),
@@ -598,7 +601,6 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                     },);
                   },
                 ),
-              ],
               if (isReady) ...[
                 ActionChip(
                   avatar: const Icon(Icons.play_arrow, size: 16),
@@ -770,14 +772,12 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                           size: 32, color: AppColors.sceneGray,),
                       const SizedBox(height: 8),
                       Text(
-                        isDraft
-                            ? 'Add characters to your story'
-                            : 'No characters yet',
+                        'No characters yet',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: AppColors.sceneGray,
                         ),
                       ),
-                      if (isDraft) ...[
+                      if (canEdit) ...[
                         const SizedBox(height: 12),
                         OutlinedButton.icon(
                           onPressed: () => context
@@ -819,8 +819,8 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
           // Scenes section
           _SectionHeader(
             title: 'Scenes',
-            action: isDraft ? 'Studio' : null,
-            onAction: isDraft
+            action: canEdit ? 'Studio' : null,
+            onAction: canEdit
                 ? () => context.pushNamed('sceneStudio',
                     pathParameters: {'storyId': widget.storyId},)
                 : null,
@@ -880,14 +880,12 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                           size: 32, color: AppColors.sceneGray,),
                       const SizedBox(height: 8),
                       Text(
-                        isDraft
-                            ? 'Build your story\'s scenes'
-                            : 'No scenes defined',
+                        'No scenes defined',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: AppColors.sceneGray,
                         ),
                       ),
-                      if (isDraft) ...[
+                      if (canEdit) ...[
                         const SizedBox(height: 12),
                         OutlinedButton.icon(
                           onPressed: () => context.pushNamed('sceneStudio',
