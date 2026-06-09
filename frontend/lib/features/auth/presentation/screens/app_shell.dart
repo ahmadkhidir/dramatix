@@ -5,6 +5,7 @@
 /// (each branch's widget tree stays alive when switching tabs).
 ///
 /// See docs/Dramatix/screens.md for the four-tab app shell layout.
+library;
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -70,7 +71,7 @@ class TabPlaceholderScreen extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.construction, size: 64, color: AppColors.sceneGray),
+            const Icon(Icons.construction, size: 64, color: AppColors.sceneGray),
             const SizedBox(height: 16),
             Text(
               title,

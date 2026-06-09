@@ -147,7 +147,7 @@ class CharacterRepository {
       'image_url': imageUrl,
       'image_type': imageType,
       'generated_by': generatedBy,
-    });
+    },);
     return CharacterRef.fromJson(data);
   }
 

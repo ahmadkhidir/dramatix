@@ -11,7 +11,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:dramatix/core/domain/entities/character.dart';
-import 'package:dramatix/core/network/api_client.dart';
 import 'package:dramatix/core/theme/app_colors.dart';
 import 'package:dramatix/core/widgets/character_card.dart';
 import 'package:dramatix/features/characters/data/repositories/character_repository.dart';
@@ -276,7 +275,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
       personalityTraits: _selectedTraits.toList(),
       relationships: _relationshipController.text.trim().isNotEmpty
           ? [
-              {'note': _relationshipController.text.trim()}
+              {'note': _relationshipController.text.trim()},
             ]
           : [],
       isCastMember: _saveToCastLibrary,
@@ -385,7 +384,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
               if (canGenerate)
                 ListTile(
                   leading: const Icon(Icons.auto_awesome,
-                      color: AppColors.stageGold),
+                      color: AppColors.stageGold,),
                   title: const Text('AI Generate'),
                   subtitle:
                       const Text('Generate a character from the story premise'),
@@ -754,7 +753,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
         onSelected: (selected) {
           setState(() => _selectedRole = selected ? role : null);
         },
-      ));
+      ),);
     }
     // Show custom role as a selected chip if present
     if (_selectedRole != null && !kRoles.contains(_selectedRole!)) {
@@ -764,7 +763,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
         onSelected: (_) {
           setState(() => _selectedRole = null);
         },
-      ));
+      ),);
     }
     return chips;
   }
@@ -780,7 +779,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
         onSelected: (selected) {
           setState(() => _selectedTone = selected ? tone : null);
         },
-      ));
+      ),);
     }
     // Show custom tone as a selected chip if present
     if (_selectedTone != null && !kVoiceTones.contains(_selectedTone!)) {
@@ -790,7 +789,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
         onSelected: (_) {
           setState(() => _selectedTone = null);
         },
-      ));
+      ),);
     }
     return chips;
   }
@@ -841,7 +840,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
             }
           });
         },
-      ));
+      ),);
     }
     // Custom traits
     for (final trait in _selectedTraits) {
@@ -852,7 +851,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
           onSelected: (_) {
             setState(() => _selectedTraits.remove(trait));
           },
-        ));
+        ),);
       }
     }
     return chips;
@@ -902,7 +901,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.error_outline, size: 48, color: AppColors.errorRed),
+            const Icon(Icons.error_outline, size: 48, color: AppColors.errorRed),
             const SizedBox(height: 16),
             Text(_error!, textAlign: TextAlign.center),
             const SizedBox(height: 16),
@@ -923,7 +922,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.people_outline, size: 64, color: AppColors.sceneGray),
+            const Icon(Icons.people_outline, size: 64, color: AppColors.sceneGray),
             const SizedBox(height: 16),
             Text(
               'No characters yet',
@@ -956,7 +955,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
                       )
                     : const Icon(Icons.auto_awesome),
                 label: Text(
-                    _isGenerating ? 'Generating...' : 'Generate Characters'),
+                    _isGenerating ? 'Generating...' : 'Generate Characters',),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.stageGold,
                 ),
@@ -1005,7 +1004,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
                       )
                     : const Icon(Icons.auto_awesome, size: 18),
                 label: Text(
-                    _isGenerating ? 'Generating...' : 'Generate Characters'),
+                    _isGenerating ? 'Generating...' : 'Generate Characters',),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.stageGold,
                 ),
@@ -1248,7 +1247,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
 
           // Accent dropdown
           DropdownButtonFormField<String>(
-            value: _selectedAccent,
+            initialValue: _selectedAccent,
             decoration: const InputDecoration(
               labelText: 'Accent',
               border: OutlineInputBorder(),
@@ -1332,7 +1331,7 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
             ),
             value: _saveToCastLibrary,
             onChanged: (v) => setState(() => _saveToCastLibrary = v),
-            activeColor: AppColors.dramaticCrimson,
+            activeThumbColor: AppColors.dramaticCrimson,
             contentPadding: EdgeInsets.zero,
           ),
           const SizedBox(height: 12),
@@ -1361,13 +1360,13 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
             ? _characters[_selectedIndex!]
             : null;
     final refs = character?.referenceImages ?? [];
-    final totalSlots = 1; // MAX_REFS_PER_CHARACTER
+    const totalSlots = 1; // MAX_REFS_PER_CHARACTER
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Reference Images (${refs.length}/$totalSlots)',
-            style: theme.textTheme.bodySmall),
+            style: theme.textTheme.bodySmall,),
         const SizedBox(height: 8),
         Row(
           children: List.generate(totalSlots, (index) {
@@ -1641,8 +1640,8 @@ class _CastLibraryPickerDialogState extends State<_CastLibraryPickerDialog> {
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.people_outline,
-                                      size: 48, color: AppColors.sceneGray),
+                                  const Icon(Icons.people_outline,
+                                      size: 48, color: AppColors.sceneGray,),
                                   const SizedBox(height: 12),
                                   Text(
                                     _searchController.text.isNotEmpty

@@ -281,7 +281,7 @@ class _DialogueEditorScreenState extends State<DialogueEditorScreen> {
         speakerId: speakerId,
         lineText: '',
         emotion: emotion,
-      ));
+      ),);
     });
   }
 
@@ -471,12 +471,12 @@ class _DialogueEditorScreenState extends State<DialogueEditorScreen> {
       _saveDialogue().then((_) {
         if (mounted) {
           context.pushNamed('storyReview',
-              pathParameters: {'storyId': widget.storyId});
+              pathParameters: {'storyId': widget.storyId},);
         }
       });
     } else {
       context.pushNamed('storyReview',
-          pathParameters: {'storyId': widget.storyId});
+          pathParameters: {'storyId': widget.storyId},);
     }
   }
 
@@ -572,16 +572,16 @@ class _DialogueEditorScreenState extends State<DialogueEditorScreen> {
           children: [
             Icon(Icons.error_outline,
                 size: 48,
-                color: theme.colorScheme.error.withValues(alpha: 0.5)),
+                color: theme.colorScheme.error.withValues(alpha: 0.5),),
             const SizedBox(height: 16),
             Text('Something went wrong',
-                style: theme.textTheme.titleMedium),
+                style: theme.textTheme.titleMedium,),
             const SizedBox(height: 8),
             Text(_errorMessage!,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: AppColors.sceneGray,
-                )),
+                ),),
             const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: _loadData,
@@ -603,10 +603,10 @@ class _DialogueEditorScreenState extends State<DialogueEditorScreen> {
           children: [
             Icon(Icons.menu_book_outlined,
                 size: 64,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.2)),
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.2),),
             const SizedBox(height: 16),
             Text('No Scenes Yet',
-                style: theme.textTheme.headlineSmall),
+                style: theme.textTheme.headlineSmall,),
             const SizedBox(height: 8),
             Text(
               'Plan your scenes in the Scene Planner before\n'
@@ -762,7 +762,7 @@ class _DialogueEditorScreenState extends State<DialogueEditorScreen> {
                         size: 12,
                         color: isActive
                             ? AppColors.stageGold
-                            : AppColors.sceneGray),
+                            : AppColors.sceneGray,),
                   ],
                 ],
               ),
@@ -838,8 +838,8 @@ class _DialogueEditorScreenState extends State<DialogueEditorScreen> {
       child: Row(
         children: [
           if (scene.settingSummary.isNotEmpty) ...[
-            Icon(Icons.location_on_outlined,
-                size: 14, color: AppColors.sceneGray),
+            const Icon(Icons.location_on_outlined,
+                size: 14, color: AppColors.sceneGray,),
             const SizedBox(width: 4),
             Flexible(
               child: Text(
@@ -852,7 +852,7 @@ class _DialogueEditorScreenState extends State<DialogueEditorScreen> {
             ),
             const SizedBox(width: 12),
           ],
-          Icon(Icons.people_outline, size: 14, color: AppColors.sceneGray),
+          const Icon(Icons.people_outline, size: 14, color: AppColors.sceneGray),
           const SizedBox(width: 4),
           Text(
             '${_currentSceneChars.length}',
@@ -869,7 +869,7 @@ class _DialogueEditorScreenState extends State<DialogueEditorScreen> {
           ),
           if (duration > 0) ...[
             const SizedBox(width: 12),
-            Icon(Icons.timer_outlined, size: 14, color: AppColors.stageGold),
+            const Icon(Icons.timer_outlined, size: 14, color: AppColors.stageGold),
             const SizedBox(width: 4),
             Text(
               _formatDuration(duration),
@@ -898,10 +898,10 @@ class _DialogueEditorScreenState extends State<DialogueEditorScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.landscape, size: 48,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.2)),
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.2),),
             const SizedBox(height: 12),
             Text('Establishing Shot',
-                style: theme.textTheme.titleMedium),
+                style: theme.textTheme.titleMedium,),
             const SizedBox(height: 4),
             Text(
               'No characters in this scene.\nNo dialogue is needed.',
@@ -923,10 +923,10 @@ class _DialogueEditorScreenState extends State<DialogueEditorScreen> {
           children: [
             Icon(Icons.chat_bubble_outline,
                 size: 48,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.2)),
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.2),),
             const SizedBox(height: 12),
             Text('Write the first line.',
-                style: theme.textTheme.titleMedium),
+                style: theme.textTheme.titleMedium,),
             const SizedBox(height: 4),
             Text(
               'Who\'s speaking?',
@@ -1000,7 +1000,7 @@ class _DialogueEditorScreenState extends State<DialogueEditorScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 const Icon(Icons.timer_outlined, size: 16,
-                    color: AppColors.stageGold),
+                    color: AppColors.stageGold,),
                 const SizedBox(width: 6),
                 Text(
                   'Estimated duration: ${_formatDuration(duration)}',

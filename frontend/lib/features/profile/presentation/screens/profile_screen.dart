@@ -4,6 +4,7 @@
 /// tier, credit balance, connected accounts, and account actions.
 ///
 /// See docs/Dramatix/screens.md#18-profile for full specification.
+library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -12,7 +13,6 @@ import 'package:go_router/go_router.dart';
 import 'package:dramatix/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dramatix/features/auth/presentation/bloc/auth_event.dart';
 import 'package:dramatix/core/domain/entities/user.dart' as user_model;
-import 'package:dramatix/core/network/api_client.dart';
 import 'package:dramatix/core/theme/app_colors.dart';
 import 'package:dramatix/features/profile/data/repositories/user_repository.dart';
 
@@ -356,7 +356,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 24),
 
             // Connected accounts section
-            _SectionHeader(title: 'Connected Accounts'),
+            const _SectionHeader(title: 'Connected Accounts'),
             const SizedBox(height: 8),
             _ConnectedAccountTile(
               platform: 'Apple',
@@ -379,19 +379,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       .any((p) => p.providerId == 'password') ??
                   false,
             ),
-            _ConnectedAccountTile(
+            const _ConnectedAccountTile(
               platform: 'TikTok',
               icon: Icons.music_note_outlined,
               isConnected: false,
               subtitle: 'Coming soon',
             ),
-            _ConnectedAccountTile(
+            const _ConnectedAccountTile(
               platform: 'Instagram',
               icon: Icons.camera_alt_outlined,
               isConnected: false,
               subtitle: 'Coming soon',
             ),
-            _ConnectedAccountTile(
+            const _ConnectedAccountTile(
               platform: 'YouTube',
               icon: Icons.play_circle_outline,
               isConnected: false,
@@ -501,7 +501,7 @@ class _ConnectedAccountTile extends StatelessWidget {
       trailing: isConnected
           ? const Icon(Icons.check_circle, color: AppColors.successGreen, size: 20)
           : const Icon(Icons.add_circle_outline,
-              color: AppColors.sceneGray, size: 20),
+              color: AppColors.sceneGray, size: 20,),
       enabled: isConnected,
     );
   }

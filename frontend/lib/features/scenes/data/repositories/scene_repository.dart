@@ -118,7 +118,7 @@ class SceneRepository {
     final data = await _client.put('/scenes/reorder', body: {
       'story_id': storyId,
       'scene_order': sceneOrder,
-    });
+    },);
     final items = data['items'] as List<dynamic>;
     return items
         .map((e) => Scene.fromJson(e as Map<String, dynamic>))
@@ -226,6 +226,6 @@ class SceneRepository {
       'line_text': lineText,
       'speaker_id': speakerId,
       'emotion': emotion,
-    });
+    },);
   }
 }

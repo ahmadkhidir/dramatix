@@ -48,7 +48,7 @@ class StoryRepository {
       'model_selection': modelSelection,
       'aspect_ratio': aspectRatio,
       'language': language,
-    });
+    },);
     return Story.fromJson(data);
   }
 
@@ -106,6 +106,7 @@ class StoryRepository {
     String? modelSelection,
     String? aspectRatio,
     String? language,
+    String? coverImageUrl,
   }) async {
     final body = <String, dynamic>{};
     if (title != null) body['title'] = title;
@@ -116,6 +117,7 @@ class StoryRepository {
     if (modelSelection != null) body['model_selection'] = modelSelection;
     if (aspectRatio != null) body['aspect_ratio'] = aspectRatio;
     if (language != null) body['language'] = language;
+    if (coverImageUrl != null) body['cover_image_url'] = coverImageUrl;
 
     final data = await _client.patch('/stories/$storyId', body: body);
     return Story.fromJson(data);
@@ -129,6 +131,40 @@ class StoryRepository {
   /// Duplicate a story (deep copy).
   Future<Story> duplicateStory(String storyId) async {
     final data = await _client.post('/stories/$storyId/duplicate');
+    return Story.fromJson(data);
+  }
+
+  // -------------------------------------------------------------------------
+  // Cover image
+  // -------------------------------------------------------------------------
+
+  /// Upload a cover image for a story.
+  ///
+  /// [storyId] is the story UUID.
+  /// [filePath] is the absolute path to the image file on the device.
+  ///
+  /// Returns the updated Story with the new cover_image_url.
+  Future<Story> uploadCoverImage(
+    String storyId,
+    String filePath,
+  ) async {
+    final data = await _client.uploadFile(
+      '/stories/$storyId/cover/upload',
+      filePath: filePath,
+      fieldName: 'file',
+    );
+    return Story.fromJson(data);
+  }
+
+  /// Auto-generate a cover image for a story using AI.
+  ///
+  /// [storyId] is the story UUID.
+  ///
+  /// Returns the updated Story with the generated cover_image_url.
+  Future<Story> generateCoverImage(String storyId) async {
+    final data = await _client.post(
+      '/stories/$storyId/cover/generate',
+    );
     return Story.fromJson(data);
   }
 }

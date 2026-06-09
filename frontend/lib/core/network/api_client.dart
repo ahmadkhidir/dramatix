@@ -91,6 +91,46 @@ class ApiClient {
     }
   }
 
+  /// Upload a file via multipart/form-data POST request.
+  ///
+  /// [path] is appended to the API base URL.
+  /// [filePath] is the absolute path to the file on the device.
+  /// [fieldName] is the form field name (default: "file").
+  ///
+  /// Returns the decoded JSON response body.
+  /// Throws [ApiException] on non-2xx responses.
+  Future<Map<String, dynamic>> uploadFile(
+    String path, {
+    required String filePath,
+    String fieldName = 'file',
+  }) async {
+    final uri = Uri.parse('${AppConfig.apiUrl}$path');
+    final token = await _authRepository.getIdToken();
+
+    final request = http.MultipartRequest('POST', uri)
+      ..files.add(await http.MultipartFile.fromPath(fieldName, filePath))
+      ..headers['Accept'] = 'application/json';
+
+    if (token != null) {
+      request.headers['Authorization'] = 'Bearer $token';
+    }
+
+    final streamedResponse = await request.send();
+    final response = await http.Response.fromStream(streamedResponse);
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      if (response.body.isEmpty) return {};
+      final decoded = json.decode(response.body);
+      if (decoded is Map<String, dynamic>) return decoded;
+      throw ApiException(response.statusCode, 'Expected a JSON object');
+    }
+
+    throw ApiException(
+      response.statusCode,
+      _extractMessage(response.body),
+    );
+  }
+
   // -------------------------------------------------------------------------
   // Internals
   // -------------------------------------------------------------------------

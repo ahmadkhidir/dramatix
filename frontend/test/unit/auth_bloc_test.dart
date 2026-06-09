@@ -200,7 +200,7 @@ void main() {
     blocTest<AuthBloc, AuthState>(
       'dispatches sign-out to repository on AuthSignOut',
       build: () => authBloc,
-      act: (bloc) => bloc.add(AuthSignOut()),
+      act: (bloc) => bloc.add(const AuthSignOut()),
       verify: (_) {
         expect(authRepository.signOutCalls, 1);
       },
@@ -215,12 +215,12 @@ void main() {
         return AuthBloc(authRepository: authRepository);
       },
       act: (bloc) => bloc.add(
-        AuthSignInWithEmail(email: 'test@test.com', password: 'wrong'),
+        const AuthSignInWithEmail(email: 'test@test.com', password: 'wrong'),
       ),
       expect: () => [
         isA<AuthState>()
             .having((s) => s.authError, 'authError',
-                'Incorrect password. Please try again.'),
+                'Incorrect password. Please try again.',),
       ],
     );
 
@@ -231,12 +231,12 @@ void main() {
         return AuthBloc(authRepository: authRepository);
       },
       act: (bloc) => bloc.add(
-        AuthSignUpWithEmail(email: 'test@test.com', password: '123456'),
+        const AuthSignUpWithEmail(email: 'test@test.com', password: '123456'),
       ),
       expect: () => [
         isA<AuthState>()
             .having((s) => s.authError, 'authError',
-                'An account already exists with this email.'),
+                'An account already exists with this email.',),
       ],
     );
 
@@ -249,11 +249,11 @@ void main() {
         );
         return AuthBloc(authRepository: authRepository);
       },
-      act: (bloc) => bloc.add(AuthSignInWithApple()),
+      act: (bloc) => bloc.add(const AuthSignInWithApple()),
       expect: () => [
         isA<AuthState>()
             .having((s) => s.authError, 'authError',
-                'This account has been disabled. Contact support.'),
+                'This account has been disabled. Contact support.',),
       ],
     );
 
@@ -266,7 +266,7 @@ void main() {
         );
         return AuthBloc(authRepository: authRepository);
       },
-      act: (bloc) => bloc.add(AuthSignInWithGoogle()),
+      act: (bloc) => bloc.add(const AuthSignInWithGoogle()),
       // No state change emitted — cancellation is a no-op
       expect: () => [],
     );
@@ -276,7 +276,7 @@ void main() {
     blocTest<AuthBloc, AuthState>(
       'marks onboarding complete and persists via repository',
       build: () => authBloc,
-      act: (bloc) => bloc.add(AuthCompleteOnboarding()),
+      act: (bloc) => bloc.add(const AuthCompleteOnboarding()),
       expect: () => [
         isA<AuthState>()
             .having((s) => s.isNewUser, 'isNewUser', false),
@@ -292,7 +292,7 @@ void main() {
       'clears auth error on AuthClearError',
       build: () => authBloc,
       seed: () => const AuthState(authError: 'Some error'),
-      act: (bloc) => bloc.add(AuthClearError()),
+      act: (bloc) => bloc.add(const AuthClearError()),
       expect: () => [
         isA<AuthState>()
             .having((s) => s.authError, 'authError', isNull),
@@ -324,7 +324,7 @@ void main() {
       expect: () => [
         isA<AuthState>()
             .having((s) => s.authError, 'authError',
-                'No account found with this email.'),
+                'No account found with this email.',),
       ],
     );
   });

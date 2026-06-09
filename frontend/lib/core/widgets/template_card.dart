@@ -76,7 +76,7 @@ class TemplateCardWidget extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                Icon(Icons.star, size: 12, color: AppColors.stageGold),
+                const Icon(Icons.star, size: 12, color: AppColors.stageGold),
                 const SizedBox(width: 2),
                 Text(
                   '${template.estimatedCredits}',

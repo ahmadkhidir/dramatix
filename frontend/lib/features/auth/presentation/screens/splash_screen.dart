@@ -4,6 +4,7 @@
 /// Checks Firebase Auth session and auto-routes accordingly:
 ///   - Authenticated → Dashboard
 ///   - Not authenticated → Sign In
+library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';

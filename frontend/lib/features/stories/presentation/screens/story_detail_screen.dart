@@ -1,6 +1,7 @@
 /// Story Detail — view and manage a single story.
 ///
 /// Shows:
+/// - Cover image hero (upload, generate, or placeholder)
 /// - Header: title, status badge, last-modified
 /// - Action bar: Edit, Cast Characters, Plan Scenes, Duplicate, Delete
 /// - Metadata: genre, model, aspect ratio, language
@@ -9,11 +10,14 @@
 /// - Credit breakdown placeholder
 ///
 /// See docs/Dramatix/screens.md#15-story-detail.
+library;
+
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 
 import 'package:dramatix/core/domain/entities/character.dart';
 import 'package:dramatix/core/domain/entities/story.dart';
@@ -24,6 +28,7 @@ import 'package:dramatix/features/stories/data/repositories/story_repository.dar
 import 'package:dramatix/core/widgets/character_card.dart';
 import 'package:dramatix/core/widgets/model_chip.dart';
 import 'package:dramatix/core/widgets/status_badge.dart';
+import 'package:dramatix/core/widgets/story_card.dart' show buildStoryThumbnail;
 
 class StoryDetailScreen extends StatefulWidget {
   final String storyId;
@@ -46,6 +51,11 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
 
   // AI character generation state
   bool _generatingCharacters = false;
+
+  // Cover image
+  bool _generatingCover = false;
+
+  final _imagePicker = ImagePicker();
 
   @override
   void initState() {
@@ -209,6 +219,182 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
     return DateFormat('MMM d, yyyy · h:mm a').format(dt.toLocal());
   }
 
+  // -------------------------------------------------------------------------
+  // Cover image actions
+  // -------------------------------------------------------------------------
+
+  void _showCoverOptions() {
+    showModalBottomSheet(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text(
+                'Cover Image',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Upload from Gallery'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickAndUploadCover(ImageSource.gallery);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt),
+              title: const Text('Take a Photo'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickAndUploadCover(ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.auto_awesome),
+              title: const Text('Generate Cover (0.5 credits)'),
+              subtitle: const Text('AI-generated from premise & genre'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _generateCover();
+              },
+            ),
+            if (_story?.coverImageUrl != null)
+              ListTile(
+                leading:
+                    const Icon(Icons.delete_outline, color: AppColors.errorRed),
+                title: const Text(
+                  'Remove Cover',
+                  style: TextStyle(color: AppColors.errorRed),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _removeCover();
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickAndUploadCover(ImageSource source) async {
+    try {
+      final picked = await _imagePicker.pickImage(
+        source: source,
+        maxWidth: 1200,
+        maxHeight: 800,
+      );
+      if (picked == null || !mounted) return;
+
+      final updated = await context.read<StoryRepository>().uploadCoverImage(
+            widget.storyId,
+            picked.path,
+          );
+      setState(() => _story = updated);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to upload cover: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _generateCover() async {
+    setState(() => _generatingCover = true);
+    try {
+      final updated = await context.read<StoryRepository>().generateCoverImage(
+            widget.storyId,
+          );
+      if (mounted) {
+        setState(() {
+          _story = updated;
+          _generatingCover = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _generatingCover = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Cover generation failed: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _removeCover() async {
+    try {
+      final updated = await context.read<StoryRepository>().updateStory(
+            widget.storyId,
+            coverImageUrl: '', // Clear the cover URL
+          );
+      if (mounted) setState(() => _story = updated);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to remove cover')),
+        );
+      }
+    }
+  }
+
+  Widget _buildCoverHero(ThemeData theme) {
+    final story = _story;
+    final coverUrl = story?.coverImageUrl;
+
+    // Build the image content using the shared thumbnail widget
+    // which handles HTTP URLs, data URIs, and genre placeholders.
+    final imageContent = buildStoryThumbnail(
+      coverImageUrl: coverUrl,
+      genre: story?.genre,
+      height: 200,
+      iconSize: 48,
+    );
+
+    // If we have a cover URL, overlay a "Change" hint for draft stories
+    if (coverUrl != null && coverUrl.isNotEmpty) {
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          imageContent,
+          if (story?.status == StoryStatus.draft)
+            Positioned(
+              top: 8,
+              right: 8,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.backstageBlack.withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.edit, size: 14, color: AppColors.scriptWhite),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Change',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: AppColors.scriptWhite,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      );
+    }
+
+    // No cover — just the placeholder
+    return imageContent;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -267,6 +453,53 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          // Cover image hero
+          GestureDetector(
+            onTap: _showCoverOptions,
+            child: Container(
+              height: 200,
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: _buildCoverHero(theme),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _generatingCover ? null : _showCoverOptions,
+                    icon: const Icon(Icons.add_a_photo, size: 18),
+                    label: Text(
+                        _story?.coverImageUrl != null ? 'Change Cover' : 'Add Cover',),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _generatingCover ? null : _generateCover,
+                    icon: _generatingCover
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.auto_awesome, size: 18),
+                    label: Text(_generatingCover ? 'Generating...' : 'Generate'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.stageGold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
           // Header section
           Row(
             children: [
@@ -314,14 +547,14 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                   label: const Text('Cast Characters'),
                   onPressed: () {
                     context.pushNamed('characterCreate',
-                        pathParameters: {'storyId': widget.storyId});
+                        pathParameters: {'storyId': widget.storyId},);
                   },
                 ),
                 ActionChip(
                   avatar: const Icon(Icons.auto_awesome, size: 16),
                   label: Text(_generatingCharacters
                       ? 'Generating...'
-                      : 'Generate Cast'),
+                      : 'Generate Cast',),
                   onPressed: _generatingCharacters ? null : _generateCharacters,
                 ),
                 ActionChip(
@@ -330,7 +563,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                   onPressed: () {
                     context.pushNamed('scenePlanner', pathParameters: {
                       'storyId': _story!.storyId,
-                    });
+                    },);
                   },
                 ),
               ],
@@ -383,7 +616,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
           const Divider(height: 32),
 
           // Metadata section
-          _SectionHeader(title: 'Story Details'),
+          const _SectionHeader(title: 'Story Details'),
           const SizedBox(height: 8),
           Card(
             child: Padding(
@@ -421,7 +654,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
 
           // Premise section
           if (story.premise.isNotEmpty) ...[
-            _SectionHeader(title: 'Premise'),
+            const _SectionHeader(title: 'Premise'),
             const SizedBox(height: 8),
             Card(
               child: Padding(
@@ -443,7 +676,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
             action: _cast.isNotEmpty ? 'Edit' : null,
             onAction: _cast.isNotEmpty
                 ? () => context.pushNamed('characterCreate',
-                    pathParameters: {'storyId': widget.storyId})
+                    pathParameters: {'storyId': widget.storyId},)
                 : null,
           ),
           const SizedBox(height: 8),
@@ -501,8 +734,8 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                 child: Center(
                   child: Column(
                     children: [
-                      Icon(Icons.people_outline,
-                          size: 32, color: AppColors.sceneGray),
+                      const Icon(Icons.people_outline,
+                          size: 32, color: AppColors.sceneGray,),
                       const SizedBox(height: 8),
                       Text(
                         isDraft
@@ -518,7 +751,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                           onPressed: () => context
                               .pushNamed('characterCreate', pathParameters: {
                             'storyId': widget.storyId,
-                          }),
+                          },),
                           icon: const Icon(Icons.person_add, size: 18),
                           label: const Text('Cast Characters'),
                         ),
@@ -537,7 +770,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                               : const Icon(Icons.auto_awesome, size: 18),
                           label: Text(_generatingCharacters
                               ? 'Generating...'
-                              : 'Generate Characters'),
+                              : 'Generate Characters',),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColors.stageGold,
                           ),
@@ -560,8 +793,8 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
               child: Center(
                 child: Column(
                   children: [
-                    Icon(Icons.movie_filter_outlined,
-                        size: 32, color: AppColors.sceneGray),
+                    const Icon(Icons.movie_filter_outlined,
+                        size: 32, color: AppColors.sceneGray,),
                     const SizedBox(height: 8),
                     Text(
                       isDraft
@@ -575,7 +808,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                       const SizedBox(height: 12),
                       OutlinedButton.icon(
                         onPressed: () => context.pushNamed('scenePlanner',
-                            pathParameters: {'storyId': widget.storyId}),
+                            pathParameters: {'storyId': widget.storyId},),
                         icon:
                             const Icon(Icons.movie_creation_outlined, size: 18),
                         label: const Text('Plan Scenes'),

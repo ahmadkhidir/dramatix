@@ -244,7 +244,7 @@ class _DialogueLineWidgetState extends State<DialogueLineWidget> {
         // Speaker dropdown
         Expanded(
           child: DropdownButtonFormField<String>(
-            value:
+            initialValue:
                 widget.speakerId.isNotEmpty ? widget.speakerId : null,
             isExpanded: true,
             isDense: true,

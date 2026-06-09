@@ -97,7 +97,7 @@ class CharacterCard extends StatelessWidget {
 
               // Badge: cast member indicator
               if (character.isCastMember)
-                Icon(
+                const Icon(
                   Icons.bookmark,
                   size: 18,
                   color: AppColors.stageGold,
@@ -105,7 +105,7 @@ class CharacterCard extends StatelessWidget {
               const SizedBox(width: 8),
 
               // Chevron
-              Icon(
+              const Icon(
                 Icons.chevron_right,
                 color: AppColors.sceneGray,
                 size: 20,

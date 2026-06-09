@@ -3,6 +3,7 @@
 /// Form fields:
 /// - Title (required)
 /// - Premise (multi-line)
+/// - Cover image (upload from gallery/camera or auto-generate)
 /// - Genre selector (chip row)
 /// - Audience selector (chip row)
 /// - Dialogue style selector (chip row)
@@ -10,13 +11,18 @@
 /// - Aspect ratio segmented control (9:16, 16:9, 1:1 — free tier: only 9:16)
 /// - Language dropdown
 ///
-/// On submit: POST /api/v1/stories → navigate to Character Creator (Wizard Step 2).
+/// On submit: POST /api/v1/stories → optionally upload/generate cover →
+/// navigate to Character Creator (Wizard Step 2).
 ///
 /// See docs/Dramatix/screens.md#6-new-story-setup.
+library;
+
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 
 import 'package:dramatix/core/theme/app_colors.dart';
 import 'package:dramatix/features/stories/data/repositories/story_repository.dart';
@@ -41,8 +47,16 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
   String _aspectRatio = '9:16';
   String _language = 'en';
 
+  // Cover image
+  String? _coverFilePath; // Local file path from gallery/camera
+  String? _coverImageUrl; // Remote URL (after upload or generation)
+  bool _generatingCover = false;
+  String? _createdStoryId; // Set after story is auto-created for cover generation
+
   bool _submitting = false;
   String? _error;
+
+  final _imagePicker = ImagePicker();
 
   static const _genres = [
     'Drama',
@@ -108,24 +122,42 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
     });
 
     try {
-      final story = await context.read<StoryRepository>().createStory(
-            title: title,
-            premise: _premiseController.text.trim(),
-            genre: _genre.isNotEmpty ? _genre : null,
-            audience: _audience != 'General' ? _audience : null,
-            dialogueStyle: _dialogueStyle.isNotEmpty ? _dialogueStyle : null,
-            modelSelection: _modelSelection,
-            aspectRatio: _aspectRatio,
-            language: _language,
-          );
+      final repo = context.read<StoryRepository>();
+      late final dynamic story;
 
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('"$title" created!')),
+      // Reuse already-created story if user generated cover first
+      if (_createdStoryId != null) {
+        story = await repo.getStory(_createdStoryId!);
+        if (story == null) {
+          throw Exception('Story not found');
+        }
+      } else {
+        story = await repo.createStory(
+          title: title,
+          premise: _premiseController.text.trim(),
+          genre: _genre.isNotEmpty ? _genre : null,
+          audience: _audience != 'General' ? _audience : null,
+          dialogueStyle: _dialogueStyle.isNotEmpty ? _dialogueStyle : null,
+          modelSelection: _modelSelection,
+          aspectRatio: _aspectRatio,
+          language: _language,
         );
-        // Navigate to Character Creator (Wizard Step 2)
-        context.goNamed('characterCreate',
-            pathParameters: {'storyId': story.storyId});
+      }
+
+      // Upload cover image if a local file was selected
+      if (_coverFilePath != null && mounted) {
+        try {
+          final updated = await context.read<StoryRepository>().uploadCoverImage(
+                story.storyId,
+                _coverFilePath!,
+              );
+          _navigateToCharacterCreator(updated);
+        } catch (_) {
+          // Cover upload failed — proceed with the story anyway
+          _navigateToCharacterCreator(story);
+        }
+      } else {
+        _navigateToCharacterCreator(story);
       }
     } catch (e) {
       if (mounted) {
@@ -133,6 +165,61 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
           _submitting = false;
           _error = 'Could not create story. Please try again.';
         });
+      }
+    }
+  }
+
+  void _navigateToCharacterCreator(dynamic story) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('"${story.title}" created!')),
+    );
+    context.goNamed('characterCreate',
+        pathParameters: {'storyId': story.storyId},);
+  }
+
+  /// Pick a cover image from the device gallery.
+  Future<void> _pickCoverImage() async {
+    try {
+      final picked = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1200,
+        maxHeight: 800,
+      );
+      if (picked != null && mounted) {
+        setState(() {
+          _coverFilePath = picked.path;
+          _coverImageUrl = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not pick image.')),
+        );
+      }
+    }
+  }
+
+  /// Take a cover photo with the device camera.
+  Future<void> _takeCoverPhoto() async {
+    try {
+      final picked = await _imagePicker.pickImage(
+        source: ImageSource.camera,
+        maxWidth: 1200,
+        maxHeight: 800,
+      );
+      if (picked != null && mounted) {
+        setState(() {
+          _coverFilePath = picked.path;
+          _coverImageUrl = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not take photo.')),
+        );
       }
     }
   }
@@ -166,6 +253,233 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
             child: const Text('Discard'),
           ),
         ],
+      ),
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Cover image
+  // -------------------------------------------------------------------------
+
+  Widget _buildCoverImageField(ThemeData theme) {
+    final hasCover = _coverFilePath != null || _coverImageUrl != null;
+
+    return Column(
+      children: [
+        // Cover preview / placeholder
+        GestureDetector(
+          onTap: _showCoverSourceSheet,
+          child: Container(
+            height: 180,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: AppColors.sceneGray.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppColors.sceneGray.withValues(alpha: 0.3),
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: hasCover
+                ? _buildCoverPreview()
+                : _buildCoverPlaceholder(theme),
+          ),
+        ),
+        const SizedBox(height: 8),
+        // Action buttons
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _generatingCover ? null : _showCoverSourceSheet,
+                icon: const Icon(Icons.add_a_photo, size: 18),
+                label: Text(hasCover ? 'Change Cover' : 'Add Cover'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _generatingCover ? null : _generateCoverForCurrentStory,
+                icon: _generatingCover
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.auto_awesome, size: 18),
+                label: Text(_generatingCover ? 'Generating...' : 'Generate'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.stageGold,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCoverPlaceholder(ThemeData theme) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.add_a_photo_outlined,
+            size: 40,
+            color: AppColors.sceneGray.withValues(alpha: 0.5),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Tap to add a cover image',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: AppColors.sceneGray,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'or generate one from your premise',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: AppColors.sceneGray.withValues(alpha: 0.7),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCoverPreview() {
+    // Show local file image if available, otherwise show remote URL
+    if (_coverFilePath != null) {
+      return Image.file(
+        File(_coverFilePath!),
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: 180,
+      );
+    }
+    if (_coverImageUrl != null && _coverImageUrl!.isNotEmpty) {
+      return Image.network(
+        _coverImageUrl!,
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: 180,
+        errorBuilder: (_, __, ___) => _buildCoverPlaceholder(Theme.of(context)),
+      );
+    }
+    return _buildCoverPlaceholder(Theme.of(context));
+  }
+
+  /// Auto-generate a cover image for the story being created.
+  ///
+  /// If the story hasn't been saved yet, saves it as a draft first,
+  /// then calls the cover generation endpoint.
+  Future<void> _generateCoverForCurrentStory() async {
+    final title = _titleController.text.trim();
+    // Require at least a title to generate a meaningful cover
+    if (title.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Enter a title and premise first to generate a cover.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _generatingCover = true);
+
+    try {
+      final repo = context.read<StoryRepository>();
+
+      // Create the story if not already created
+      String storyId;
+      if (_createdStoryId != null) {
+        storyId = _createdStoryId!;
+      } else {
+        final story = await repo.createStory(
+          title: title,
+          premise: _premiseController.text.trim(),
+          genre: _genre.isNotEmpty ? _genre : null,
+          audience: _audience != 'General' ? _audience : null,
+          dialogueStyle: _dialogueStyle.isNotEmpty ? _dialogueStyle : null,
+          modelSelection: _modelSelection,
+          aspectRatio: _aspectRatio,
+          language: _language,
+        );
+        storyId = story.storyId;
+        _createdStoryId = storyId;
+      }
+
+      // Generate the cover image
+      final updated = await repo.generateCoverImage(storyId);
+      if (mounted) {
+        setState(() {
+          _coverImageUrl = updated.coverImageUrl;
+          _coverFilePath = null;
+          _generatingCover = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _generatingCover = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Cover generation failed: $e'),
+          ),
+        );
+      }
+    }
+  }
+
+  void _showCoverSourceSheet() {
+    showModalBottomSheet(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text(
+                'Add Cover Image',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Choose from Gallery'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickCoverImage();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt),
+              title: const Text('Take a Photo'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _takeCoverPhoto();
+              },
+            ),
+            if (_coverFilePath != null || _coverImageUrl != null)
+              ListTile(
+                leading:
+                    const Icon(Icons.delete_outline, color: AppColors.errorRed),
+                title: const Text(
+                  'Remove Cover',
+                  style: TextStyle(color: AppColors.errorRed),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  setState(() {
+                    _coverFilePath = null;
+                    _coverImageUrl = null;
+                  });
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
       ),
     );
   }
@@ -217,6 +531,19 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
                 maxLines: 3,
                 textInputAction: TextInputAction.newline,
               ),
+              const SizedBox(height: 20),
+
+              // Cover Image
+              Text('Cover Image', style: theme.textTheme.labelLarge),
+              const SizedBox(height: 4),
+              Text(
+                'A cover helps your story stand out.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: AppColors.sceneGray,
+                ),
+              ),
+              const SizedBox(height: 8),
+              _buildCoverImageField(theme),
               const SizedBox(height: 20),
 
               // Genre
@@ -288,15 +615,15 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
                   ButtonSegment(
                       value: '9:16',
                       label: Text('9:16'),
-                      icon: Icon(Icons.stay_current_portrait, size: 16)),
+                      icon: Icon(Icons.stay_current_portrait, size: 16),),
                   ButtonSegment(
                       value: '16:9',
                       label: Text('16:9'),
-                      icon: Icon(Icons.stay_current_landscape, size: 16)),
+                      icon: Icon(Icons.stay_current_landscape, size: 16),),
                   ButtonSegment(
                       value: '1:1',
                       label: Text('1:1'),
-                      icon: Icon(Icons.crop_square, size: 16)),
+                      icon: Icon(Icons.crop_square, size: 16),),
                 ],
                 selected: {_aspectRatio},
                 onSelectionChanged: (selected) {
@@ -306,7 +633,7 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text(
-                            'Upgrade to Creator to unlock all aspect ratios.'),
+                            'Upgrade to Creator to unlock all aspect ratios.',),
                       ),
                     );
                     return;

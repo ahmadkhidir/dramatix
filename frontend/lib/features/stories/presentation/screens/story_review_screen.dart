@@ -42,7 +42,7 @@ class _StoryReviewScreenState extends State<StoryReviewScreen> {
   void _launchGeneration() {
     context.pushNamed('generationProgress', pathParameters: {
       'storyId': widget.storyId,
-    });
+    },);
   }
 
   @override

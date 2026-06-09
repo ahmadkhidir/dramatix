@@ -67,7 +67,7 @@ class _PromptPreviewPanelState extends State<PromptPreviewPanel> {
             padding: const EdgeInsets.fromLTRB(16, 12, 12, 4),
             child: Row(
               children: [
-                Icon(
+                const Icon(
                   Icons.auto_awesome,
                   size: 16,
                   color: AppColors.stageGold,
@@ -246,7 +246,7 @@ class _BreakdownSection extends StatelessWidget {
         .where((e) =>
             e.value != null &&
             e.value.toString().isNotEmpty &&
-            e.key != 'core')
+            e.key != 'core',)
         .toList();
 
     if (entries.isEmpty) return const SizedBox.shrink();

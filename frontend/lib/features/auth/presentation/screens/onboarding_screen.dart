@@ -5,6 +5,7 @@
 /// to skip directly to the Dashboard, marking onboarding as complete.
 ///
 /// See docs/Dramatix/screens.md#3-onboarding-wizard.
+library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -35,9 +36,9 @@ class OnboardingScreen extends StatelessWidget {
               Container(
                 width: 120,
                 height: 120,
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: const RadialGradient(
+                  gradient: RadialGradient(
                     colors: [
                       AppColors.dramaticCrimson,
                       AppColors.backstageBlack,
@@ -71,9 +72,9 @@ class OnboardingScreen extends StatelessWidget {
               const SizedBox(height: 24),
 
               // Value prop bullets
-              _BulletPoint(icon: Icons.people, text: 'Character-driven stories'),
-              _BulletPoint(icon: Icons.record_voice_over, text: 'Fully voiced dialogue'),
-              _BulletPoint(icon: Icons.smart_display, text: 'One-tap video generation'),
+              const _BulletPoint(icon: Icons.people, text: 'Character-driven stories'),
+              const _BulletPoint(icon: Icons.record_voice_over, text: 'Fully voiced dialogue'),
+              const _BulletPoint(icon: Icons.smart_display, text: 'One-tap video generation'),
 
               const Spacer(),
 

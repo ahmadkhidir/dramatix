@@ -25,7 +25,6 @@ services:
       - DRAMATIX_R2_ACCESS_KEY=minioadmin
       - DRAMATIX_R2_SECRET_KEY=minioadmin
       - DRAMATIX_R2_BUCKET=dramatix-dev
-      - DRAMATIX_R2_PUBLIC_URL=http://localhost:9000/dramatix-dev
     volumes:
       - ./backend:/app
     depends_on:

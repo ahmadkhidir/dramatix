@@ -9,6 +9,7 @@
 /// plus a Forgot Password flow via Firebase password reset.
 ///
 /// See docs/Dramatix/screens.md#2-sign-in--sign-up.
+library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -111,9 +112,9 @@ class _SignInScreenState extends State<SignInScreen> {
                 Container(
                   width: 80,
                   height: 80,
-                  decoration: BoxDecoration(
+                  decoration: const BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: const RadialGradient(
+                    gradient: RadialGradient(
                       colors: [
                         AppColors.dramaticCrimson,
                         AppColors.backstageBlack,

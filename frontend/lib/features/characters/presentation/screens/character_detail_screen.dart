@@ -10,7 +10,6 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:dramatix/core/domain/entities/character.dart';
-import 'package:dramatix/core/network/api_client.dart';
 import 'package:dramatix/core/theme/app_colors.dart';
 import 'package:dramatix/features/characters/data/repositories/character_repository.dart';
 
@@ -77,7 +76,7 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
                   child: ListTile(
                     leading: Icon(Icons.delete, color: AppColors.errorRed),
                     title: Text('Delete',
-                        style: TextStyle(color: AppColors.errorRed)),
+                        style: TextStyle(color: AppColors.errorRed),),
                     contentPadding: EdgeInsets.zero,
                   ),
                 ),
@@ -100,7 +99,7 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.error_outline, size: 48, color: AppColors.errorRed),
+          const Icon(Icons.error_outline, size: 48, color: AppColors.errorRed),
           const SizedBox(height: 16),
           Text(_error!, textAlign: TextAlign.center),
           const SizedBox(height: 16),
@@ -115,7 +114,7 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.person_off, size: 64, color: AppColors.sceneGray),
+          const Icon(Icons.person_off, size: 64, color: AppColors.sceneGray),
           const SizedBox(height: 16),
           Text('Character not found', style: theme.textTheme.headlineMedium),
           const SizedBox(height: 8),
@@ -250,7 +249,7 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
                         label: Text(t),
                         backgroundColor:
                             AppColors.dramaticCrimson.withValues(alpha: 0.1),
-                      ))
+                      ),)
                   .toList(),
             ),
             const SizedBox(height: 24),
@@ -405,7 +404,7 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
           builder: (ctx) => AlertDialog(
             title: const Text('Delete Character'),
             content: Text(
-                'Permanently delete "${_character?.name}"? This cannot be undone.'),
+                'Permanently delete "${_character?.name}"? This cannot be undone.',),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),

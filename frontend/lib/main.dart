@@ -2,7 +2,7 @@
 ///
 /// Entry point. Initializes Firebase Auth and launches the app
 /// with Cubit-based state management and go_router navigation.
-library dramatix;
+library;
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';

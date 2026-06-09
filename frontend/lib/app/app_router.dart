@@ -10,6 +10,7 @@
 /// to listen for [AuthBloc] state changes via [_CubitListenable].
 ///
 /// Phase 1 routes are defined here; Phase 2/3 routes added in later slices.
+library;
 
 import 'dart:async';
 
@@ -194,9 +195,12 @@ class AppRouter {
             storyId: state.pathParameters['storyId']!,
             isWizardStep: true,
             onProceedToScenes: () {
-              context.pushNamed('scenePlanner', pathParameters: {
-                'storyId': state.pathParameters['storyId']!
-              });
+              context.pushNamed(
+                'scenePlanner',
+                pathParameters: {
+                  'storyId': state.pathParameters['storyId']!,
+                },
+              );
             },
           ),
         ),
@@ -239,8 +243,7 @@ class AppRouter {
             storyId: state.pathParameters['storyId']!,
             sceneId: state.pathParameters['sceneId']!,
             initialStage: state.uri.queryParameters['stage'] ?? 'stage1',
-            modelLabel:
-                state.uri.queryParameters['model'] ?? 'Spotlight',
+            modelLabel: state.uri.queryParameters['model'] ?? 'Spotlight',
           ),
         ),
 

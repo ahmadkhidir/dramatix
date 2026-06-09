@@ -102,7 +102,7 @@ class Scene {
       primaryListener: json['primary_listener'] as String?,
       dialogueScript: (json['dialogue_script'] as List<dynamic>?)
               ?.map((e) =>
-                  DialogueLine.fromJson(e as Map<String, dynamic>))
+                  DialogueLine.fromJson(e as Map<String, dynamic>),)
               .toList() ??
           [],
       actions: (json['actions'] as List<dynamic>?) ?? [],

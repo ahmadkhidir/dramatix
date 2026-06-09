@@ -10,6 +10,7 @@
 ///
 /// States: loading skeleton, populated, empty (new user).
 /// See docs/Dramatix/screens.md#4-dashboard.
+library;
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -158,7 +159,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       const SizedBox(height: 24),
 
       // Quick Start templates
-      _SectionHeader(title: 'Quick Start'),
+      const _SectionHeader(title: 'Quick Start'),
       const SizedBox(height: 8),
       if (data.templates.isNotEmpty)
         SizedBox(
@@ -192,9 +193,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   List<Widget> _buildSkeletons() {
     return [
-      _SkeletonBlock(height: 180),
+      const _SkeletonBlock(height: 180),
       const SizedBox(height: 24),
-      _SkeletonBlock(height: 150),
+      const _SkeletonBlock(height: 150),
     ];
   }
 

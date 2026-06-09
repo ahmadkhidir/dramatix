@@ -19,6 +19,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.database import get_db
 from app.dependencies.auth import get_current_user
+from app.services.storage import build_cover_public_url
 from app.services.story_service import StoryService
 
 router = APIRouter()
@@ -152,6 +153,10 @@ async def get_dashboard(
     recent = await service.get_recent_by_user(user_id, limit=5)
     total = await service.count_by_user(user_id)
 
+    # Resolve cover URLs with auto-fallback to first scene image
+    story_ids = [s.story_id for s in recent]
+    cover_map = await service.resolve_cover_urls(story_ids)
+
     display_name = token.get("name", token.get("email", "Director"))
 
     return DashboardResponse(
@@ -164,7 +169,9 @@ async def get_dashboard(
                 title=s.title,
                 status=s.status,
                 updated_at=s.updated_at.isoformat(),
-                cover_image_url=s.cover_image_url,
+                cover_image_url=build_cover_public_url(
+                    s.cover_image_url or cover_map.get(s.story_id)
+                ),
             )
             for s in recent
         ],

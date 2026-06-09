@@ -11,6 +11,7 @@
 ///
 /// The bottom navigation bar is handled by the parent AppShell widget
 /// via StatefulShellRoute.indexedStack — this screen does not own a nav bar.
+library;
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -172,7 +173,7 @@ class _MyStoriesScreenState extends State<MyStoriesScreen> {
             const Padding(
               padding: EdgeInsets.all(16),
               child: Text('Sort by',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
+                  style: TextStyle(fontWeight: FontWeight.bold),),
             ),
             ListTile(
               leading: const Icon(Icons.access_time),

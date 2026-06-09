@@ -10,7 +10,6 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:dramatix/core/domain/entities/character.dart';
-import 'package:dramatix/core/network/api_client.dart';
 import 'package:dramatix/core/theme/app_colors.dart';
 import 'package:dramatix/features/characters/data/repositories/character_repository.dart';
 import 'package:dramatix/core/widgets/character_card.dart';
@@ -151,7 +150,7 @@ class _CastLibraryScreenState extends State<CastLibraryScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.error_outline, size: 48, color: AppColors.errorRed),
+          const Icon(Icons.error_outline, size: 48, color: AppColors.errorRed),
           const SizedBox(height: 16),
           Text(_error!, textAlign: TextAlign.center),
           const SizedBox(height: 16),
@@ -168,7 +167,7 @@ class _CastLibraryScreenState extends State<CastLibraryScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.people_outline, size: 64, color: AppColors.sceneGray),
+            const Icon(Icons.people_outline, size: 64, color: AppColors.sceneGray),
             const SizedBox(height: 16),
             Text('No characters yet', style: theme.textTheme.headlineMedium),
             const SizedBox(height: 8),
@@ -243,7 +242,7 @@ class _CastLibraryScreenState extends State<CastLibraryScreen> {
 
   void _navigateToDetail(String characterId) {
     context.pushNamed('characterDetail',
-        pathParameters: {'id': characterId}).then((_) => _load());
+        pathParameters: {'id': characterId},).then((_) => _load());
   }
 
   void _showContextMenu(Character character) {
@@ -279,7 +278,7 @@ class _CastLibraryScreenState extends State<CastLibraryScreen> {
             ),
             ListTile(
               leading:
-                  Icon(Icons.add_to_photos, color: AppColors.dramaticCrimson),
+                  const Icon(Icons.add_to_photos, color: AppColors.dramaticCrimson),
               title: const Text('Import to Story'),
               onTap: () {
                 Navigator.pop(ctx);
@@ -294,7 +293,7 @@ class _CastLibraryScreenState extends State<CastLibraryScreen> {
             ListTile(
               leading: const Icon(Icons.delete, color: AppColors.errorRed),
               title: const Text('Delete',
-                  style: TextStyle(color: AppColors.errorRed)),
+                  style: TextStyle(color: AppColors.errorRed),),
               onTap: () async {
                 Navigator.pop(ctx);
                 final confirmed = await showDialog<bool>(
@@ -310,7 +309,7 @@ class _CastLibraryScreenState extends State<CastLibraryScreen> {
                       TextButton(
                         onPressed: () => Navigator.pop(ctx, true),
                         style: TextButton.styleFrom(
-                            foregroundColor: AppColors.errorRed),
+                            foregroundColor: AppColors.errorRed,),
                         child: const Text('Delete'),
                       ),
                     ],

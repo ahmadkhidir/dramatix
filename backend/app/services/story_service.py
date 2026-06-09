@@ -4,6 +4,8 @@ All business logic for stories lives here. Route handlers
 are thin — validate input, call service, return response.
 """
 
+import base64
+import re
 import uuid
 from datetime import datetime, timezone
 from typing import Optional, Sequence
@@ -12,16 +14,24 @@ from sqlalchemy import select, func, or_
 from sqlalchemy.sql import Select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from app.config import settings
 from app.models.character import Character
 from app.models.scene import Scene
+from app.models.scene_image import SceneImage
 from app.models.story import Story
+from app.services.storage import StorageService
 
 
 class StoryService:
     """CRUD and query operations for Story entities."""
 
-    def __init__(self, session: AsyncSession):
+    def __init__(
+        self,
+        session: AsyncSession,
+        storage: Optional[StorageService] = None,
+    ):
         self.session = session
+        self._storage = storage
 
     async def create(
         self,
@@ -378,3 +388,266 @@ class StoryService:
             )
         )
         return result.scalar_one()
+
+    async def resolve_cover_urls(
+        self, story_ids: list[uuid.UUID]
+    ) -> dict[uuid.UUID, str]:
+        """Resolve effective cover URLs for multiple stories using the
+        auto-fallback chain.
+
+        For each story where cover_image_url is null, this method queries
+        the first generated scene image (ordered by generation time) and
+        uses its URL as the effective cover. Stories that already have a
+        cover_image_url with a non-null value are returned as-is.
+
+        Args:
+            story_ids: List of story UUIDs to resolve covers for.
+
+        Returns:
+            Dict mapping story_id -> effective cover URL (may be empty
+            string if no cover or scene image is available).
+        """
+        if not story_ids:
+            return {}
+
+        # Fetch all stories at once
+        story_result = await self.session.execute(
+            select(Story.story_id, Story.cover_image_url).where(
+                Story.story_id.in_(story_ids),
+                Story.deleted_at.is_(None),
+            )
+        )
+        stories = {row.story_id: row.cover_image_url for row in story_result}
+
+        # Stories that already have a cover — use as-is
+        cover_map: dict[uuid.UUID, str] = {}
+        missing_ids: list[uuid.UUID] = []
+
+        for sid in story_ids:
+            url = stories.get(sid)
+            if url:
+                cover_map[sid] = url
+            else:
+                missing_ids.append(sid)
+
+        # For stories without an explicit cover, fall back to first scene image
+        if missing_ids:
+            # Use a correlated subquery to get the first scene image per story
+            from sqlalchemy import and_
+
+            # Get the earliest-generated scene image for each story
+            scene_image_result = await self.session.execute(
+                select(SceneImage.story_id, SceneImage.image_url)
+                .where(SceneImage.story_id.in_(missing_ids))
+                .order_by(SceneImage.story_id, SceneImage.generated_at.asc())
+            )
+
+            # Keep only the first image per story (ordering handles this)
+            seen: set[uuid.UUID] = set()
+            for row in scene_image_result:
+                sid = row.story_id
+                if sid not in seen:
+                    seen.add(sid)
+                    if row.image_url:
+                        cover_map[sid] = row.image_url
+
+        # Any story that still has no cover gets an empty string
+        for sid in story_ids:
+            cover_map.setdefault(sid, "")
+
+        return cover_map
+
+    # ------------------------------------------------------------------
+    # Cover image
+    # ------------------------------------------------------------------
+
+    async def upload_cover_image(
+        self,
+        story_id: uuid.UUID,
+        user_id: uuid.UUID,
+        file_content: bytes,
+        file_extension: str,
+    ) -> Optional[Story]:
+        """Upload a cover image for a story.
+
+        Uploads the image to R2/MinIO and stores the object key
+        (not the full URL) on the story record. The public URL is
+        assembled at response time via `build_cover_public_url()`.
+
+        Args:
+            story_id: The story UUID.
+            user_id: Must match the story owner.
+            file_content: Raw image bytes.
+            file_extension: Lowercase extension including dot (e.g., ".png").
+
+        Returns:
+            Updated Story, or None if not found / not owned.
+
+        Raises:
+            StorageError: If the upload fails.
+        """
+        story = await self.get_by_id(story_id, user_id=user_id)
+        if story is None:
+            return None
+
+        if self._storage is None:
+            self._storage = StorageService()
+
+        object_key = await self._storage.upload_cover_image(
+            story_id=story_id,
+            file_content=file_content,
+            file_extension=file_extension,
+        )
+
+        story.cover_image_url = object_key
+        story.updated_at = datetime.now(timezone.utc)
+        self.session.add(story)
+        await self.session.commit()
+        await self.session.refresh(story)
+        return story
+
+    async def generate_cover_image(
+        self,
+        story_id: uuid.UUID,
+        user_id: uuid.UUID,
+        gemini_adapter=None,  # Optional: GeminiAdapter for image generation
+    ) -> Optional[Story]:
+        """Auto-generate a cover image using AI.
+
+        Builds a cinematic cover still prompt from the story's premise,
+        genre, and character descriptions, then calls the image model
+        adapter (Gemini). The resulting image is uploaded to R2/MinIO
+        and the object key (not full URL) is stored on the story record.
+
+        If the adapter returns a data URI (e.g., from Gemini Imagen),
+        the base64 payload is extracted, decoded, and uploaded to
+        object storage.
+
+        Args:
+            story_id: The story UUID.
+            user_id: Must match the story owner.
+            gemini_adapter: Optional GeminiAdapter for image generation.
+
+        Returns:
+            Updated Story with the cover object key, or None if not found.
+        """
+        story = await self.get_by_id(story_id, user_id=user_id)
+        if story is None:
+            return None
+
+        if gemini_adapter is None:
+            return story
+
+        # Build a prompt dict compatible with BaseModelAdapter.generate_image()
+        prompt = _build_cover_prompt_dict(story)
+
+        try:
+            result = await gemini_adapter.generate_image(prompt=prompt)
+            raw_url = result.image_url if result else ""
+        except Exception:
+            return story
+
+        if not raw_url:
+            return story
+
+        # If the adapter returned a data URI, extract bytes and upload to R2.
+        # Otherwise use the URL directly (external providers may return HTTP URLs).
+        object_key = await _persist_cover_to_storage(
+            raw_url=raw_url,
+            story_id=story_id,
+            storage=self._storage,
+        )
+
+        story.cover_image_url = object_key
+        story.updated_at = datetime.now(timezone.utc)
+        self.session.add(story)
+        await self.session.commit()
+        await self.session.refresh(story)
+        return story
+
+
+def _build_cover_prompt_dict(story: Story) -> dict:
+    """Build a Dramatix-format cover image prompt dict.
+
+    Args:
+        story: The story to build a prompt for.
+
+    Returns:
+        A prompt dict compatible with BaseModelAdapter.generate_image().
+    """
+    return {
+        "type": "cover_image",
+        "scene": {
+            "setting": "Cinematic movie poster composition, dramatic lighting, "
+                       "professional key art style",
+            "mood": "dramatic, cinematic",
+        },
+        "characters": [],  # No character refs for cover — environment/atmosphere
+        "style_hints": {
+            "genre": story.genre or "Drama",
+            "premise": (story.premise or "")[:300],
+            "purpose": "story cover thumbnail, no text overlays",
+        },
+    }
+
+
+# Pattern to detect data URIs (e.g., "data:image/png;base64,ABC123...")
+_DATA_URI_PATTERN = re.compile(r"^data:image/(png|jpeg|jpg|webp);base64,")
+
+
+async def _persist_cover_to_storage(
+    raw_url: str,
+    story_id: uuid.UUID,
+    storage: Optional[StorageService] = None,
+) -> str:
+    """Ensure the cover image is stored in R2/MinIO.
+
+    If the raw URL is a data URI (base64-encoded image, typically from
+    Gemini Imagen), the bytes are extracted and uploaded to R2/MinIO,
+    returning the object key. HTTP/HTTPS URLs are returned unchanged
+    (these may be full URLs from external providers — they will be
+    normalized at response time by `build_cover_public_url`).
+
+    Args:
+        raw_url: The URL returned by the AI adapter.
+        story_id: The story UUID (used as storage key prefix).
+        storage: Optional StorageService instance.
+
+    Returns:
+        The object key suitable for database storage.
+    """
+    match = _DATA_URI_PATTERN.match(raw_url)
+    if not match:
+        # Not a data URI — return the raw URL as-is.
+        # For external providers, this may be a full HTTP URL which will
+        # be treated as the object key and resolved at response time.
+        return raw_url
+
+    # Determine the file extension from the MIME type in the data URI
+    mime_ext = match.group(1).lower()
+    if mime_ext == "jpeg":
+        extension = ".jpg"
+    else:
+        extension = f".{mime_ext}"
+
+    try:
+        # Extract base64 payload (everything after ";base64,")
+        payload = raw_url.split(";base64,", 1)[1]
+        image_bytes = base64.b64decode(payload)
+    except Exception:
+        # If decoding fails, fall back to the raw URL
+        return raw_url
+
+    if storage is None:
+        storage = StorageService()
+
+    try:
+        object_key = await storage.upload_cover_image(
+            story_id=story_id,
+            file_content=image_bytes,
+            file_extension=extension,
+        )
+        return object_key
+    except Exception:
+        # Upload failed — fall back to raw URL
+        return raw_url

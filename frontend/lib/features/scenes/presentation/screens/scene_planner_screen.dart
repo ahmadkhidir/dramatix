@@ -298,7 +298,7 @@ class _ScenePlannerScreenState extends State<ScenePlannerScreen> {
     if (title.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-            content: Text('Please enter a scene title.')),
+            content: Text('Please enter a scene title.'),),
       );
       return;
     }
@@ -360,7 +360,7 @@ class _ScenePlannerScreenState extends State<ScenePlannerScreen> {
     if (title.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-            content: Text('Please enter a scene title.')),
+            content: Text('Please enter a scene title.'),),
       );
       return;
     }
@@ -472,7 +472,7 @@ class _ScenePlannerScreenState extends State<ScenePlannerScreen> {
   Future<void> _splitScene(Scene scene) async {
     if (_scenes.length >= _maxScenes) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        const SnackBar(
           content: Text(
             'Cannot split: already at the $_maxScenes scene limit.',
           ),
@@ -543,11 +543,11 @@ class _ScenePlannerScreenState extends State<ScenePlannerScreen> {
   Future<void> _mergeWithNext(Scene scene) async {
     // Find the next scene by index
     final nextIndex = _scenes.indexWhere(
-        (s) => s.index == scene.index + 1 && s.storyId == scene.storyId);
+        (s) => s.index == scene.index + 1 && s.storyId == scene.storyId,);
     if (nextIndex == -1) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-            content: Text('No scene follows this one to merge with.')),
+            content: Text('No scene follows this one to merge with.'),),
       );
       return;
     }
@@ -633,7 +633,7 @@ class _ScenePlannerScreenState extends State<ScenePlannerScreen> {
   void _goNext() {
     if (!_canProceed) return;
     context.pushNamed('dialogueEditor',
-        pathParameters: {'storyId': widget.storyId});
+        pathParameters: {'storyId': widget.storyId},);
   }
 
   // -----------------------------------------------------------------------
@@ -661,7 +661,7 @@ class _ScenePlannerScreenState extends State<ScenePlannerScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text('Failed to load story',
-                  style: theme.textTheme.bodyLarge),
+                  style: theme.textTheme.bodyLarge,),
               const SizedBox(height: 8),
               Text(_storyError!, style: theme.textTheme.bodySmall),
               const SizedBox(height: 16),
@@ -722,7 +722,7 @@ class _ScenePlannerScreenState extends State<ScenePlannerScreen> {
       body: Column(
         children: [
           // Wizard progress indicator
-          _WizardProgress(currentStep: 3, totalSteps: 5),
+          const _WizardProgress(currentStep: 3, totalSteps: 5),
 
           const SizedBox(height: 12),
 
@@ -798,7 +798,7 @@ class _ScenePlannerScreenState extends State<ScenePlannerScreen> {
               child: Row(
                 children: [
                   const Icon(Icons.error_outline,
-                      color: AppColors.errorRed, size: 16),
+                      color: AppColors.errorRed, size: 16,),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -834,7 +834,7 @@ class _ScenePlannerScreenState extends State<ScenePlannerScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text('Failed to load scenes',
-                style: theme.textTheme.bodyLarge),
+                style: theme.textTheme.bodyLarge,),
             const SizedBox(height: 8),
             Text(_error!, style: theme.textTheme.bodySmall),
             const SizedBox(height: 16),
@@ -1053,7 +1053,7 @@ class _ScenePlannerScreenState extends State<ScenePlannerScreen> {
                     border: OutlineInputBorder(),
                     isDense: true,
                     prefixIcon: Icon(Icons.access_time,
-                        size: 18),
+                        size: 18,),
                   ),
                 ),
               ),
@@ -1100,7 +1100,7 @@ class _ScenePlannerScreenState extends State<ScenePlannerScreen> {
                     border: OutlineInputBorder(),
                     isDense: true,
                     prefixIcon: Icon(Icons.skip_previous,
-                        size: 18),
+                        size: 18,),
                   ),
                 ),
               ),
@@ -1121,7 +1121,7 @@ class _ScenePlannerScreenState extends State<ScenePlannerScreen> {
               child: Row(
                 children: [
                   const Icon(Icons.people_outline,
-                      size: 18, color: AppColors.sceneGray),
+                      size: 18, color: AppColors.sceneGray,),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -1137,7 +1137,7 @@ class _ScenePlannerScreenState extends State<ScenePlannerScreen> {
                     ),
                   ),
                   const Icon(Icons.chevron_right,
-                      color: AppColors.sceneGray),
+                      color: AppColors.sceneGray,),
                 ],
               ),
             ),
@@ -1182,7 +1182,7 @@ class _ScenePlannerScreenState extends State<ScenePlannerScreen> {
                     ),
               label: Text(isLoading
                   ? 'Saving...'
-                  : submitLabel),
+                  : submitLabel,),
             ),
           ),
         ],

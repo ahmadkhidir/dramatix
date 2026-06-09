@@ -80,7 +80,7 @@ class Character {
   factory Character.fromJson(Map<String, dynamic> json) {
     final refs = (json['reference_images'] as List<dynamic>?)
             ?.map((r) =>
-                CharacterRef.fromJson(r as Map<String, dynamic>))
+                CharacterRef.fromJson(r as Map<String, dynamic>),)
             .toList() ??
         [];
 

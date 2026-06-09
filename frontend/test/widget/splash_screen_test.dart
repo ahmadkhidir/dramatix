@@ -4,7 +4,6 @@
 /// constructs without errors. Full interaction tests belong in integration tests.
 library;
 
-import 'package:dramatix/features/auth/data/repositories/auth_repository.dart';
 import 'package:dramatix/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dramatix/features/auth/presentation/screens/sign_in_screen.dart';
 import 'package:dramatix/features/auth/presentation/screens/splash_screen.dart';

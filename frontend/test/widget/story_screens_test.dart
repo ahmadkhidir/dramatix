@@ -95,6 +95,7 @@ class FakeStoryRepository implements StoryRepository {
     String? modelSelection,
     String? aspectRatio,
     String? language,
+    String? coverImageUrl,
   }) async {
     updateStoryCalls++;
     return storyData ?? _draftStory(title: title ?? 'Updated');
@@ -109,6 +110,16 @@ class FakeStoryRepository implements StoryRepository {
   Future<Story> duplicateStory(String storyId) async {
     duplicateStoryCalls++;
     return storyData ?? _draftStory(title: 'Copy');
+  }
+
+  @override
+  Future<Story> uploadCoverImage(String storyId, String filePath) async {
+    return storyData ?? _draftStory(title: 'Cover Story');
+  }
+
+  @override
+  Future<Story> generateCoverImage(String storyId) async {
+    return storyData ?? _draftStory(title: 'Generated Cover');
   }
 
   static DashboardData _emptyDashboard() => const DashboardData(
@@ -175,7 +186,7 @@ class FakeCharacterRepository implements CharacterRepository {
     int offset = 0,
   }) async {
     listCastLibraryCalls++;
-    return CharacterListResult(characters: [], total: 0, limit: 50, offset: 0);
+    return const CharacterListResult(characters: [], total: 0, limit: 50, offset: 0);
   }
 
   @override

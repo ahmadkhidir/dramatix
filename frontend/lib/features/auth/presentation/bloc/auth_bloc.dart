@@ -66,13 +66,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         isNewUser: false,
         clearError: true,
         clearUser: true,
-      ));
+      ),);
       return;
     }
 
     // Detect brand-new Firebase user (creationTime ≈ lastSignInTime).
-    final isFirstFirebaseSignIn = user != null &&
-        !wasAuthenticated &&
+    final isFirstFirebaseSignIn = !wasAuthenticated &&
         user.metadata.creationTime != null &&
         user.metadata.lastSignInTime != null &&
         user.metadata.lastSignInTime!
@@ -92,7 +91,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       // Show onboarding only for genuinely new users who haven't completed it.
       isNewUser: isFirstFirebaseSignIn && !hasCompletedOnboarding,
       clearError: true,
-    ));
+    ),);
   }
 
   /// Handle Apple sign-in.

@@ -195,7 +195,7 @@ class SceneCard extends StatelessWidget {
                         child: Row(
                           children: [
                             Icon(Icons.auto_awesome,
-                                size: 18, color: AppColors.stageGold),
+                                size: 18, color: AppColors.stageGold,),
                             SizedBox(width: 8),
                             Text('Prompt Wizard'),
                           ],
@@ -207,7 +207,7 @@ class SceneCard extends StatelessWidget {
                         child: Row(
                           children: [
                             Icon(Icons.call_split,
-                                size: 18, color: AppColors.sceneGray),
+                                size: 18, color: AppColors.sceneGray,),
                             SizedBox(width: 8),
                             Text('Split Scene'),
                           ],
@@ -219,7 +219,7 @@ class SceneCard extends StatelessWidget {
                         child: Row(
                           children: [
                             Icon(Icons.merge,
-                                size: 18, color: AppColors.sceneGray),
+                                size: 18, color: AppColors.sceneGray,),
                             SizedBox(width: 8),
                             Text('Merge with Next'),
                           ],
@@ -231,10 +231,10 @@ class SceneCard extends StatelessWidget {
                         child: Row(
                           children: [
                             Icon(Icons.delete_outline,
-                                size: 18, color: AppColors.errorRed),
+                                size: 18, color: AppColors.errorRed,),
                             SizedBox(width: 8),
                             Text('Delete Scene',
-                                style: TextStyle(color: AppColors.errorRed)),
+                                style: TextStyle(color: AppColors.errorRed),),
                           ],
                         ),
                       ),
