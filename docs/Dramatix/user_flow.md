@@ -9,9 +9,8 @@
 | 1. Onboarding & Discovery | F-001, F-014 | Auth & User Profile, Onboarding & Templates |
 | 2. Story Setup | F-002, F-017 | Story Project Management, Story Cover Image |
 | 3. Character Creation & Casting | F-003, F-102 | Character Creator, Cast Library (Phase 2) |
-| 4. Scene Outlining | F-004 | Scene Planner (outline only — settings, characters, transitions) |
-| 5. Per-Scene Builder | F-005, F-006, F-007, F-008, F-009, F-010, F-011, F-012, F-015 | Scene Studio (single-scene canvas with swipe navigation, end drawer for scenes/characters/details, bottom modal for generation + export), Prompt Engine, Stage 1 & 2, Continuity, Orchestrator, Preview Player, Segment Editing, Credit System — all per scene |
-| 6. Final Assembly & Export | F-013, F-106 | Story Export, Subtitles (Phase 2) |
+| 4. Scene Studio (Builder + Management) | F-004, F-005, F-006, F-007, F-008, F-009, F-010, F-011, F-012, F-015 | Scene Studio (3-step wizard: Setup → Characters → Scene Studio). Single-scene canvas with swipe navigation. End drawer: draggable scene list, Auto-Plan, Add/Edit via bottom modal, split/merge/delete, character quick-switch, scene details. Bottom modals: scene form, generate + export. Deep-link from Story Detail (`?sceneId=`) — all per scene |
+| 5. Final Assembly & Export | F-013, F-106 | Story Export, Subtitles (Phase 2) |
 
 ---
 
@@ -42,31 +41,26 @@
 - Characters can be saved to the cast library for reuse in future stories.
 - Auto-casting option: the system suggests characters from the user's library based on the story premise.
 
-### 4. Scene Outlining `[F-004]`
-- User outlines *all* story scenes in sequence — a quick, lightweight bird's-eye view of the full narrative arc. No dialogue is written at this stage.
-- For each scene, the user provides:
-  - **Setting**: Location, time of day, lighting, atmosphere.
-  - **Characters present**: Select from the story's character list.
-  - **Transition hints**: How the scene begins and ends (character enters, fade in, etc.).
-  - **Actions**: Non-dialogue events (character enters, slams door, etc.).
-- Scenes can be reordered via drag-and-drop at any time.
-- **Why outline first?** The Scene Planner provides narrative coherence — users can see the full story arc before committing to generation costs. Scene insertion, deletion, and reordering are cheap when no assets have been generated yet.
+### 4. Scene Studio (Builder + Scene Management) `[F-004, F-005, F-006, F-007, F-008, F-009, F-010, F-011, F-012, F-015]`
+The **Scene Studio** is the consolidated workspace — the only destination after Character Creator. It combines dialogue writing, scene management, generation, and preview in one view. The wizard is **3 steps**: Setup → Characters → Scene Studio.
 
-### 5. Per-Scene Builder `[F-005, F-006, F-007, F-008, F-009, F-010, F-011, F-012, F-015]`
-Each scene is built, generated, and reviewed one at a time within the **Scene Studio** — a consolidated workspace that combines dialogue editing, generation, preview, and approval. The main canvas shows only the active scene's dialogue editor, with supporting tools in an end drawer and a bottom modal.
+#### 4a. Scene Management (End Drawer)
+Scene creation and management happens in the **end drawer** (info button in AppBar):
+- **Add Scene**: Opens bottom modal form (title, location, time, mood, characters as FilterChips, transitions, direction notes).
+- **Edit Scene**: ✏️ button on each scene row → same modal pre-filled.
+- **Auto-Plan**: Generates scenes from story premise via LLM.
+- **Reorder**: ≡ drag handles in ReorderableListView.
+- **Split / Merge / Delete**: ⋮ popup menu on each scene row.
+- **Tap to switch**: Tap a scene row to make it active.
 
-#### 5a. Write Dialogue
-- **Main canvas**: Enter dialogue lines with speaker assignment, emotional annotations (angry, sad, joyful, sarcastic, etc.), pause controls, and line reordering via drag handles. This occupies the full remaining screen height.
-- **Swipe navigation**: Swipe left/right on the dialogue area to navigate between scenes. AppBar shows "Scene 2 of 4". Scene indicator shows current scene title + setting with ← → chevrons.
-- **End drawer**: Tap the info button (☰) in the AppBar to open an end drawer containing:
-  - **Scene list**: Vertical tappable rows for each scene. Active scene highlighted with checkmark. Tap to switch. "Edit Outline" button links to Scene Planner.
-  - **Characters**: Cast members for the current scene. Tap a character to quick-switch them as the speaker.
-  - **Scene details**: Setting, mood, transitions, estimated duration, line count.
+#### 4b. Write Dialogue
+- **Main canvas**: Enter dialogue lines with speaker assignment, emotional annotations, pause controls, and line reordering via drag handles. Occupies the full remaining screen height.
+- **Swipe navigation**: Swipe left/right to navigate between scenes. AppBar shows "Scene 2 of 4".
 - **Live duration estimate**: Shown in the bottom bar, updated as lines are added/edited.
 - **Save**: Bottom bar save button persists dialogue to the backend. Unsaved changes trigger a confirmation dialog on scene switch or back navigation.
 - **Voice preview**: TTS playback of individual lines (future Slice 1.7).
 
-#### 5b. Generate Scene
+#### 4c. Generate Scene
 - User taps the **"Generate Scene"** button in the bottom bar.
 - A **bottom modal sheet** slides up showing:
   - Scene info (number, title, duration, line count)
@@ -76,7 +70,7 @@ Each scene is built, generated, and reviewed one at a time within the **Scene St
   - Generation progress placeholder area
 - Modal is dismissible by swipe down.
 
-#### 5c. Generation (Two-Stage)
+#### 4d. Generation (Two-Stage)
 Generation proceeds through the two-stage pipeline for the current scene:
 
 ```
@@ -91,7 +85,7 @@ Current Scene → [Stage 1: Scene Image] → [Stage 2: Video] → Preview
 - Generation status: pending → stage1_running → stage1_completed → stage2_running → completed.
 - If generation fails, the system retries the failing stage only (up to 3 attempts).
 
-#### 5d. Preview, Review & Edit
+#### 4e. Preview, Review & Edit
 - User watches the completed scene in an inline video player with playback controls.
 - For the scene, the user can:
   - **Approve**: Mark as done, move to the next scene.
@@ -99,12 +93,12 @@ Current Scene → [Stage 1: Scene Image] → [Stage 2: Video] → Preview
   - **Edit dialogue**: Modify lines, emotional delivery, or pauses — triggers regeneration.
   - **Adjust characters**: Swap character references or modify attributes — downstream scenes update continuity context.
 
-#### 5e. Add Next Scene or Insert
+#### 4f. Add Next Scene or Insert
 - **Add next scene**: Append a new scene after the last approved scene. Return to Step 5a.
 - **Insert scene between existing scenes**: Insert a new scene at any position in the sequence. Downstream scenes (N+1, N+2, ...) are flagged with a **stale badge** — their continuity context may no longer be accurate. The user decides whether to regenerate downstream scenes or keep them as-is.
 - All scenes can be generated independently and in any order — the system maintains continuity context per scene.
 
-### 6. Final Assembly & Export `[F-013, F-106]`
+### 5. Final Assembly & Export `[F-013, F-106]`
 - Once all segments are approved, the system concatenates them into a single continuous video with optional transition effects.
 - Export options:
   - **Aspect ratios**: 9:16 (TikTok/Reels), 16:9 (YouTube), 1:1 (Instagram feed).

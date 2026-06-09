@@ -165,27 +165,24 @@ gantt
 
 ---
 
-### Slice 1.5 — Scene Planner + Scene Studio Core
+### Slice 1.5 — Scene Studio (Builder + Scene Management)
 
 | Field | Value |
 |-------|-------|
-| **Features** | F-004, F-005 |
+| **Features** | F-004 (absorbed), F-005 |
 | **Timeline** | Weeks 6–7 |
-| **Est. effort** | ~14 person-days |
+| **Est. effort** | ~16 person-days |
 | **Depends on** | S-1.4 |
 | **Status** | ✅ Implemented |
 
 | Layer | Work Items | Effort | Status |
 |-------|-----------|--------|--------|
-| **Backend** | ScenePlanner service (CRUD scenes, auto-segment via LLM, reorder/split/merge), Scene API endpoints (`/api/v1/scenes`), validation, duration estimation | 4d | ✅ |
-| **Frontend** | **Scene Planner** (4-step wizard, drag-drop reorder, auto-plan, CharacterPicker). **Scene Studio** — consolidated per-scene builder replacing old Dialogue Editor, Story Review, Generation Progress, and Preview screens. Features: single-scene canvas with swipe navigation, end drawer (scene list + character picker + scene details), bottom modal for generation cost preview + export, DialogueLine editor with speaker/emotion/pause controls. WizardProgress shared component. | 7d | ✅ |
-| **Infra** | — | — | ✅ |
-| **Design** | SceneCard, DialogueLine, SceneStatusBadge components. End drawer layout. Generate bottom modal. Swipe gesture affordance. | 2d | ✅ |
-| **AI/ML** | LLM prompt for auto-segmentation (Gemini) | 1d | ✅ |
+| **Backend** | Scene CRUD API (create, update, delete, reorder, split, merge, auto-plan), duration estimation, dialogue save endpoint | 4d | ✅ |
+| **Frontend** | **Scene Studio** — consolidated per-scene builder + scene management. 3-step wizard: Setup → Characters → Scene Studio. Main canvas: dialogue editor with swipe navigation. End drawer: draggable scene list (ReorderableListView), Auto-Plan + Add Scene buttons, edit opens bottom modal (`_SceneFormModal`), per-scene popup menu (split/merge/delete), character quick-switch, beautified Scene Details card (mood chips, transition flow, metric cards). Bottom modals: scene form (create/edit with FilterChips), generate modal (cost breakdown + export). Deep-link support (`?sceneId=`). Story Detail: scenes section navigates to Scene Studio, tapping scene card opens with that scene selected. | 9d | ✅ |
+| **Design** | End drawer layout, scene form modal, generate modal, beautified Scene Details card, mood color mapping, metric cards | 2d | ✅ |
+| **AI/ML** | LLM prompt for auto-plan (Gemini) | 1d | ✅ |
 
-**Deliverables**: 4-step wizard flow working end-to-end. Scene Planner for outlining. Scene Studio for per-scene dialogue writing with swipe navigation, end drawer for scene/character management, and generate modal for cost preview + export.
-
-**Removed**: Old standalone Dialogue Editor screen, Story Review & Launch screen, Generation Progress screen, and Preview & Review screen — all consolidated into Scene Studio.
+**Deliverables**: Self-contained Scene Studio with dialogue editing, swipe navigation, end drawer scene management (add/edit/reorder/auto-plan/split/merge/delete), bottom modal forms, and generate/export modal. Story Detail deep-links to specific scenes. 3-step wizard flow. Scene Planner screen removed — all functionality consolidated into Scene Studio.
 
 ---
 

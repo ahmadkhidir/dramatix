@@ -76,57 +76,31 @@ Define characters with visual attributes (appearance, style), voice attributes (
 
 ---
 
-### F-004 — Scene Planner (Outlining)
+### F-004 — (Absorbed into F-005)
+
+The former Scene Planner (F-004) has been absorbed into F-005. Scene management — add, edit, delete, reorder, auto-plan, split, merge — is now handled within the Scene Studio's end drawer. There is no longer a standalone Scene Planner screen.
+
+---
+
+### F-005 — Scene Studio (Builder + Scene Management)
 
 | Field | Value |
 |-------|-------|
 | **Phase** | 1 — MVP |
 | **Priority** | P0 |
 | **Depends on** | F-002, F-003 |
-| **Blocks** | F-005, F-010 |
-
-Define the full story scene sequence as a lightweight outline — settings, characters present, transition hints, and actions. **No dialogue is written at this stage.** This step provides narrative coherence: users can see the complete story arc, reorder scenes via drag-and-drop, and split/merge scenes before committing to generation costs. Auto-planning generates scenes from the story premise via LLM. Validates characters exist in story's cast.
-
-Per the [hybrid flow](user_flow.md), the Scene Planner is the *outlining* step. Dialogue, generation, and review happen per-scene in the [Scene Studio](screens.md#scene-studio). Scene insertion, deletion, and reordering are cheap when no assets have been generated yet.
-
-**Acceptance Criteria**:
-- Manual scene creation with all fields (setting, characters present, transitions, actions)
-- Auto-plan generates scenes from premise; user can edit/reorder/delete
-- Drag-and-drop reorder with index update
-- Split and merge scenes
-- Free tier: max 5 scenes
-- CharacterPicker validates against story cast
-- After one or more scenes are generated, inserting or reordering scenes flags downstream as stale (see [User Flow](user_flow.md#scene-editing--continuity-propagation-hybrid-flow))
-
-**Screens**: Scene Planner (wizard step 3 of 4)
-
----
-
-### F-005 — Dialogue Editor (Per-Scene)
-
-| Field | Value |
-|-------|-------|
-| **Phase** | 1 — MVP |
-| **Priority** | P0 |
-| **Depends on** | F-002, F-003, F-004 |
 | **Blocks** | F-006, F-010 |
 
-Write dialogue scripts **per scene** within the Scene Studio — speaker-assigned lines with emotional annotations (angry, sad, joyful, sarcastic, etc.) and pause controls. The main canvas shows only the active scene's dialogue editor, maximizing writing space. Swipe left/right to navigate between scenes. Character quick-select and scene list are accessible via an end drawer (info button in AppBar). Scene duration auto-estimated from line count and pacing. Basic TTS voice preview per line (future).
-
-The Generate Scene button opens a bottom modal sheet showing cost breakdown (Stage 1 image, Stage 2 video, continuity processing, total), a Start Generation button, and the Export Story action. This keeps the writing canvas uncluttered while providing clear cost transparency before committing credits.
+The **Scene Studio** is the consolidated workspace for per-scene dialogue writing and full scene management — combining the former Scene Planner (F-004) and Dialogue Editor (F-005). The main canvas shows only the active scene's dialogue editor, maximizing writing space. All scene management lives in an **end drawer**: draggable scene list with reorder, add/edit (bottom modal form), auto-plan, split/merge/delete. Swipe left/right to navigate between scenes. Character quick-select and scene details in the end drawer. The Generate Scene button opens a bottom modal with cost breakdown and Export Story link.
 
 **Acceptance Criteria**:
-- Assign speaker per line from scene's character list
-- Set emotion tag and pause duration per line
-- Voice preview plays TTS of selected line (future Slice 1.7)
-- Add, delete, and reorder dialogue lines via drag handles
-- Live duration estimate per scene, shown in bottom bar
-- Swipe left/right on dialogue area to navigate between scenes (velocity-based)
-- End drawer (info button) shows: scene list (tap to switch), character list (tap to quick-switch speaker), scene details (setting, mood, transitions)
-- Generate Scene button opens bottom modal with staged cost breakdown and Export Story link
-- Save dialogue via bottom bar button; unsaved changes prompt on scene switch or back navigation
+- **Dialogue**: Assign speaker, emotion tag, pause duration per line. Add/delete/reorder lines via drag handles. Live duration estimate in bottom bar. Save with unsaved-changes protection.
+- **Scene management** (end drawer): Manual scene creation and editing via bottom modal form (title, location, time, mood, characters as FilterChips, transitions, direction notes). Auto-plan generates scenes from story premise. Drag-and-drop scene reorder. Split and merge scenes. Delete with confirmation. Free tier: max 5 scenes.
+- **Navigation**: Swipe left/right to switch scenes. Tap scene card in Story Detail → opens Scene Studio with that scene selected (`?sceneId=` deep-link). Wizard flow: 3 steps (Setup → Characters → Scene Studio).
+- **Generate modal**: Cost breakdown (Stage 1 / Stage 2 / continuity / total), Start Generation button, Export Story link.
+- **States**: Loading, empty, error, populated. End drawer open/closed. Scene form modal. Generate modal. Unsaved changes prompt.
 
-**Screens**: Scene Studio (per-scene builder with drawer + modal)
+**Screens**: Scene Studio (wizard step 3 of 3, with end drawer + form modal + generate modal)
 
 ---
 

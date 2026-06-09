@@ -24,14 +24,13 @@ graph TD
         PROFILE["Profile"]
     end
 
-    subgraph StoryCreation["Story Creation Wizard"]
+    subgraph StoryCreation["Story Creation Wizard (3 steps)"]
         NEW_STORY["New Story Setup"]
         CHAR_CREATE["Character Creator"]
-        SCENE_PLAN["Scene Planner (Outline)"]
     end
 
-    subgraph SceneStudio["Scene Studio — Per-Scene Builder"]
-        SCENE_STUDIO["Scene Studio<br/>(Dialogue + Generate + Preview)"]
+    subgraph SceneStudio["Scene Studio — Builder + Management"]
+        SCENE_STUDIO["Scene Studio<br/>(Dialogue + Generate + Scene Mgmt)"]
     end
 
     subgraph ExportFlow["Export & Share"]
@@ -74,13 +73,13 @@ graph TD
 
     NEW_STORY --> CHAR_CREATE
     CHAR_CREATE --> CHAR_CREATE
-    CHAR_CREATE --> SCENE_PLAN
-    SCENE_PLAN --> SCENE_STUDIO
+    CHAR_CREATE --> SCENE_STUDIO
     SCENE_STUDIO --> SCENE_STUDIO
     SCENE_STUDIO --> EXPORT
     EXPORT --> PLATFORM_PUB
 
     STORIES --> STORY_DETAIL
+    STORY_DETAIL --> SCENE_STUDIO
     CAST_LIB --> CHAR_DETAIL
     CHAR_DETAIL --> NEW_STORY
 
@@ -111,24 +110,23 @@ graph TD
 | 5 | Template Gallery | 1 | P1 | Creators, Parents |
 | 6 | New Story Setup | 1 | P0 | All |
 | 7 | Character Creator | 1 | P0 | All |
-| 8 | Scene Planner (Outline) | 1 | P0 | All |
-| 9 | Scene Studio | 1 | P0 | Storytellers, Writers |
-| 10 | Export & Share | 1 | P1 | Creators, Marketers |
-| 11 | My Stories | 1 | P0 | All |
-| 12 | Story Detail | 1 | P1 | All |
-| 13 | Cast Library | 1 | P0 | All |
-| 14 | Character Detail | 1 | P1 | All |
-| 15 | Profile | 1 | P1 | All |
-| 16 | Credit Management | 1 | P0 | All (paid) |
-| 17 | Subscription Management | 1 | P1 | Paid users |
-| 18 | Settings | 1 | P1 | All |
-| 19 | Platform Publish | 1 | P2 | Creators, Marketers |
-| 20 | Model Selector | 2 | P0 | All |
-| 21 | Team Workspace | 2 | P1 | Marketers, Indie Devs |
-| 22 | Comment & Review | 2 | P2 | Collaborators |
-| 23 | Multi-Language Dubbing | 3 | P1 | Educators, Indie Devs |
-| 24 | Branching Dialogue Editor | 3 | P2 | Storytellers, Indie Devs |
-| 25 | API & Enterprise | 3 | P2 | Enterprise, Indie Devs |
+| 8 | Scene Studio | 1 | P0 | Storytellers, Writers |
+| 9 | Export & Share | 1 | P1 | Creators, Marketers |
+| 10 | My Stories | 1 | P0 | All |
+| 11 | Story Detail | 1 | P1 | All |
+| 12 | Cast Library | 1 | P0 | All |
+| 13 | Character Detail | 1 | P1 | All |
+| 14 | Profile | 1 | P1 | All |
+| 15 | Credit Management | 1 | P0 | All (paid) |
+| 16 | Subscription Management | 1 | P1 | Paid users |
+| 17 | Settings | 1 | P1 | All |
+| 18 | Platform Publish | 1 | P2 | Creators, Marketers |
+| 19 | Model Selector | 2 | P0 | All |
+| 20 | Team Workspace | 2 | P1 | Marketers, Indie Devs |
+| 21 | Comment & Review | 2 | P2 | Collaborators |
+| 22 | Multi-Language Dubbing | 3 | P1 | Educators, Indie Devs |
+| 23 | Branching Dialogue Editor | 3 | P2 | Storytellers, Indie Devs |
+| 24 | API & Enterprise | 3 | P2 | Enterprise, Indie Devs |
 
 ---
 
@@ -148,7 +146,7 @@ These reusable widgets appear across multiple screens. They are described here o
 | **SceneCard** | Collapsible card showing scene index, thumbnail, setting summary, character count, duration, and status badge. | Scene Planner, Story Detail, Scene Studio |
 | **CostPreview** | Small breakdown showing estimated credits for an action, with model multiplier if applicable. | Scene Studio, Export, Dubbing |
 | **EmptyState** | Illustration + headline + body text + CTA. Used for empty lists throughout. | My Stories, Cast Library, Template Gallery |
-| **WizardProgress** | Horizontal step indicator showing current position in the story creation flow (now 4 steps). | All wizard screens (6-8) |
+| **WizardProgress** | Horizontal step indicator showing current position in the story creation flow (now 3 steps). | All wizard screens |
 
 ---
 
@@ -280,28 +278,15 @@ These reusable widgets appear across multiple screens. They are described here o
 
 ---
 
-### 8. Scene Planner — Outline (Wizard Step 3)
+### 8. Scene Studio — Builder + Scene Management
 
 | Attribute | Detail |
 |-----------|--------|
-| **Purpose** | Define the full story scene sequence as a lightweight outline — settings, character presence, and transitions. **No dialogue is written here.** This step provides narrative coherence: users see the complete story arc before committing to per-scene generation costs in the Scene Studio. |
-| **Persona** | All |
-| **Key Elements** | **WizardProgress** (Step 3 of 4). **Auto-plan toggle**: "Let Dramatix plan your scenes" — generates scene outlines from premise + characters. When enabled, scenes appear in the list. **Scene list**: Vertical scrollable list of SceneCards. Each card shows: scene number, setting thumbnail (placeholder until generated), setting name, characters present (avatar row). Drag handle for reordering. **Add Scene button**: Opens an inline form to define a new scene. **Scene form** (inline or per card): **Setting** text field (location, time of day, mood). **Characters Present** — CharacterPicker (multi-select from story's cast). **Scene direction note**: Optional text field for actions, transitions, camera notes. Insert scene between existing scenes via long-press context menu. **Next button**: "Build Scenes →" advances to Scene Studio. |
-| **Interactions** | Drag-and-drop to reorder scenes. Tap a SceneCard to edit inline. Tap "+" to add new scene. Insert scene via long-press → "Insert Scene Above/Below". Auto-plan generates outlines; user can edit, reorder, or delete. CharacterPicker opens as bottom sheet. |
-| **States** | |
-| | *No scenes* — "Your stage is set. Outline the first scene." with auto-plan suggestion and manual add button. |
-| | *Auto-plan loading* — Skeleton cards appear. |
-| | *Scenes outlined* — Scrollable list with reorder handles. |
-| | *Character missing from story* — If user deletes a character, scenes using that character show a warning badge. |
-| **Edge Cases** | At least 1 scene required to proceed. Free tier: max 5 scenes. Auto-plan may suggest more — user must trim. Scene with 0 characters = establishing shot (environmental only). Outlining is free — no credits consumed until generation in Scene Studio. |
-| **Navigation** | ← Character Creator. → Scene Studio. Also reachable from Scene Studio to add/reorder/insert scenes. |
-
----
-
-### 9. Scene Studio — Per-Scene Builder
-
-| Attribute | Detail |
-|-----------|--------|
+| **Purpose** | The central creative workspace that combines dialogue editing, generation, and **full scene management** — all in one view. Replaces the former separate Scene Planner, Dialogue Editor, Story Review, Generation Progress, and Preview screens. The main canvas shows only the active scene's dialogue editor. Swipe left/right to navigate between scenes. An **end drawer** (info button) provides complete scene management: draggable scene list with edit buttons, Auto-Plan, Add Scene, split/merge/delete, character quick-switch, and scene details. Scene editing (add/edit) opens in a **bottom modal** form. Generation + Export open in a separate bottom modal. The wizard is now **3 steps**: New Story → Character Creator → Scene Studio. |
+| **Persona** | Storytellers, Writers (heaviest use). |
+| **Key Elements** | **AppBar**: Back button (→ Character Creator or previous screen), scene counter ("Scene 2 of 4"), info button (opens end drawer). **WizardProgress**: "Step 3 of 3". **Scene indicator**: Current scene title + setting with ← → chevrons. **Dialogue area** (full remaining height): Vertical scrollable list of DialogueLine components with speaker/emotion/pause controls. **Swipe navigation**: Swipe left/right on dialogue area to switch scenes. **Bottom bar**: Live duration estimate, Add Line, Save (conditional), Generate Scene. **End drawer** (info button): **(1) Action bar**: Auto-Plan + Add Scene buttons. **(2) Draggable scene list**: ReorderableListView with ≡ drag handles, ✏️ edit button (opens form modal), ⋮ popup menu (split/merge/delete), tap to switch. **(3) Characters**: Current scene cast, tap to quick-switch speaker. **(4) Scene Details card**: Polished card with setting, color-coded mood chip, transition flow (In → Out), metric cards for duration + lines. **Scene form modal**: Bottom sheet with title, location, time, mood, character FilterChips, transitions, direction notes, Save button. Opens for both Add and Edit. **Generate modal**: Bottom sheet with staged cost breakdown (Stage 1/Stage 2/continuity/total), Start Generation button, generation progress placeholder, Export Story link. |
+| **Interactions** | Write dialogue per scene. Swipe left/right to switch scenes. Open drawer → manage scenes (drag reorder, add, edit, auto-plan, split, merge, delete), quick-switch speakers, view details. Tap Generate Scene → cost preview + generation. Tap scene card in Story Detail → opens Scene Studio with that scene selected (`?sceneId=` deep-link). |
+| **States** | As previously documented plus: *End drawer open*, *Scene form modal open*, *Generate modal open*. See full state list below. |
 | **Purpose** | The central creative workspace where each scene is built, generated, and reviewed — all in one view. Replaces the former separate Dialogue Editor, Story Review & Launch, Generation Progress, and Preview & Review screens. The main canvas shows only the active scene's dialogue editor. Scene list, character picker, and scene details live in an end drawer. Swipe left/right to navigate between scenes. |
 | **Persona** | Storytellers, Writers (heaviest use). |
 | **Key Elements** | **AppBar**: Back button (→ Scene Planner), scene counter ("Scene 2 of 4"), info button (opens end drawer). **WizardProgress**: "Step 4 of 4". **Scene indicator**: Current scene title + setting (with ← → chevrons when swipable). **Dialogue area** (full remaining height): Vertical scrollable list of DialogueLine components. Each line: **Speaker selector** (dropdown of characters in this scene), **Line text** (multi-line input, styled in script/monospace font), **Emotion annotation** (chip selector), **Pause control** (small slider). **Swipe navigation**: Swipe left/right on the dialogue area to navigate between scenes (velocity-based, ~300px/s threshold). **Bottom bar**: Live duration estimate, Add Line button, Save button (conditional), and **Generate Scene** button (primary CTA). **End drawer** (info button): Three sections — **(1) Scene list**: Vertical tappable rows for each scene, active scene highlighted with checkmark, "Edit Outline" button. **(2) Characters**: Character rows for the current scene's cast, tap to quick-switch speaker. **(3) Scene details**: Setting, mood, transitions, estimated duration, line count. **Generate bottom modal**: Shown when Generate Scene is tapped. Contains cost breakdown (Stage 1, Stage 2, continuity, total), Start Generation button (placeholder for S-1.11), generation progress placeholder, and **Export Story** button (future S-1.13). |
@@ -320,34 +305,27 @@ These reusable widgets appear across multiple screens. They are described here o
 | | *End drawer closed* — Default. Dialogue area fills the screen. |
 | | *End drawer open* — 78% screen width drawer shows scenes, characters, and scene details. |
 | | *Generate modal open* — Bottom sheet with cost preview, generation button, export link. Dismissible by swipe down. |
-| **Edge Cases** | Character removed from scene after dialogue written → speaker selector shows warning, lines remain but marked. Inserting scene between generated scenes → new scene starts pending, downstream scenes flagged stale. Reordering in Scene Planner → reflected immediately in drawer scene list. Swipe past first/last scene → no action (chevrons hidden). Unsaved changes on scene switch or back navigation → confirmation dialog (Save & Switch, Discard, Cancel). |
-| **WebSocket Events** | `generation:status` updates scene status badge. `scene:preview` loads thumbnail. `scene:complete` triggers inline player. `generation:error` updates scene to failed state. `credit:update` refreshes credit counter. (All future — Slice 1.11). |
-| **Navigation** | ← Scene Planner (back). End drawer (info button). Generate modal (bottom sheet, swipe dismiss). Scene switch (swipe left/right or drawer list tap). → Export & Share (future, via generate modal). Can jump to Scene Planner via "Edit Outline" in drawer. |
+| **Edge Cases** | Character removed from scene after dialogue written → speaker selector shows warning. Inserting scene between generated scenes → downstream scenes flagged stale. Swipe past first/last scene → no action. Unsaved changes → confirmation dialog. Free tier: max 5 scenes. Scene with 0 characters = establishing shot (no dialogue). |
+| **WebSocket Events** | `generation:status`, `scene:preview`, `scene:complete`, `generation:error`, `credit:update`. (All future — Slice 1.11). |
+| **Navigation** | ← Character Creator (wizard) or Story Detail (from scene card). → Export & Share (future, via generate modal). End drawer, scene form modal, generate modal — all within Scene Studio. |
 
 #### Why the Consolidation?
 
-The previous wizard separated concerns across four screens:
-1. **Dialogue Editor** — write dialogue for all scenes
-2. **Story Review & Launch** — review full plan, launch all generation
-3. **Generation Progress** — watch all scenes generate
-4. **Preview & Review** — review each generated scene
-
-The **Scene Studio** collapses these into one per-scene view:
+The previous design separated scene management across multiple screens (Scene Planner, Dialogue Editor, Story Review, Generation Progress). **Scene Studio** consolidates everything:
 
 | Benefit | Why It Matters |
 |---------|---------------|
-| **Immediate feedback loop** | Users see Scene 1's output before writing Scene 2 — enabling iterative learning and prompt refinement. |
-| **Better cost control** | Generate and pay for one scene at a time. No all-or-nothing commitment. |
-| **Reduced context switching** | Dialogue, scene info, characters, and export are all accessible without navigating between screens. |
-| **Natural creative flow** | Storytellers develop scenes sequentially, letting each scene inform the next — the tool now matches the creative process. |
-| **Pipeline unchanged** | The two-stage generation pipeline still processes scene-by-scene — only the UX wrapper changed. |
-| **Swipe navigation** | Swipe left/right to move between scenes without leaving the writing surface. |
-| **End drawer** | Scene list, character picker, and scene details are one tap away via the info button. |
-| **Bottom modal** | Generate + export controls appear as a focused sheet without cluttering the writing canvas. |
+| **Self-contained** | Scene management (add, edit, reorder, auto-plan, split, merge, delete) is in the end drawer — no need to leave the writing surface. |
+| **Immediate feedback** | Users see Scene 1's output before writing Scene 2. |
+| **Better cost control** | Generate and pay for one scene at a time. Cost preview in bottom modal before committing credits. |
+| **Reduced context switching** | Dialogue, scene info, characters, and export are accessible without navigating between screens. |
+| **Natural creative flow** | Storytellers develop scenes sequentially, swiping between them — the tool matches the creative process. |
+| **Deep-linked** | Tapping a scene card in Story Detail opens Scene Studio with that scene selected (`?sceneId=`). |
+| **3-step wizard** | Setup → Characters → Scene Studio. Streamlined from the previous 5-step flow. |
 
 ---
 
-### 10. Export & Share
+### 9. Export & Share
 
 | Attribute | Detail |
 |-----------|--------|
@@ -365,7 +343,7 @@ The **Scene Studio** collapses these into one per-scene view:
 
 ---
 
-### 11. My Stories
+### 10. My Stories
 
 | Attribute | Detail |
 |-----------|--------|
@@ -382,7 +360,7 @@ The **Scene Studio** collapses these into one per-scene view:
 
 ---
 
-### 12. Story Detail
+### 11. Story Detail
 
 | Attribute | Detail |
 |-----------|--------|
@@ -402,7 +380,7 @@ The **Scene Studio** collapses these into one per-scene view:
 
 ---
 
-### 13. Cast Library
+### 12. Cast Library
 
 | Attribute | Detail |
 |-----------|--------|
@@ -418,7 +396,7 @@ The **Scene Studio** collapses these into one per-scene view:
 
 ---
 
-### 14. Character Detail
+### 13. Character Detail
 
 | Attribute | Detail |
 |-----------|--------|
@@ -434,7 +412,7 @@ The **Scene Studio** collapses these into one per-scene view:
 
 ---
 
-### 15. Profile
+### 14. Profile
 
 | Attribute | Detail |
 |-----------|--------|
@@ -450,7 +428,7 @@ The **Scene Studio** collapses these into one per-scene view:
 
 ---
 
-### 16. Credit Management
+### 15. Credit Management
 
 | Attribute | Detail |
 |-----------|--------|
@@ -470,7 +448,7 @@ The **Scene Studio** collapses these into one per-scene view:
 
 ---
 
-### 17. Subscription Management
+### 16. Subscription Management
 
 | Attribute | Detail |
 |-----------|--------|
@@ -488,7 +466,7 @@ The **Scene Studio** collapses these into one per-scene view:
 
 ---
 
-### 18. Settings
+### 17. Settings
 
 | Attribute | Detail |
 |-----------|--------|
@@ -504,7 +482,7 @@ The **Scene Studio** collapses these into one per-scene view:
 
 ---
 
-### 19. Platform Publish
+### 18. Platform Publish
 
 | Attribute | Detail |
 |-----------|--------|
@@ -525,7 +503,7 @@ The **Scene Studio** collapses these into one per-scene view:
 
 ## Phase 2 — Growth Screens
 
-### 20. Model Selector
+### 19. Model Selector
 
 | Attribute | Detail |
 |-----------|--------|
@@ -542,7 +520,7 @@ The **Scene Studio** collapses these into one per-scene view:
 
 ---
 
-### 21. Team Workspace
+### 20. Team Workspace
 
 | Attribute | Detail |
 |-----------|--------|
@@ -559,7 +537,7 @@ The **Scene Studio** collapses these into one per-scene view:
 
 ---
 
-### 22. Comment & Review
+### 21. Comment & Review
 
 | Attribute | Detail |
 |-----------|--------|
@@ -577,7 +555,7 @@ The **Scene Studio** collapses these into one per-scene view:
 
 ## Phase 3 — Advanced Screens
 
-### 23. Multi-Language Dubbing
+### 22. Multi-Language Dubbing
 
 | Attribute | Detail |
 |-----------|--------|
@@ -595,7 +573,7 @@ The **Scene Studio** collapses these into one per-scene view:
 
 ---
 
-### 24. Branching Dialogue Editor
+### 23. Branching Dialogue Editor
 
 | Attribute | Detail |
 |-----------|--------|
@@ -612,7 +590,7 @@ The **Scene Studio** collapses these into one per-scene view:
 
 ---
 
-### 25. API & Enterprise
+### 24. API & Enterprise
 
 | Attribute | Detail |
 |-----------|--------|
@@ -677,7 +655,7 @@ Dramatix is mobile-first (Flutter for iOS/Android). A responsive web app is plan
 | Pattern | Usage |
 |---------|-------|
 | **Bottom Navigation** | App shell: Dashboard, My Stories, Cast Library, Profile (always visible). |
-| **Wizard (Step-by-Step)** | Story creation flow: Setup → Characters → Scene Outline → Scene Studio. Back/Next buttons, progress indicator. |
+| **Wizard (Step-by-Step)** | Story creation flow (3 steps): Setup → Characters → Scene Studio. Back/Next buttons, progress indicator. |
 | **Push Navigation** | Detail screens (Story Detail, Character Detail) pushed onto nav stack. Back button returns. |
 | **Modal Sheets** | Quick actions (regenerate options, character picker, credit top-up) and the Generate Scene modal with cost preview + export. Dismissible by swipe or tap-outside. |
 | **Swipe Navigation** | Within Scene Studio, swipe left/right on the dialogue area to navigate between scenes. Velocity-based detection. |
