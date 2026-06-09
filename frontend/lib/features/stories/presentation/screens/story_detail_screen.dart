@@ -434,20 +434,6 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(_story?.title ?? 'Story Detail'),
-        actions: [
-          if (_story != null) ...[
-            IconButton(
-              icon: const Icon(Icons.copy),
-              onPressed: _duplicateStory,
-              tooltip: 'Duplicate',
-            ),
-            IconButton(
-              icon: const Icon(Icons.delete_outline),
-              onPressed: _deleteStory,
-              tooltip: 'Delete',
-            ),
-          ],
-        ],
       ),
       body: _buildBody(theme),
     );
@@ -591,16 +577,6 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                   onPressed: _generatingCharacters ? null : _generateCharacters,
                 ),
               ],
-              if (canEdit)
-                ActionChip(
-                  avatar: const Icon(Icons.movie_creation_outlined, size: 16),
-                  label: const Text('Scene Studio'),
-                  onPressed: () {
-                    context.pushNamed('sceneStudio', pathParameters: {
-                      'storyId': _story!.storyId,
-                    },);
-                  },
-                ),
               if (isReady) ...[
                 ActionChip(
                   avatar: const Icon(Icons.play_arrow, size: 16),
