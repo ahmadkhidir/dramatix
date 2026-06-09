@@ -16,7 +16,10 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.adapters.base import BaseModelAdapter, TextResult
 from app.models.character import Character
+from app.models.generation_job import GenerationJob
 from app.models.scene import Scene
+from app.models.scene_image import SceneImage
+from app.models.segment import Segment
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -265,7 +268,12 @@ class ScenePlanner:
         return scene
 
     async def delete(self, scene_id: uuid.UUID) -> bool:
-        """Hard-delete a scene and re-index remaining scenes.
+        """Hard-delete a scene, its segment, and re-index remaining scenes.
+
+        Cascade-deletes the associated Segment (and its GenerationJob /
+        SceneImage children) before removing the scene.  Without this,
+        the ``segments.scene_id`` FK (no ON DELETE CASCADE) blocks the
+        scene deletion.
 
         Args:
             scene_id: The scene UUID.
@@ -287,6 +295,11 @@ class ScenePlanner:
                 f"Cannot delete the last scene. A story must have at least "
                 f"{MIN_SCENES_PER_STORY} scene."
             )
+
+        # Cascade-delete the segment for this scene before deleting the scene.
+        # The segment FK (segments.scene_id → scenes.scene_id) does not have
+        # ON DELETE CASCADE, so we must remove it explicitly.
+        await self._delete_segment_for_scene(scene_id)
 
         # Delete the scene
         await self.session.delete(scene)
@@ -511,8 +524,11 @@ class ScenePlanner:
         )
         await self.session.execute(stmt_original)
 
-        # Shift indices for scenes after the original
-        await self._shift_indices(scene.story_id, from_index=scene.index, delta=1)
+        # Shift indices for scenes *after* the original to make room
+        # for the new scene at scene.index + 1.
+        await self._shift_indices(
+            scene.story_id, from_index=scene.index + 1, delta=1
+        )
 
         # Create the new scene right after the original
         new_scene = Scene(
@@ -607,8 +623,9 @@ class ScenePlanner:
         )
         await self.session.execute(stmt)
 
-        # Delete the other scenes
+        # Delete the other scenes (cascade their segments first)
         for s in scenes[1:]:
+            await self._delete_segment_for_scene(s.scene_id)
             await self.session.delete(s)
         await self.session.flush()
 
@@ -678,9 +695,11 @@ class ScenePlanner:
             RuntimeError: If no text adapter is available.
             ValueError: If scenes already exist (auto-plan only on empty stories).
         """
-        # Re-plan is allowed — clear any existing scenes first.
+        # Re-plan is allowed — clear any existing scenes and their segments first.
+        # Segments must be deleted before scenes to avoid FK violations.
         existing_count = await self.count_by_story(story_id)
         if existing_count > 0:
+            await self._delete_all_segments_for_story(story_id)
             await self.session.execute(
                 delete(Scene).where(Scene.story_id == story_id)
             )
@@ -763,6 +782,74 @@ class ScenePlanner:
         return True, ""
 
     # ------------------------------------------------------------------
+    # Cascade helpers
+    # ------------------------------------------------------------------
+
+    async def _delete_segment_for_scene(self, scene_id: uuid.UUID) -> None:
+        """Delete the Segment (and its children) for a single scene.
+
+        The FK ``segments.scene_id → scenes.scene_id`` has no ON DELETE
+        CASCADE, so this must be called before the scene row is removed.
+        Child tables (generation_jobs, scene_images) are cleaned up first.
+
+        Args:
+            scene_id: The scene UUID whose segment should be removed.
+        """
+        segment = await self.session.execute(
+            select(Segment).where(Segment.scene_id == scene_id)
+        )
+        seg = segment.scalars().first()
+        if seg is None:
+            return  # No segment to clean up
+
+        # Delete generation jobs for this segment
+        await self.session.execute(
+            delete(GenerationJob).where(GenerationJob.segment_id == seg.segment_id)
+        )
+        # Delete scene images for this segment
+        await self.session.execute(
+            delete(SceneImage).where(SceneImage.segment_id == seg.segment_id)
+        )
+        # Delete the segment itself
+        await self.session.delete(seg)
+        await self.session.flush()
+
+    async def _delete_all_segments_for_story(self, story_id: uuid.UUID) -> None:
+        """Bulk-delete all segments (and children) for a story.
+
+        Used by ``auto_plan`` when replacing existing scenes.  Operates in
+        FK-safe order: generation_jobs → scene_images → segments.
+
+        Args:
+            story_id: The story UUID.
+        """
+        # Get all segment IDs for this story
+        result = await self.session.execute(
+            select(Segment.segment_id).where(Segment.story_id == story_id)
+        )
+        seg_ids = [row[0] for row in result.all()]
+        if not seg_ids:
+            return
+
+        # Delete generation jobs
+        await self.session.execute(
+            delete(GenerationJob).where(
+                GenerationJob.segment_id.in_(seg_ids)
+            )
+        )
+        # Delete scene images
+        await self.session.execute(
+            delete(SceneImage).where(
+                SceneImage.segment_id.in_(seg_ids)
+            )
+        )
+        # Delete segments
+        await self.session.execute(
+            delete(Segment).where(Segment.story_id == story_id)
+        )
+        await self.session.flush()
+
+    # ------------------------------------------------------------------
     # Internal helpers
     # ------------------------------------------------------------------
 
@@ -786,19 +873,28 @@ class ScenePlanner:
     ) -> None:
         """Shift scene indices for scenes at or above from_index by delta.
 
+        Processing order is chosen to avoid unique-constraint collisions
+        on ``(story_id, index)``:
+
+        * **Negative delta** (deletion): process in **ascending** index order
+          so that a vacated slot is filled before the next scene moves.
+        * **Positive delta** (insertion): process in **descending** index
+          order so that higher indices are shifted out of the way first.
+
         Args:
             story_id: The story UUID.
             from_index: Starting index for the shift.
             delta: Amount to add to each scene index (positive or negative).
         """
-        # Get all scenes at or above from_index
+        order_by = Scene.index.asc() if delta < 0 else Scene.index.desc()
+
         result = await self.session.execute(
             select(Scene)
             .where(
                 Scene.story_id == story_id,
                 Scene.index >= from_index,
             )
-            .order_by(Scene.index.asc())
+            .order_by(order_by)
         )
         scenes = result.scalars().all()
 

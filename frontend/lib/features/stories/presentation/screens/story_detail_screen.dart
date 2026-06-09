@@ -20,13 +20,16 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:dramatix/core/domain/entities/character.dart';
+import 'package:dramatix/core/domain/entities/scene.dart';
 import 'package:dramatix/core/domain/entities/story.dart';
 import 'package:dramatix/core/network/api_client.dart';
 import 'package:dramatix/core/theme/app_colors.dart';
 import 'package:dramatix/features/characters/data/repositories/character_repository.dart';
+import 'package:dramatix/features/scenes/data/repositories/scene_repository.dart';
 import 'package:dramatix/features/stories/data/repositories/story_repository.dart';
 import 'package:dramatix/core/widgets/character_card.dart';
 import 'package:dramatix/core/widgets/model_chip.dart';
+import 'package:dramatix/core/widgets/scene_card.dart';
 import 'package:dramatix/core/widgets/status_badge.dart';
 import 'package:dramatix/core/widgets/story_card.dart' show buildStoryThumbnail;
 
@@ -55,6 +58,11 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
   // Cover image
   bool _generatingCover = false;
 
+  // Story's scenes
+  List<Scene> _scenes = [];
+  bool _scenesLoading = true;
+  String? _scenesError;
+
   final _imagePicker = ImagePicker();
 
   @override
@@ -62,6 +70,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
     super.initState();
     _fetchStory();
     _fetchCast();
+    _fetchScenes();
   }
 
   Future<void> _fetchCast() async {
@@ -81,6 +90,29 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
         setState(() {
           _castLoading = false;
           _castError = 'Could not load characters.';
+        });
+      }
+    }
+  }
+
+  /// Fetch scenes for this story from the API.
+  Future<void> _fetchScenes() async {
+    setState(() => _scenesError = null);
+
+    try {
+      final scenes =
+          await context.read<SceneRepository>().listScenes(widget.storyId);
+      if (mounted) {
+        setState(() {
+          _scenes = scenes;
+          _scenesLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _scenesLoading = false;
+          _scenesError = 'Could not load scenes.';
         });
       }
     }
@@ -784,41 +816,91 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
 
           const SizedBox(height: 16),
 
-          // Scenes section (placeholder)
-          _SectionHeader(title: 'Scenes', action: 'Edit', onAction: () {}),
+          // Scenes section
+          _SectionHeader(
+            title: 'Scenes',
+            action: isDraft ? 'Edit' : null,
+            onAction: isDraft
+                ? () => context.pushNamed('scenePlanner',
+                    pathParameters: {'storyId': widget.storyId},)
+                : null,
+          ),
           const SizedBox(height: 8),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Center(
-                child: Column(
-                  children: [
-                    const Icon(Icons.movie_filter_outlined,
-                        size: 32, color: AppColors.sceneGray,),
-                    const SizedBox(height: 8),
-                    Text(
-                      isDraft
-                          ? 'Plan your story\'s scenes'
-                          : 'No scenes defined',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: AppColors.sceneGray,
+          if (_scenesLoading)
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            )
+          else if (_scenesError != null)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Center(
+                  child: Column(
+                    children: [
+                      Text(
+                        _scenesError!,
+                        style: const TextStyle(color: AppColors.errorRed),
+                        textAlign: TextAlign.center,
                       ),
-                    ),
-                    if (isDraft) ...[
-                      const SizedBox(height: 12),
-                      OutlinedButton.icon(
-                        onPressed: () => context.pushNamed('scenePlanner',
-                            pathParameters: {'storyId': widget.storyId},),
-                        icon:
-                            const Icon(Icons.movie_creation_outlined, size: 18),
-                        label: const Text('Plan Scenes'),
+                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: _fetchScenes,
+                        child: const Text('Retry'),
                       ),
                     ],
-                  ],
+                  ),
+                ),
+              ),
+            )
+          else if (_scenes.isNotEmpty) ...[
+            for (var i = 0; i < _scenes.length; i++)
+              SceneCard(
+                scene: _scenes[i],
+                sceneNumber: i + 1,
+                showDragHandle: false,
+                showDeleteButton: false,
+                onTap: () {
+                  // Future: open Scene Studio for this scene
+                  context.pushNamed('scenePlanner',
+                      pathParameters: {'storyId': widget.storyId},);
+                },
+              ),
+          ] else
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Center(
+                  child: Column(
+                    children: [
+                      const Icon(Icons.movie_filter_outlined,
+                          size: 32, color: AppColors.sceneGray,),
+                      const SizedBox(height: 8),
+                      Text(
+                        isDraft
+                            ? 'Plan your story\'s scenes'
+                            : 'No scenes defined',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: AppColors.sceneGray,
+                        ),
+                      ),
+                      if (isDraft) ...[
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          onPressed: () => context.pushNamed('scenePlanner',
+                              pathParameters: {'storyId': widget.storyId},),
+                          icon: const Icon(Icons.movie_creation_outlined,
+                              size: 18,),
+                          label: const Text('Plan Scenes'),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );

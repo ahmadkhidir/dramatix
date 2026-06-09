@@ -414,6 +414,107 @@ class TestSplitScene:
         assert resp.status_code == 400
         assert "dialogue" in resp.json()["detail"].lower()
 
+    @pytest.mark.asyncio
+    async def test_split_midpoint_keeps_indices_sequential(
+        self, client: AsyncClient, auth_headers: dict
+    ):
+        """Split a scene at the midpoint and verify correct indices."""
+        story_id = await _create_story(client, auth_headers)
+        char_id = await _create_character(client, auth_headers, "Alice", story_id)
+
+        # Scene A with 4 dialogue lines
+        s_a = await _create_scene(
+            client, auth_headers, story_id, title="A",
+            characters_present=[char_id],
+        )
+        # Scene B with 2 lines (so split is possible)
+        s_b = await _create_scene(
+            client, auth_headers, story_id, title="B",
+            characters_present=[char_id],
+        )
+        # Scene C after B
+        s_c = await _create_scene(
+            client, auth_headers, story_id, title="C",
+            characters_present=[char_id],
+        )
+
+        # Add 4 dialogue lines to scene B
+        lines = [
+            {"speaker_id": char_id, "line_text": "Line 1", "emotion": "neutral"},
+            {"speaker_id": char_id, "line_text": "Line 2", "emotion": "neutral"},
+            {"speaker_id": char_id, "line_text": "Line 3", "emotion": "neutral"},
+            {"speaker_id": char_id, "line_text": "Line 4", "emotion": "neutral"},
+        ]
+        await client.patch(
+            f"/api/v1/scenes/{s_b['scene_id']}",
+            headers=auth_headers,
+            json={"dialogue_script": lines},
+        )
+
+        # Split B at midpoint (after line 2)
+        resp = await client.post(
+            f"/api/v1/scenes/{s_b['scene_id']}/split",
+            headers=auth_headers,
+            json={"new_title": "B Part 2"},
+        )
+        assert resp.status_code == 201
+        data = resp.json()
+        assert data["original"]["title"] == "B"
+        assert data["new_scene"]["title"] == "B Part 2"
+
+        # Verify indices are sequential: A=0, B=1, B2=2, C=3
+        list_resp = await client.get(
+            "/api/v1/scenes",
+            headers=auth_headers,
+            params={"story_id": story_id},
+        )
+        scenes = list_resp.json()["items"]
+        assert len(scenes) == 4
+        titles = [s["title"] for s in scenes]
+        indices = [s["index"] for s in scenes]
+        assert titles == ["A", "B", "B Part 2", "C"]
+        assert indices == [0, 1, 2, 3]
+
+        # Verify dialogue split: original has first 2, new has last 2
+        assert len(scenes[1]["dialogue_script"]) == 2
+        assert len(scenes[2]["dialogue_script"]) == 2
+
+    @pytest.mark.asyncio
+    async def test_split_at_limit_blocked(
+        self, client: AsyncClient, auth_headers: dict
+    ):
+        """Splitting when already at max scenes should be blocked."""
+        story_id = await _create_story(client, auth_headers)
+        char_id = await _create_character(client, auth_headers, "Alice", story_id)
+
+        # Create 5 scenes (max)
+        scenes = []
+        for i in range(5):
+            s = await _create_scene(
+                client, auth_headers, story_id, title=f"S{i}",
+                characters_present=[char_id],
+            )
+            scenes.append(s)
+
+        # Add 2 dialogue lines to last scene
+        lines = [
+            {"speaker_id": char_id, "line_text": "Hi", "emotion": "neutral"},
+            {"speaker_id": char_id, "line_text": "Bye", "emotion": "neutral"},
+        ]
+        await client.patch(
+            f"/api/v1/scenes/{scenes[-1]['scene_id']}",
+            headers=auth_headers,
+            json={"dialogue_script": lines},
+        )
+
+        resp = await client.post(
+            f"/api/v1/scenes/{scenes[-1]['scene_id']}/split",
+            headers=auth_headers,
+            json={},
+        )
+        assert resp.status_code == 400
+        assert "maximum" in resp.json()["detail"].lower()
+
 
 # ---------------------------------------------------------------------------
 # Merge Scenes
@@ -451,6 +552,146 @@ class TestMergeScenes:
         )
         assert resp.status_code == 400
         assert "consecutive" in resp.json()["detail"].lower()
+
+    @pytest.mark.asyncio
+    async def test_merge_two_scenes_concatenates_dialogue(
+        self, client: AsyncClient, auth_headers: dict
+    ):
+        """Merge two adjacent scenes and verify dialogue concatenation + indices."""
+        story_id = await _create_story(client, auth_headers)
+        char_id = await _create_character(client, auth_headers, "Alice", story_id)
+
+        # Scene A with 2 dialogue lines
+        s_a = await _create_scene(
+            client, auth_headers, story_id, title="A",
+            characters_present=[char_id],
+        )
+        # Scene B with 3 dialogue lines
+        s_b = await _create_scene(
+            client, auth_headers, story_id, title="B",
+            characters_present=[char_id],
+        )
+        # Scene C (will shift after merge)
+        await _create_scene(
+            client, auth_headers, story_id, title="C",
+            characters_present=[char_id],
+        )
+
+        # Set dialogue on both scenes
+        await client.patch(
+            f"/api/v1/scenes/{s_a['scene_id']}",
+            headers=auth_headers,
+            json={
+                "dialogue_script": [
+                    {"speaker_id": char_id, "line_text": "A1", "emotion": "neutral"},
+                    {"speaker_id": char_id, "line_text": "A2", "emotion": "angry"},
+                ],
+            },
+        )
+        await client.patch(
+            f"/api/v1/scenes/{s_b['scene_id']}",
+            headers=auth_headers,
+            json={
+                "dialogue_script": [
+                    {"speaker_id": char_id, "line_text": "B1", "emotion": "joyful"},
+                    {"speaker_id": char_id, "line_text": "B2", "emotion": "sad"},
+                    {"speaker_id": char_id, "line_text": "B3", "emotion": "neutral"},
+                ],
+            },
+        )
+
+        # Merge A and B
+        resp = await client.post(
+            "/api/v1/scenes/merge",
+            headers=auth_headers,
+            json={
+                "scene_ids": [s_a["scene_id"], s_b["scene_id"]],
+                "merged_title": "AB Merged",
+            },
+        )
+        assert resp.status_code == 200
+        merged = resp.json()
+        assert merged["title"] == "AB Merged"
+        assert merged["index"] == 0
+        dialogue = merged["dialogue_script"]
+        assert len(dialogue) == 5
+        assert dialogue[0]["line_text"] == "A1"
+        assert dialogue[0]["emotion"] == "neutral"
+        assert dialogue[2]["line_text"] == "B1"
+        assert dialogue[2]["emotion"] == "joyful"
+        assert dialogue[4]["line_text"] == "B3"
+
+        # Verify C shifted to index 1
+        list_resp = await client.get(
+            "/api/v1/scenes",
+            headers=auth_headers,
+            params={"story_id": story_id},
+        )
+        scenes = list_resp.json()["items"]
+        assert len(scenes) == 2
+        assert scenes[0]["title"] == "AB Merged"
+        assert scenes[0]["index"] == 0
+        assert scenes[1]["title"] == "C"
+        assert scenes[1]["index"] == 1
+
+    @pytest.mark.asyncio
+    async def test_merge_three_scenes(
+        self, client: AsyncClient, auth_headers: dict
+    ):
+        """Merge three consecutive scenes and verify indices + dialogue."""
+        story_id = await _create_story(client, auth_headers)
+        char_id = await _create_character(client, auth_headers, "Alice", story_id)
+
+        s1 = await _create_scene(
+            client, auth_headers, story_id, title="One",
+            characters_present=[char_id],
+        )
+        s2 = await _create_scene(
+            client, auth_headers, story_id, title="Two",
+            characters_present=[char_id],
+        )
+        s3 = await _create_scene(
+            client, auth_headers, story_id, title="Three",
+            characters_present=[char_id],
+        )
+        await _create_scene(
+            client, auth_headers, story_id, title="Four",
+            characters_present=[char_id],
+        )
+
+        # One line each
+        for sid in [s1["scene_id"], s2["scene_id"], s3["scene_id"]]:
+            await client.patch(
+                f"/api/v1/scenes/{sid}",
+                headers=auth_headers,
+                json={
+                    "dialogue_script": [
+                        {"speaker_id": char_id, "line_text": f"line-{sid[:4]}",
+                         "emotion": "neutral"},
+                    ],
+                },
+            )
+
+        resp = await client.post(
+            "/api/v1/scenes/merge",
+            headers=auth_headers,
+            json={"scene_ids": [s1["scene_id"], s2["scene_id"], s3["scene_id"]]},
+        )
+        assert resp.status_code == 200
+        merged = resp.json()
+        assert merged["index"] == 0
+        assert len(merged["dialogue_script"]) == 3
+
+        # "Four" should now be at index 1
+        list_resp = await client.get(
+            "/api/v1/scenes",
+            headers=auth_headers,
+            params={"story_id": story_id},
+        )
+        scenes = list_resp.json()["items"]
+        assert len(scenes) == 2
+        assert scenes[1]["title"] == "Four"
+        assert scenes[1]["index"] == 1
 
 
 # ---------------------------------------------------------------------------
