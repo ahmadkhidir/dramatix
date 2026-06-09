@@ -3,8 +3,9 @@
 /// The central creative workspace where each scene is built, generated,
 /// and reviewed — all in one view. The main canvas shows only the
 /// active scene's dialogue editor. Swipe left/right to navigate between
-/// scenes. Scene list, character picker, and scene details live in an
-/// end drawer accessible via the AppBar info button.
+/// scenes. Scene management (list, add, edit, reorder, split/merge,
+/// auto-plan), character picker, and scene details live in an end
+/// drawer. Scene editing opens in a bottom modal.
 ///
 /// See docs/Dramatix/screens.md#9-scene-studio--per-scene-builder for spec.
 library;
@@ -137,6 +138,9 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
   final Map<String, List<_LineState>> _dialogueStates = {};
   final Map<String, String?> _lastSavedHashes = {};
   String? _previewPlayingKey;
+
+  // Scene form state
+  var _autoPlanning = false;
 
   // ── Lifecycle ───────────────────────────────────────────────────
 
@@ -430,45 +434,205 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
     }
   }
 
-  void _editOutline() {
-    void navigate() {
-      context.pushNamed('scenePlanner',
-          pathParameters: {'storyId': widget.storyId});
-    }
+  // ── Scene CRUD (via bottom modal) ───────────────────────────────
 
-    if (_hasUnsavedChanges) {
-      showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Unsaved Changes'),
-          content:
-              const Text('Save your dialogue before editing the outline?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+  /// Opens a bottom modal to add a new scene or edit an existing one.
+  void _openSceneForm({scene_model.Scene? scene}) {
+    final allChars =
+        _characters.values.toList();
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => _SceneFormModal(
+        storyId: widget.storyId,
+        scene: scene,
+        characters: allChars,
+        onSaved: () => _reloadScenes(),
+      ),
+    );
+  }
+
+  /// Reload scenes from the API after a mutation.
+  Future<void> _reloadScenes() async {
+    try {
+      final scenes = await _sceneRepo.listScenes(widget.storyId);
+      if (!mounted) return;
+
+      // Preserve dialogue state for existing scenes.
+      for (final s in scenes) {
+        _dialogueStates.putIfAbsent(s.sceneId, () {
+          return s.dialogueScript
+              .map((dl) => _LineState.fromDialogueLine(dl))
+              .toList();
+        });
+        _lastSavedHashes.putIfAbsent(s.sceneId, () {
+          final lines = _dialogueStates[s.sceneId]!;
+          return _hashLines(lines);
+        });
+      }
+
+      setState(() {
+        _scenes = scenes;
+        // Clamp current index if necessary.
+        if (_currentIndex >= _scenes.length && _scenes.isNotEmpty) {
+          _currentIndex = _scenes.length - 1;
+        } else if (_scenes.isEmpty) {
+          _currentIndex = 0;
+        }
+      });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to reload scenes: $e')),
+        );
+      }
+    }
+  }
+
+  /// Delete a scene with confirmation.
+  Future<void> _deleteScene(scene_model.Scene scene) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Scene'),
+        content: Text('Delete "${scene.title ?? "Scene ${scene.index + 1}"}"? '
+            'This cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(
+                backgroundColor: AppColors.errorRed),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      await _sceneRepo.deleteScene(scene.sceneId);
+      // Clean up local state.
+      _dialogueStates.remove(scene.sceneId);
+      _lastSavedHashes.remove(scene.sceneId);
+      await _reloadScenes();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to delete scene: $e')),
+        );
+      }
+    }
+  }
+
+  /// Split a scene into two.
+  Future<void> _splitScene(scene_model.Scene scene) async {
+    try {
+      await _sceneRepo.splitScene(scene.sceneId);
+      await _reloadScenes();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to split scene: $e')),
+        );
+      }
+    }
+  }
+
+  /// Merge a scene with the next one.
+  Future<void> _mergeScene(scene_model.Scene scene) async {
+    final idx = _scenes.indexWhere((s) => s.sceneId == scene.sceneId);
+    if (idx == -1 || idx >= _scenes.length - 1) return;
+    final nextId = _scenes[idx + 1].sceneId;
+    try {
+      await _sceneRepo.mergeScenes([scene.sceneId, nextId]);
+      await _reloadScenes();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to merge scenes: $e')),
+        );
+      }
+    }
+  }
+
+  /// Reorder scenes after a drag in the drawer.
+  Future<void> _reorderScenes(int oldIndex, int newIndex) async {
+    if (oldIndex == newIndex) return;
+    final reordered = List<scene_model.Scene>.from(_scenes);
+    final item = reordered.removeAt(oldIndex);
+    reordered.insert(newIndex > oldIndex ? newIndex - 1 : newIndex, item);
+
+    // Optimistic update.
+    setState(() => _scenes = reordered);
+
+    try {
+      final sceneOrder = reordered.map((s) => s.sceneId).toList();
+      await _sceneRepo.reorderScenes(widget.storyId, sceneOrder);
+      // Reload to get correct indices from server.
+      await _reloadScenes();
+    } catch (e) {
+      // Revert on failure.
+      await _reloadScenes();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to reorder: $e')),
+        );
+      }
+    }
+  }
+
+  /// Auto-plan scenes from the story premise.
+  Future<void> _autoPlan() async {
+    final confirmed = _scenes.isNotEmpty
+        ? await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Replace existing scenes?'),
+              content: const Text(
+                  'Auto-plan will replace all existing scenes.'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Replace'),
+                ),
+              ],
             ),
-            OutlinedButton(
-              onPressed: () {
-                Navigator.pop(ctx, true);
-                navigate();
-              },
-              child: const Text('Discard'),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                _saveDialogue().then((_) {
-                  if (mounted) navigate();
-                });
-              },
-              child: const Text('Save & Edit'),
-            ),
-          ],
-        ),
+          )
+        : true;
+
+    if (confirmed != true) return;
+
+    setState(() {
+      _autoPlanning = true;
+    });
+
+    try {
+      final charIds =
+          _characters.values.map((c) => c.characterId).toList();
+      await _sceneRepo.autoPlan(
+        storyId: widget.storyId,
+        premise: '', // Backend reads from the story record.
+        characterIds: charIds,
       );
-    } else {
-      navigate();
+      await _reloadScenes();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Auto-plan failed: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _autoPlanning = false);
     }
   }
 
@@ -881,7 +1045,7 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
     final chars = _currentChars;
 
     return Drawer(
-      width: MediaQuery.of(context).size.width * 0.78,
+      width: MediaQuery.of(context).size.width * 0.82,
       child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -889,99 +1053,475 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
             // ── Header ──────────────────────────────────────────
             _drawerHeader(theme, active),
 
-            // ── Content ─────────────────────────────────────────
+            // ── Action buttons ──────────────────────────────────
+            _buildDrawerActions(theme),
+
+            const Divider(height: 1),
+
+            // ── Draggable scene list ────────────────────────────
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  // ── Scenes ───────────────────────────────────
-                  _drawerSectionLabel(theme, 'Scenes',
-                      Icons.list_alt, '${_scenes.length} total'),
-                  const SizedBox(height: 8),
-                  ..._scenes.asMap().entries.map((e) {
-                    final idx = e.key;
-                    final sc = e.value;
-                    final isActive = idx == _currentIndex;
-                    final hasDialogue =
-                        (_dialogueStates[sc.sceneId]?.isNotEmpty ?? false);
-                    return _drawerSceneRow(
-                        theme, sc, idx, isActive, hasDialogue);
-                  }),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: () {
-                      _scaffoldKey.currentState?.closeEndDrawer();
-                      _editOutline();
-                    },
-                    icon:
-                        const Icon(Icons.edit_outlined, size: 16),
-                    label: const Text('Edit Outline'),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(double.infinity, 40),
+              child: _scenes.isEmpty
+                  ? _buildDrawerEmptyScenes(theme)
+                  : ReorderableListView.builder(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
+                      itemCount: _scenes.length,
+                      onReorder: _reorderScenes,
+                      buildDefaultDragHandles: false,
+                      proxyDecorator: (child, index, animation) {
+                        return Material(
+                          elevation: 4,
+                          borderRadius: BorderRadius.circular(10),
+                          child: child,
+                        );
+                      },
+                      itemBuilder: (context, i) {
+                        final sc = _scenes[i];
+                        final isActive = i == _currentIndex;
+                        final hasDialogue =
+                            (_dialogueStates[sc.sceneId]
+                                    ?.isNotEmpty ??
+                                false);
+                        return _drawerSceneRow(
+                          key: ValueKey(sc.sceneId),
+                          theme: theme,
+                          scene: sc,
+                          index: i,
+                          isActive: isActive,
+                          hasDialogue: hasDialogue,
+                        );
+                      },
                     ),
-                  ),
-
-                  const Divider(height: 32),
-
-                  // ── Characters ───────────────────────────────
-                  _drawerSectionLabel(theme,
-                      'Characters', Icons.people_outline,
-                      '${chars.length} in scene'),
-                  const SizedBox(height: 8),
-                  if (chars.isEmpty)
-                    Text(
-                      'Establishing shot — no characters in this scene.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppColors.sceneGray,
-                        fontStyle: FontStyle.italic,
-                      ),
-                    )
-                  else
-                    ...chars.map((ch) => _drawerCharRow(theme, ch)),
-
-                  const Divider(height: 32),
-
-                  // ── Scene Details ────────────────────────────
-                  _drawerSectionLabel(theme,
-                      'Scene Details', Icons.info_outline),
-                  const SizedBox(height: 8),
-                  _drawerInfoRow(theme, Icons.place_outlined, 'Setting',
-                      active.settingSummary.isNotEmpty
-                          ? active.settingSummary
-                          : 'None'),
-                  const SizedBox(height: 6),
-                  _drawerInfoRow(
-                      theme,
-                      Icons.mood,
-                      'Mood',
-                      active.mood != null && active.mood!.isNotEmpty
-                          ? active.mood!
-                          : 'None'),
-                  if (active.transitionIn != null &&
-                      active.transitionIn!.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    _drawerInfoRow(theme, Icons.play_arrow, 'Transition In',
-                        active.transitionIn!),
-                  ],
-                  if (active.transitionOut != null &&
-                      active.transitionOut!.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    _drawerInfoRow(theme, Icons.stop, 'Transition Out',
-                        active.transitionOut!),
-                  ],
-                  const SizedBox(height: 6),
-                  _drawerInfoRow(theme, Icons.timer_outlined, 'Duration',
-                      _formatDuration(duration)),
-                  const SizedBox(height: 6),
-                  _drawerInfoRow(theme, Icons.menu_book, 'Lines',
-                      '$lineCount ${lineCount == 1 ? "line" : "lines"}'),
-                ],
-              ),
             ),
+
+            const Divider(height: 1),
+
+            // ── Characters + Details below ──────────────────────
+            _buildDrawerBottomSheet(theme, chars, active, duration,
+                lineCount),
           ],
         ),
       ),
     );
+  }
+
+  Widget _buildDrawerActions(ThemeData theme) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Row(
+        children: [
+          // Auto-Plan
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: _autoPlanning ? null : _autoPlan,
+              icon: _autoPlanning
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child:
+                          CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.auto_awesome, size: 16),
+              label: Text(
+                  _autoPlanning ? 'Planning...' : 'Auto-Plan'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.stageGold,
+                minimumSize: const Size(0, 38),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          // Add Scene
+          Expanded(
+            child: FilledButton.tonalIcon(
+              onPressed: () {
+                _scaffoldKey.currentState?.closeEndDrawer();
+                _openSceneForm();
+              },
+              icon: const Icon(Icons.add, size: 16),
+              label: const Text('Add Scene'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 38),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDrawerEmptyScenes(ThemeData theme) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.list_alt,
+                size: 40,
+                color: AppColors.sceneGray.withValues(alpha: 0.3)),
+            const SizedBox(height: 8),
+            Text('No scenes yet',
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(color: AppColors.sceneGray)),
+            const SizedBox(height: 4),
+            Text('Use Auto-Plan or Add Scene above.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.sceneGray,
+                    fontStyle: FontStyle.italic)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDrawerBottomSheet(
+    ThemeData theme,
+    List<Character> chars,
+    scene_model.Scene active,
+    int duration,
+    int lineCount,
+  ) {
+    return SizedBox(
+      height: 220,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          // ── Characters ───────────────────────────────────────
+          _drawerSectionLabel(theme,
+              'Characters', Icons.people_outline,
+              '${chars.length} in scene'),
+          const SizedBox(height: 6),
+          if (chars.isEmpty)
+            Text(
+              'Establishing shot — no characters in this scene.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.sceneGray,
+                fontStyle: FontStyle.italic,
+              ),
+            )
+          else
+            ...chars.map((ch) => _drawerCharRow(theme, ch)),
+
+          const Divider(height: 20),
+
+          // ── Scene Details ────────────────────────────────────
+          _buildSceneDetailsCard(theme, active, duration, lineCount),
+        ],
+      ),
+    );
+  }
+
+  /// A polished card showing the active scene's details.
+  Widget _buildSceneDetailsCard(
+    ThemeData theme,
+    scene_model.Scene active,
+    int duration,
+    int lineCount,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: theme.colorScheme.outline.withValues(alpha: 0.08),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ── Section label ───────────────────────────────────
+          Row(
+            children: [
+              Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  color: AppColors.dramaticCrimson
+                      .withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                alignment: Alignment.center,
+                child: const Icon(Icons.info_outline,
+                    size: 14, color: AppColors.dramaticCrimson),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Scene Details',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // ── Setting ─────────────────────────────────────────
+          _detailTile(
+            icon: Icons.place_outlined,
+            iconColor: AppColors.stageGold,
+            title: 'Setting',
+            body: active.settingSummary.isNotEmpty
+                ? active.settingSummary
+                : 'No setting defined.',
+            muted: active.settingSummary.isEmpty,
+          ),
+          const SizedBox(height: 10),
+
+          // ── Mood ────────────────────────────────────────────
+          Row(
+            children: [
+              const SizedBox(width: 2),
+              Icon(Icons.mood, size: 15,
+                  color: _moodColor(active.mood)),
+              const SizedBox(width: 8),
+              Text('Mood',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                      color: AppColors.sceneGray)),
+              const Spacer(),
+              if (active.mood != null &&
+                  active.mood!.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: _moodColor(active.mood)
+                        .withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: _moodColor(active.mood)
+                          .withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: Text(
+                    active.mood!,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: _moodColor(active.mood),
+                      fontWeight: FontWeight.w600,
+                      fontSize: 11,
+                    ),
+                  ),
+                )
+              else
+                Text('None',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                        color: AppColors.sceneGray,
+                        fontStyle: FontStyle.italic)),
+            ],
+          ),
+          const SizedBox(height: 10),
+
+          // ── Transitions ─────────────────────────────────────
+          if ((active.transitionIn != null &&
+                  active.transitionIn!.isNotEmpty) ||
+              (active.transitionOut != null &&
+                  active.transitionOut!.isNotEmpty)) ...[
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppColors.sceneGray
+                    .withValues(alpha: 0.04),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.play_arrow,
+                                size: 13, color: AppColors.sceneGray),
+                            const SizedBox(width: 4),
+                            Text('In',
+                                style: theme
+                                    .textTheme.labelSmall
+                                    ?.copyWith(
+                                        color: AppColors.sceneGray,
+                                        fontSize: 10)),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          active.transitionIn ?? '—',
+                          style: theme.textTheme.labelSmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8),
+                    child: Icon(Icons.arrow_forward,
+                        size: 14,
+                        color: AppColors.sceneGray
+                            .withValues(alpha: 0.3)),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.stop,
+                                size: 13, color: AppColors.sceneGray),
+                            const SizedBox(width: 4),
+                            Text('Out',
+                                style: theme
+                                    .textTheme.labelSmall
+                                    ?.copyWith(
+                                        color: AppColors.sceneGray,
+                                        fontSize: 10)),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          active.transitionOut ?? '—',
+                          style: theme.textTheme.labelSmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+
+          // ── Metrics: Duration + Lines ───────────────────────
+          Row(
+            children: [
+              Expanded(
+                child: _metricCard(theme, Icons.timer_outlined,
+                    _formatDuration(duration), 'Duration'),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _metricCard(
+                    theme,
+                    Icons.menu_book,
+                    '$lineCount ${lineCount == 1 ? "line" : "lines"}',
+                    'Lines'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// A compact stat card for metrics (duration, lines).
+  Widget _metricCard(
+      ThemeData theme, IconData icon, String value, String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: theme.colorScheme.outline.withValues(alpha: 0.08),
+        ),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, size: 16,
+              color: AppColors.stageGold.withValues(alpha: 0.7)),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: AppColors.sceneGray,
+              fontSize: 9,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// A labeled detail tile with icon, title, and body text.
+  Widget _detailTile({
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required String body,
+    bool muted = false,
+  }) {
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(width: 2),
+        Icon(icon, size: 15, color: iconColor),
+        const SizedBox(width: 8),
+        Text(title,
+            style: theme.textTheme.labelSmall
+                ?.copyWith(color: AppColors.sceneGray)),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            body,
+            style: (muted
+                    ? theme.textTheme.labelSmall?.copyWith(
+                        color: AppColors.sceneGray,
+                        fontStyle: FontStyle.italic,
+                      )
+                    : theme.textTheme.labelSmall)
+                ?.copyWith(fontWeight: muted ? null : FontWeight.w500),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Return a color for a given mood string.
+  Color _moodColor(String? mood) {
+    if (mood == null || mood.isEmpty) return AppColors.sceneGray;
+    final m = mood.toLowerCase();
+    if (m.contains('tense') || m.contains('angry') || m.contains('dark')) {
+      return const Color(0xFFC62828);
+    }
+    if (m.contains('joyful') || m.contains('happy') || m.contains('upbeat')) {
+      return const Color(0xFFF5A623);
+    }
+    if (m.contains('sad') || m.contains('melancholic') ||
+        m.contains('somber')) {
+      return const Color(0xFF1565C0);
+    }
+    if (m.contains('romantic') || m.contains('loving')) {
+      return const Color(0xFFC2185B);
+    }
+    if (m.contains('peaceful') || m.contains('calm') ||
+        m.contains('serene')) {
+      return const Color(0xFF2E7D32);
+    }
+    if (m.contains('mysterious') || m.contains('suspense')) {
+      return const Color(0xFF7B1FA2);
+    }
+    return AppColors.stageGold;
   }
 
   // ── Drawer sub-widgets ──────────────────────────────────────────
@@ -1072,10 +1612,19 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
   }
 
   /// A tappable row for a scene in the drawer.
-  Widget _drawerSceneRow(ThemeData theme, scene_model.Scene sc,
-      int idx, bool isActive, bool hasDialogue) {
+  /// A draggable scene row in the drawer with tap-to-switch,
+  /// edit button, and popup menu for split/merge/delete.
+  Widget _drawerSceneRow({
+    Key? key,
+    required ThemeData theme,
+    required scene_model.Scene scene,
+    required int index,
+    required bool isActive,
+    required bool hasDialogue,
+  }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+      key: key,
+      padding: const EdgeInsets.only(bottom: 2),
       child: Material(
         color: isActive
             ? AppColors.dramaticCrimson.withValues(alpha: 0.06)
@@ -1085,16 +1634,27 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
           borderRadius: BorderRadius.circular(10),
           onTap: () {
             _scaffoldKey.currentState?.closeEndDrawer();
-            _goToScene(idx);
+            _goToScene(index);
           },
           child: Padding(
             padding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
             child: Row(
               children: [
+                // Drag handle
+                ReorderableDragStartListener(
+                  index: index,
+                  child: const Padding(
+                    padding: EdgeInsets.all(4),
+                    child: Icon(Icons.drag_handle,
+                        size: 18, color: AppColors.sceneGray),
+                  ),
+                ),
+
+                // Scene number badge
                 Container(
-                  width: 26,
-                  height: 26,
+                  width: 24,
+                  height: 24,
                   decoration: BoxDecoration(
                     color: isActive
                         ? AppColors.dramaticCrimson
@@ -1103,20 +1663,23 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
                   ),
                   alignment: Alignment.center,
                   child: Text(
-                    '${sc.index + 1}',
+                    '${scene.index + 1}',
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: isActive ? Colors.white : AppColors.sceneGray,
+                      color:
+                          isActive ? Colors.white : AppColors.sceneGray,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
+
+                // Title + setting
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        sc.title ?? 'Scene ${sc.index + 1}',
+                        scene.title ?? 'Scene ${scene.index + 1}',
                         style: theme.textTheme.labelMedium?.copyWith(
                           fontWeight: isActive
                               ? FontWeight.w700
@@ -1125,9 +1688,9 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      if (sc.settingSummary.isNotEmpty)
+                      if (scene.settingSummary.isNotEmpty)
                         Text(
-                          sc.settingSummary,
+                          scene.settingSummary,
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: AppColors.sceneGray,
                             fontSize: 10,
@@ -1138,15 +1701,80 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
                     ],
                   ),
                 ),
+
+                // Dialogue indicator
                 if (hasDialogue)
-                  Icon(Icons.menu_book,
-                      size: 14, color: AppColors.stageGold),
-                if (isActive)
                   const Padding(
-                    padding: EdgeInsets.only(left: 6),
-                    child: Icon(Icons.check_circle,
-                        size: 16, color: AppColors.dramaticCrimson),
+                    padding: EdgeInsets.only(right: 2),
+                    child: Icon(Icons.menu_book,
+                        size: 12, color: AppColors.stageGold),
                   ),
+
+                // Edit button
+                IconButton(
+                  icon: const Icon(Icons.edit_outlined, size: 16),
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                      minWidth: 28, minHeight: 28),
+                  tooltip: 'Edit scene',
+                  onPressed: () {
+                    _scaffoldKey.currentState?.closeEndDrawer();
+                    _openSceneForm(scene: scene);
+                  },
+                ),
+
+                // Popup menu (split/merge/delete)
+                PopupMenuButton<String>(
+                  icon: const Icon(Icons.more_vert, size: 16),
+                  color: AppColors.sceneGray,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                      minWidth: 28, minHeight: 28),
+                  tooltip: 'Scene actions',
+                  onSelected: (v) {
+                    switch (v) {
+                      case 'split':
+                        _splitScene(scene);
+                      case 'merge':
+                        _mergeScene(scene);
+                      case 'delete':
+                        _deleteScene(scene);
+                    }
+                  },
+                  itemBuilder: (ctx) => [
+                    const PopupMenuItem(
+                      value: 'split',
+                      child: Row(children: [
+                        Icon(Icons.call_split,
+                            size: 18, color: AppColors.sceneGray),
+                        SizedBox(width: 8),
+                        Text('Split Scene'),
+                      ]),
+                    ),
+                    if (index < _scenes.length - 1)
+                      const PopupMenuItem(
+                        value: 'merge',
+                        child: Row(children: [
+                          Icon(Icons.merge,
+                              size: 18, color: AppColors.sceneGray),
+                          SizedBox(width: 8),
+                          Text('Merge with Next'),
+                        ]),
+                      ),
+                    const PopupMenuItem(
+                      value: 'delete',
+                      child: Row(children: [
+                        Icon(Icons.delete_outline,
+                            size: 18, color: AppColors.errorRed),
+                        SizedBox(width: 8),
+                        Text('Delete Scene',
+                            style:
+                                TextStyle(color: AppColors.errorRed)),
+                      ]),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -1209,32 +1837,6 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  /// An info row in the drawer (icon + label + value).
-  Widget _drawerInfoRow(
-      ThemeData theme, IconData icon, String label, String value) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 14, color: AppColors.sceneGray),
-        const SizedBox(width: 8),
-        SizedBox(
-          width: 70,
-          child: Text(
-            label,
-            style: theme.textTheme.labelSmall
-                ?.copyWith(color: AppColors.sceneGray),
-          ),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: theme.textTheme.labelSmall,
-          ),
-        ),
-      ],
     );
   }
 }
@@ -1538,6 +2140,334 @@ class _GenerateModal extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// Scene Form Modal — bottom sheet for creating/editing a scene
+// ═══════════════════════════════════════════════════════════════════════
+
+/// Bottom modal for creating a new scene or editing an existing one.
+class _SceneFormModal extends StatefulWidget {
+  const _SceneFormModal({
+    required this.storyId,
+    this.scene,
+    required this.characters,
+    required this.onSaved,
+  });
+
+  final String storyId;
+  final scene_model.Scene? scene;
+  final List<Character> characters;
+  final VoidCallback onSaved;
+
+  bool get isEditing => scene != null;
+
+  @override
+  State<_SceneFormModal> createState() => _SceneFormModalState();
+}
+
+class _SceneFormModalState extends State<_SceneFormModal> {
+  final _titleCtrl = TextEditingController();
+  final _locationCtrl = TextEditingController();
+  final _timeCtrl = TextEditingController();
+  final _moodCtrl = TextEditingController();
+  final _transInCtrl = TextEditingController();
+  final _transOutCtrl = TextEditingController();
+  final _actionsCtrl = TextEditingController();
+
+  List<String> _selectedCharIds = [];
+  var _saving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final s = widget.scene;
+    if (s != null) {
+      _titleCtrl.text = s.title ?? '';
+      _locationCtrl.text = (s.setting['location'] as String?) ?? '';
+      _timeCtrl.text = (s.setting['time'] as String?) ?? '';
+      _moodCtrl.text = s.mood ?? '';
+      _transInCtrl.text = s.transitionIn ?? '';
+      _transOutCtrl.text = s.transitionOut ?? '';
+      _selectedCharIds = List<String>.from(s.charactersPresent);
+    }
+  }
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _locationCtrl.dispose();
+    _timeCtrl.dispose();
+    _moodCtrl.dispose();
+    _transInCtrl.dispose();
+    _transOutCtrl.dispose();
+    _actionsCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final title = _titleCtrl.text.trim();
+    if (title.isEmpty) {
+      setState(() => _error = 'Title is required.');
+      return;
+    }
+
+    final setting = <String, String>{};
+    final loc = _locationCtrl.text.trim();
+    final time = _timeCtrl.text.trim();
+    if (loc.isNotEmpty) setting['location'] = loc;
+    if (time.isNotEmpty) setting['time'] = time;
+
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+
+    try {
+      final repo = context.read<SceneRepository>();
+
+      if (widget.isEditing) {
+        await repo.updateScene(
+          widget.scene!.sceneId,
+          title: title,
+          setting: setting.isNotEmpty ? setting : null,
+          mood: _moodCtrl.text.trim().isNotEmpty
+              ? _moodCtrl.text.trim()
+              : null,
+          charactersPresent: _selectedCharIds,
+          transitionIn: _transInCtrl.text.trim().isNotEmpty
+              ? _transInCtrl.text.trim()
+              : null,
+          transitionOut: _transOutCtrl.text.trim().isNotEmpty
+              ? _transOutCtrl.text.trim()
+              : null,
+          actions: _actionsCtrl.text.trim().isNotEmpty
+              ? [_actionsCtrl.text.trim()]
+              : null,
+        );
+      } else {
+        await repo.createScene(
+          storyId: widget.storyId,
+          title: title,
+          setting: setting.isNotEmpty ? setting : null,
+          mood: _moodCtrl.text.trim().isNotEmpty
+              ? _moodCtrl.text.trim()
+              : null,
+          charactersPresent:
+              _selectedCharIds.isNotEmpty ? _selectedCharIds : null,
+          transitionIn: _transInCtrl.text.trim().isNotEmpty
+              ? _transInCtrl.text.trim()
+              : null,
+          transitionOut: _transOutCtrl.text.trim().isNotEmpty
+              ? _transOutCtrl.text.trim()
+              : null,
+          actions: _actionsCtrl.text.trim().isNotEmpty
+              ? [_actionsCtrl.text.trim()]
+              : null,
+        );
+      }
+
+      widget.onSaved();
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      setState(() {
+        _saving = false;
+        _error = e.toString();
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final label = widget.isEditing ? 'Edit Scene' : 'Add Scene';
+
+    return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.85,
+      ),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius:
+            const BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Center(
+              child: Container(
+                margin: const EdgeInsets.only(top: 8, bottom: 4),
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.sceneGray.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            Padding(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Row(
+                children: [
+                  Text(label,
+                      style: theme.textTheme.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w600)),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Cancel'),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Flexible(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  TextFormField(
+                    controller: _titleCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Scene Title',
+                      hintText: 'e.g. The Confrontation',
+                      border: OutlineInputBorder(),
+                    ),
+                    textInputAction: TextInputAction.next,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _locationCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Location',
+                      hintText: 'e.g. A dimly lit café',
+                      border: OutlineInputBorder(),
+                    ),
+                    textInputAction: TextInputAction.next,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _timeCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Time of Day',
+                      hintText: 'e.g. Late evening',
+                      border: OutlineInputBorder(),
+                    ),
+                    textInputAction: TextInputAction.next,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _moodCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Mood',
+                      hintText: 'e.g. Tense, Romantic',
+                      border: OutlineInputBorder(),
+                    ),
+                    textInputAction: TextInputAction.next,
+                  ),
+                  const SizedBox(height: 16),
+                  Text('Characters Present',
+                      style: theme.textTheme.labelLarge),
+                  const SizedBox(height: 8),
+                  if (widget.characters.isEmpty)
+                    Text('No characters in this story yet.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.sceneGray,
+                          fontStyle: FontStyle.italic,
+                        ))
+                  else
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: widget.characters.map((ch) {
+                        final selected =
+                            _selectedCharIds.contains(ch.characterId);
+                        return FilterChip(
+                          label: Text(ch.name),
+                          selected: selected,
+                          onSelected: (v) {
+                            setState(() {
+                              if (v) {
+                                _selectedCharIds.add(ch.characterId);
+                              } else {
+                                _selectedCharIds.remove(ch.characterId);
+                              }
+                            });
+                          },
+                        );
+                      }).toList(),
+                    ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _transInCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Transition In',
+                      hintText: 'e.g. Cut, Fade from black',
+                      border: OutlineInputBorder(),
+                    ),
+                    textInputAction: TextInputAction.next,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _transOutCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Transition Out',
+                      hintText: 'e.g. Fade to black',
+                      border: OutlineInputBorder(),
+                    ),
+                    textInputAction: TextInputAction.next,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _actionsCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Direction Notes',
+                      hintText: 'e.g. Marcus enters, slams door',
+                      border: OutlineInputBorder(),
+                    ),
+                    maxLines: 2,
+                    textInputAction: TextInputAction.newline,
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 12),
+                    Text(_error!,
+                        style: const TextStyle(
+                            color: AppColors.errorRed, fontSize: 13),
+                        textAlign: TextAlign.center),
+                  ],
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: FilledButton.icon(
+                      onPressed: _saving ? null : _save,
+                      icon: _saving
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: Colors.white),
+                            )
+                          : const Icon(Icons.check, size: 18),
+                      label: Text(_saving
+                          ? 'Saving...'
+                          : widget.isEditing
+                              ? 'Save Changes'
+                              : 'Add Scene'),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
