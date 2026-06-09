@@ -22,6 +22,10 @@ from app.config import settings
 # Allowed extensions and MIME types
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# Shared constants for all upload types
+# ---------------------------------------------------------------------------
+
 ALLOWED_COVER_EXTENSIONS: set[str] = {".png", ".jpg", ".jpeg", ".webp"}
 ALLOWED_COVER_MIME_TYPES: dict[str, str] = {
     ".png": "image/png",
@@ -30,6 +34,15 @@ ALLOWED_COVER_MIME_TYPES: dict[str, str] = {
     ".webp": "image/webp",
 }
 MAX_COVER_SIZE_BYTES: int = 10 * 1024 * 1024  # 10 MB
+
+ALLOWED_REF_EXTENSIONS: set[str] = {".png", ".jpg", ".jpeg", ".webp"}
+ALLOWED_REF_MIME_TYPES: dict[str, str] = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+}
+MAX_REF_SIZE_BYTES: int = 10 * 1024 * 1024  # 10 MB
 
 
 def build_cover_public_url(value: str | None) -> str | None:
@@ -63,6 +76,34 @@ def build_cover_public_url(value: str | None) -> str | None:
             object_key = value[idx + 1:]  # "covers/<uuid>.<ext>"
         else:
             # Can't parse — return as-is
+            return value
+    else:
+        object_key = value
+
+    return f"{settings.r2_public_url.rstrip('/')}/{object_key.lstrip('/')}"
+
+
+def build_ref_public_url(value: str | None) -> str | None:
+    """Construct a full public URL for a character reference image.
+
+    Same logic as build_cover_public_url but handles the
+    characters/<uuid>/refs/ prefix.
+
+    Args:
+        value: The stored image_url value (object key or full URL), or None.
+
+    Returns:
+        Full public URL string, or None if value is None/empty.
+    """
+    if not value:
+        return None
+
+    if value.startswith("http://") or value.startswith("https://"):
+        # Extract key portion from absolute URL
+        if "/characters/" in value:
+            idx = value.index("/characters/")
+            object_key = value[idx + 1:]
+        else:
             return value
     else:
         object_key = value
@@ -170,3 +211,77 @@ class StorageService:
             )
         except (BotoCoreError, ClientError) as exc:
             raise StorageError(f"Failed to delete cover image: {exc}") from exc
+
+    # ------------------------------------------------------------------
+    # Character reference image operations
+    # ------------------------------------------------------------------
+
+    async def upload_character_ref(
+        self,
+        character_id: uuid.UUID,
+        file_content: bytes,
+        file_extension: str,
+    ) -> str:
+        """Upload a character reference image to object storage.
+
+        Args:
+            character_id: The character UUID (used to build the object key).
+            file_content: Raw bytes of the image file.
+            file_extension: Lowercase extension including dot (e.g., ".png").
+
+        Returns:
+            The object key (e.g. "characters/<uuid>/refs/<uuid>.png"),
+            NOT a full URL. The public URL is assembled at response time.
+
+        Raises:
+            StorageError: If the upload fails or the file type is unsupported.
+        """
+        ext = file_extension.lower()
+        if ext not in ALLOWED_REF_EXTENSIONS:
+            raise StorageError(
+                f"Unsupported file type '{ext}'. "
+                f"Allowed: {', '.join(ALLOWED_REF_EXTENSIONS)}"
+            )
+
+        if len(file_content) > MAX_REF_SIZE_BYTES:
+            raise StorageError(
+                f"File too large ({len(file_content)} bytes). "
+                f"Maximum: {MAX_REF_SIZE_BYTES} bytes."
+            )
+
+        content_type = ALLOWED_REF_MIME_TYPES.get(ext, "application/octet-stream")
+        object_key = f"characters/{character_id}/refs/{uuid.uuid4()}{ext}"
+
+        try:
+            client = self._get_client()
+            client.put_object(
+                Bucket=settings.r2_bucket,
+                Key=object_key,
+                Body=BytesIO(file_content),
+                ContentType=content_type,
+                CacheControl="public, max-age=86400",
+            )
+        except (BotoCoreError, ClientError) as exc:
+            raise StorageError(f"Failed to upload character ref image: {exc}") from exc
+
+        return object_key
+
+    async def delete_character_ref(self, object_key: str) -> None:
+        """Delete a character reference image from object storage.
+
+        Args:
+            object_key: The storage object key to delete.
+
+        Raises:
+            StorageError: If the deletion fails.
+        """
+        try:
+            client = self._get_client()
+            client.delete_object(
+                Bucket=settings.r2_bucket,
+                Key=object_key,
+            )
+        except (BotoCoreError, ClientError) as exc:
+            raise StorageError(
+                f"Failed to delete character ref image: {exc}"
+            ) from exc

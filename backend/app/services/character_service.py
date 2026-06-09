@@ -3,17 +3,19 @@
 All business logic for characters lives here. Route handlers
 are thin — validate input, call service, return response.
 
-Reference image upload and auto-generation are stubbed for
-MVP; actual AI integration comes in Slice 1.7 (Prompt Engine)
-and Slice 1.8 (Stage 1: Scene Image Generation).
+Reference image upload uses R2/MinIO via StorageService.
+Auto-generation uses the Gemini image model adapter.
 """
 
+import base64
 import json
+import re
 import uuid
 from datetime import datetime, timezone
 from io import BytesIO
 from typing import Optional, Sequence
 
+import httpx
 from sqlalchemy import func, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -21,6 +23,7 @@ from app.adapters.base import BaseModelAdapter
 from app.config import settings
 from app.models.character import Character
 from app.models.character_ref import CharacterRef
+from app.services.storage import StorageService, StorageError
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -490,7 +493,7 @@ class CharacterService:
     ) -> CharacterRef:
         """Add a reference image to a character.
 
-        Enforces the max-3-per-character limit.
+        Enforces the max-3-per-character limit (MVP).
 
         Args:
             character_id: The character UUID.
@@ -586,9 +589,8 @@ class CharacterService:
     ) -> CharacterRef:
         """Upload a reference image to R2/MinIO and create a CharacterRef.
 
-        Stub implementation for MVP: stores a placeholder URL.
-        Full R2/MinIO upload integration comes in a future slice when
-        the S3 client is wired in.
+        Validates file extension, uploads to object storage via
+        StorageService, then persists the CharacterRef record.
 
         Args:
             character_id: The character UUID.
@@ -601,6 +603,7 @@ class CharacterService:
 
         Raises:
             ValueError: If file format is unsupported.
+            StorageError: If the upload to R2/MinIO fails.
         """
         # Validate file extension
         ext = self._get_extension(filename)
@@ -610,14 +613,18 @@ class CharacterService:
                 f"Allowed: {', '.join(ALLOWED_IMAGE_EXTENSIONS)}"
             )
 
-        # TODO (S-1.7/S-1.8): Integrate boto3/asyncio-boto to upload to R2/MinIO.
-        # For now, store a placeholder URL referencing the local dev environment.
-        ref_key = f"characters/{character_id}/refs/{uuid.uuid4()}{ext}"
-        image_url = f"{settings.r2_public_url}/{ref_key}"
+        # Upload to R2/MinIO
+        storage = StorageService()
+        object_key = await storage.upload_character_ref(
+            character_id=character_id,
+            file_content=file_data,
+            file_extension=ext,
+        )
 
+        # Persist the reference record
         return await self.add_reference_image(
             character_id=character_id,
-            image_url=image_url,
+            image_url=object_key,
             image_type=image_type,
             generated_by="user_uploaded",
         )
@@ -627,27 +634,63 @@ class CharacterService:
         character_id: uuid.UUID,
         *,
         image_type: str = "portrait",
+        image_adapter: Optional[BaseModelAdapter] = None,
     ) -> CharacterRef:
-        """Auto-generate a reference image using AI.
+        """Auto-generate a reference image using AI and upload to R2/MinIO.
 
-        Stub implementation for MVP. The prompt builder and image model
-        adapter will be wired in Slice 1.7 (Prompt Engine) and
-        Slice 1.8 (Stage 1: Scene Image Generation).
+        Builds an image generation prompt from the character's visual
+        attributes, calls the provided image model adapter, uploads the
+        result to object storage, and creates a CharacterRef record.
 
         Args:
             character_id: The character UUID.
-            image_type: Desired reference image type.
+            image_type: Desired reference image type (portrait, full_body, etc.).
+            image_adapter: Image-capable AI adapter. If None, raises RuntimeError.
 
         Returns:
-            The created CharacterRef.
+            The created CharacterRef with the generated image URL.
 
         Raises:
-            NotImplementedError: AI generation not yet available in MVP.
+            RuntimeError: If no image adapter is provided or generation fails.
+            ValueError: If the character is not found.
         """
-        # TODO (S-1.7): Build prompt from character.visual_attributes.
-        # TODO (S-1.8): Call image model adapter to generate the image.
-        raise NotImplementedError(
-            "Auto-generated reference images will be available in a future update."
+        if image_adapter is None:
+            raise RuntimeError(
+                "No image generation adapter available. "
+                "Ref image auto-generation requires an image-capable AI provider."
+            )
+
+        # Load the character to get visual attributes
+        character = await self.get_by_id(character_id)
+        if character is None:
+            raise ValueError(f"Character {character_id} not found.")
+
+        # Build the generation prompt from character data
+        prompt = self._build_ref_image_prompt(character, image_type)
+
+        # Generate the image via the adapter
+        result = await image_adapter.generate_image(prompt)
+
+        if not result.image_url:
+            raise RuntimeError("Image generation returned an empty result.")
+
+        # Extract image bytes from the result (data URI or URL)
+        image_bytes = await self._extract_image_bytes(result)
+
+        # Upload to R2/MinIO
+        storage = StorageService()
+        object_key = await storage.upload_character_ref(
+            character_id=character_id,
+            file_content=image_bytes,
+            file_extension=".png",
+        )
+
+        # Persist the reference record
+        return await self.add_reference_image(
+            character_id=character_id,
+            image_url=object_key,
+            image_type=image_type,
+            generated_by="system_generated",
         )
 
     # ------------------------------------------------------------------
@@ -685,3 +728,94 @@ class CharacterService:
         if dot == -1:
             return ""
         return filename[dot:].lower()
+
+    @staticmethod
+    def _build_ref_image_prompt(character: Character, image_type: str) -> dict:
+        """Build an image generation prompt from a character's visual attributes.
+
+        Constructs a cinematic portrait/character still prompt suitable
+        for the image model adapter.
+
+        Args:
+            character: The Character entity with visual attributes.
+            image_type: Type of reference image (e.g., portrait, full_body).
+
+        Returns:
+            A structured prompt dict compatible with BaseModelAdapter.generate_image.
+        """
+        visuals = character.visual_attributes or {}
+
+        # Gather all visual description pieces
+        appearance = visuals.get("appearance", visuals.get("description", ""))
+        style = visuals.get("style", "")
+        body_language = visuals.get("body_language", "")
+
+        description_parts: list[str] = []
+        if appearance:
+            description_parts.append(appearance)
+        if style:
+            description_parts.append(f"Dressed in {style}")
+        if body_language:
+            description_parts.append(f"Body language: {body_language}")
+
+        description = " ".join(description_parts) if description_parts else (
+            f"A character named {character.name}"
+        )
+
+        return {
+            "scene": {
+                "setting": {
+                    "location": "character portrait studio",
+                    "atmosphere": "cinematic lighting",
+                },
+                "mood": character.voice_attributes.get("tone", "neutral"),
+            },
+            "characters": [
+                {
+                    "name": character.name,
+                    "visual_attributes": {
+                        "appearance": description,
+                    },
+                }
+            ],
+            "description": (
+                f"Character reference {image_type} for {character.name}. "
+                f"{description}. Cinematic quality, dramatic lighting, "
+                f"high detail, professional character design sheet."
+            ),
+        }
+
+    @staticmethod
+    async def _extract_image_bytes(result) -> bytes:
+        """Extract raw image bytes from an ImageResult.
+
+        Handles both data URIs (base64-embedded) and remote URLs.
+        For data URIs, decodes the base64 portion. For URLs,
+        downloads the image via HTTP.
+
+        Args:
+            result: An ImageResult from a model adapter.
+
+        Returns:
+            Raw image bytes.
+
+        Raises:
+            RuntimeError: If the image cannot be decoded or fetched.
+        """
+        image_url = result.image_url
+
+        if not image_url:
+            raise RuntimeError("Image result has no URL.")
+
+        # Handle data URIs: data:image/png;base64,<base64-data>
+        if image_url.startswith("data:"):
+            match = re.search(r"base64,(.+)", image_url, re.DOTALL)
+            if not match:
+                raise RuntimeError("Could not extract base64 data from data URI.")
+            return base64.b64decode(match.group(1))
+
+        # Handle remote URLs — download the image
+        async with httpx.AsyncClient() as client:
+            response = await client.get(image_url, timeout=30.0)
+            response.raise_for_status()
+            return response.content

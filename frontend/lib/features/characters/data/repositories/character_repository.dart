@@ -131,23 +131,36 @@ class CharacterRepository {
   // Reference Images
   // -------------------------------------------------------------------------
 
-  /// Upload a reference image for a character.
-  ///
-  /// In a full implementation, this would use multipart form data.
-  /// For MVP, the upload is stubbed; use the backend stub endpoint.
+  /// Add a reference image by URL (no file upload).
   Future<CharacterRef> addReferenceImage({
     required String characterId,
     required String imageUrl,
     String imageType = 'portrait',
     String generatedBy = 'user_uploaded',
   }) async {
-    // TODO: Implement multipart upload via http.MultipartRequest.
-    // For now, we pass a URL directly (stub path).
     final data = await _client.post('/characters/$characterId/refs', body: {
       'image_url': imageUrl,
       'image_type': imageType,
       'generated_by': generatedBy,
     },);
+    return CharacterRef.fromJson(data);
+  }
+
+  /// Upload a reference image file via multipart form data.
+  ///
+  /// The image is picked from the device and uploaded to R2/MinIO
+  /// via the backend. Returns the created [CharacterRef] with the
+  /// resolved public URL.
+  Future<CharacterRef> uploadReferenceImage({
+    required String characterId,
+    required String filePath,
+    String imageType = 'portrait',
+  }) async {
+    final data = await _client.uploadFile(
+      '/characters/$characterId/refs/upload?image_type=$imageType',
+      filePath: filePath,
+      fieldName: 'file',
+    );
     return CharacterRef.fromJson(data);
   }
 
@@ -159,10 +172,11 @@ class CharacterRepository {
     await _client.delete('/characters/$characterId/refs/$refId');
   }
 
-  /// Request auto-generation of a reference image (stub for MVP).
+  /// Auto-generate a reference image using the Gemini image model.
   ///
-  /// Returns 501 Not Implemented until AI generation is wired in
-  /// (Slice 1.7 / 1.8).
+  /// The backend builds an image generation prompt from the character's
+  /// visual attributes, generates the image via Gemini, and uploads it
+  /// to R2/MinIO. Returns the created [CharacterRef].
   Future<CharacterRef> generateReferenceImage({
     required String characterId,
     String imageType = 'portrait',

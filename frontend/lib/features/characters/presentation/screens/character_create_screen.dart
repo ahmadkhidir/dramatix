@@ -9,6 +9,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 
 import 'package:dramatix/core/domain/entities/character.dart';
 import 'package:dramatix/core/theme/app_colors.dart';
@@ -136,6 +137,12 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
   /// Whether AI character generation is in progress.
   bool _isGenerating = false;
   String? _generateError;
+
+  /// Whether a reference image upload is in progress.
+  bool _isRefUploading = false;
+
+  /// Whether a reference image is being auto-generated.
+  bool _isRefGenerating = false;
 
   /// Counter for generating temporary local IDs for unsaved drafts.
   int _localIdCounter = 0;
@@ -673,6 +680,127 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
     _saveToCastLibrary = false;
     _draftIds.clear();
     _localIdCounter = 0;
+  }
+
+  // -----------------------------------------------------------------------
+  // Reference Image Upload & Generation
+  // -----------------------------------------------------------------------
+
+  /// Pick an image from the device gallery or camera and upload it
+  /// as a character reference image.
+  Future<void> _handleUploadRefImage() async {
+    if (_selectedIndex == null || _isRefUploading) return;
+    if (!_ensureSavedBeforeRefOp()) return;
+
+    // Ensure the character is saved before uploading a ref image.
+    final character = _characters[_selectedIndex!];
+    if (_draftIds.contains(character.characterId)) {
+      await _saveCurrentCharacter();
+    }
+
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 90,
+      maxWidth: 2048,
+    );
+    if (picked == null || !mounted) return;
+
+    setState(() => _isRefUploading = true);
+
+    try {
+      final repo = context.read<CharacterRepository>();
+      final ref = await repo.uploadReferenceImage(
+        characterId: _characters[_selectedIndex!].characterId,
+        filePath: picked.path,
+        imageType: 'portrait',
+      );
+
+      if (!mounted) return;
+
+      // Update the local character with the new ref image
+      setState(() {
+        _isRefUploading = false;
+        final updated = _characters[_selectedIndex!].copyWith(
+          referenceImages: [..._characters[_selectedIndex!].referenceImages, ref],
+        );
+        _characters[_selectedIndex!] = updated;
+      });
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Reference image uploaded')),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isRefUploading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Upload failed: $e'),
+          backgroundColor: AppColors.errorRed,
+        ),
+      );
+    }
+  }
+
+  /// Auto-generate a reference image using AI.
+  Future<void> _handleGenerateRefImage() async {
+    if (_selectedIndex == null || _isRefGenerating) return;
+
+    // Ensure the character is saved first (needed for the backend to have
+    // the visual attributes to build the generation prompt).
+    final character = _characters[_selectedIndex!];
+    if (_draftIds.contains(character.characterId)) {
+      await _saveCurrentCharacter();
+    }
+
+    setState(() => _isRefGenerating = true);
+
+    try {
+      if (!mounted) return;
+      final repo = context.read<CharacterRepository>();
+      final ref = await repo.generateReferenceImage(
+        characterId: _characters[_selectedIndex!].characterId,
+        imageType: 'portrait',
+      );
+
+      if (!mounted) return;
+
+      // Update the local character with the new ref image
+      setState(() {
+        _isRefGenerating = false;
+        final updated = _characters[_selectedIndex!].copyWith(
+          referenceImages: [..._characters[_selectedIndex!].referenceImages, ref],
+        );
+        _characters[_selectedIndex!] = updated;
+      });
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Reference image generated!')),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isRefGenerating = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Generation failed: $e'),
+          backgroundColor: AppColors.errorRed,
+        ),
+      );
+    }
+  }
+
+  /// Ensure the selected character is saved to the backend before
+  /// performing a reference image operation. Returns true if the
+  /// character is persisted.
+  bool _ensureSavedBeforeRefOp() {
+    if (_selectedIndex == null || _selectedIndex! >= _characters.length) {
+      return false;
+    }
+    return !_draftIds.contains(_characters[_selectedIndex!].characterId);
   }
 
   // -----------------------------------------------------------------------
@@ -1353,114 +1481,214 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
     );
   }
 
-  /// Reference image grid — up to 3 slots (placeholder for MVP).
+  /// Reference image grid — 1 slot with upload and auto-generate buttons.
   Widget _buildRefImageGrid(ThemeData theme) {
     final character =
         _selectedIndex != null && _selectedIndex! < _characters.length
             ? _characters[_selectedIndex!]
             : null;
     final refs = character?.referenceImages ?? [];
-    const totalSlots = 1; // MAX_REFS_PER_CHARACTER
+    const totalSlots = 1; // MAX_REFS_PER_CHARACTER (MVP)
+    final hasRef = refs.isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Reference Images (${refs.length}/$totalSlots)',
+        Text('Reference Image ${hasRef ? "(1/$totalSlots)" : "(0/$totalSlots)"}',
             style: theme.textTheme.bodySmall,),
         const SizedBox(height: 8),
         Row(
-          children: List.generate(totalSlots, (index) {
-            if (index < refs.length) {
-              // Existing reference image
-              return Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: AspectRatio(
-                    aspectRatio: 3 / 4,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(8),
-                        image: DecorationImage(
-                          image: NetworkImage(refs[index].imageUrl),
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                    ),
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: AspectRatio(
+                  aspectRatio: 3 / 4,
+                  child: _buildRefSlot(
+                    theme: theme,
+                    hasImage: hasRef,
+                    imageUrl: hasRef ? refs.first.imageUrl : null,
+                    isLoading: _isRefUploading || _isRefGenerating,
+                    onTap: hasRef
+                        ? () => _handleRemoveRefImage()
+                        : _handleUploadRefImage,
                   ),
-                ),
-              );
-            } else {
-              // Empty slot
-              return Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: AspectRatio(
-                    aspectRatio: 3 / 2,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: AppColors.sceneGray.withValues(alpha: 0.3),
-                          width: 1.5,
-                          strokeAlign: BorderSide.strokeAlignInside,
-                        ),
-                      ),
-                      child: InkWell(
-                        onTap: () {
-                          // TODO: Implement image picker / upload
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Image upload coming in a future slice',
-                              ),
-                            ),
-                          );
-                        },
-                        borderRadius: BorderRadius.circular(8),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              index == 0 ? Icons.add_a_photo : Icons.add,
-                              color: AppColors.sceneGray,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              index == 0 ? 'Portrait' : 'Add',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: AppColors.sceneGray,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }
-          }),
-        ),
-        const SizedBox(height: 8),
-        // Auto-generate button (stub)
-        OutlinedButton.icon(
-          onPressed: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
-                  'Auto-generate reference images coming in a future slice',
                 ),
               ),
-            );
-          },
-          icon: const Icon(Icons.auto_awesome, size: 18),
-          label: const Text('Generate Reference Image'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.stageGold,
-          ),
+            ),
+          ],
         ),
+        const SizedBox(height: 8),
+        // Upload / Generate action buttons
+        if (hasRef)
+          OutlinedButton.icon(
+            onPressed:
+                (_isRefUploading || _isRefGenerating) ? null : _handleRemoveRefImage,
+            icon: const Icon(Icons.delete_outline, size: 18),
+            label: const Text('Remove Image'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.errorRed,
+            ),
+          )
+        else ...[
+          OutlinedButton.icon(
+            onPressed: (_isRefUploading || _isRefGenerating) ? null : _handleUploadRefImage,
+            icon: _isRefUploading
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.add_a_photo, size: 18),
+            label: Text(_isRefUploading ? 'Uploading...' : 'Upload from Device'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.sceneGray,
+            ),
+          ),
+          const SizedBox(height: 6),
+          OutlinedButton.icon(
+            onPressed: (_isRefUploading || _isRefGenerating) ? null : _handleGenerateRefImage,
+            icon: _isRefGenerating
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.auto_awesome, size: 18),
+            label: Text(_isRefGenerating ? 'Generating...' : 'Generate with AI'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.stageGold,
+            ),
+          ),
+        ],
       ],
     );
+  }
+
+  /// Build a single reference image slot.
+  Widget _buildRefSlot({
+    required ThemeData theme,
+    required bool hasImage,
+    String? imageUrl,
+    required bool isLoading,
+    required VoidCallback onTap,
+  }) {
+    if (isLoading) {
+      return Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: AppColors.stageGold.withValues(alpha: 0.3),
+            width: 1.5,
+            strokeAlign: BorderSide.strokeAlignInside,
+          ),
+        ),
+        child: const Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    if (hasImage && imageUrl != null) {
+      return InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            image: DecorationImage(
+              image: NetworkImage(imageUrl),
+              fit: BoxFit.cover,
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Empty slot
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: AppColors.sceneGray.withValues(alpha: 0.3),
+            width: 1.5,
+            strokeAlign: BorderSide.strokeAlignInside,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.add_a_photo,
+              color: AppColors.sceneGray,
+              size: 32,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Tap to add',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.sceneGray,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Remove the current character's reference image.
+  Future<void> _handleRemoveRefImage() async {
+    if (_selectedIndex == null) return;
+    final character = _characters[_selectedIndex!];
+    final refs = character.referenceImages;
+    if (refs.isEmpty) return;
+
+    final ref = refs.first;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Remove Reference Image'),
+        content: const Text(
+          'Remove this reference image? You can upload or generate a new one.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.errorRed),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    try {
+      final repo = context.read<CharacterRepository>();
+      await repo.removeReferenceImage(
+        characterId: character.characterId,
+        refId: ref.refId,
+      );
+
+      if (!mounted) return;
+      setState(() {
+        final updated = character.copyWith(referenceImages: []);
+        _characters[_selectedIndex!] = updated;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to remove: $e')),
+      );
+    }
   }
 
   /// Bottom bar for wizard mode — save & proceed.

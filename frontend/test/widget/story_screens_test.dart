@@ -237,6 +237,22 @@ class FakeCharacterRepository implements CharacterRepository {
   }) async {}
 
   @override
+  Future<CharacterRef> uploadReferenceImage({
+    required String characterId,
+    required String filePath,
+    String imageType = 'portrait',
+  }) async {
+    return CharacterRef(
+      refId: 'ref-upload',
+      characterId: characterId,
+      imageUrl: 'https://example.com/ref.png',
+      imageType: imageType,
+      generatedBy: 'user_uploaded',
+      createdAt: DateTime.now(),
+    );
+  }
+
+  @override
   Future<CharacterRef> generateReferenceImage({
     required String characterId,
     String imageType = 'portrait',
