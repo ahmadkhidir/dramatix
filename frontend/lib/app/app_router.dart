@@ -28,7 +28,6 @@ import 'package:dramatix/features/stories/presentation/screens/my_stories_screen
 import 'package:dramatix/features/stories/presentation/screens/new_story_screen.dart';
 import 'package:dramatix/features/auth/presentation/screens/onboarding_screen.dart';
 import 'package:dramatix/features/profile/presentation/screens/profile_screen.dart';
-import 'package:dramatix/features/scenes/presentation/screens/scene_planner_screen.dart';
 import 'package:dramatix/features/scenes/presentation/screens/scene_studio_screen.dart';
 import 'package:dramatix/features/auth/presentation/screens/sign_in_screen.dart';
 import 'package:dramatix/features/auth/presentation/screens/splash_screen.dart';
@@ -193,7 +192,7 @@ class AppRouter {
             isWizardStep: true,
             onProceedToScenes: () {
               context.pushNamed(
-                'scenePlanner',
+                'sceneStudio',
                 pathParameters: {
                   'storyId': state.pathParameters['storyId']!,
                 },
@@ -202,17 +201,11 @@ class AppRouter {
           ),
         ),
         GoRoute(
-          path: '/story/:storyId/scenes',
-          name: 'scenePlanner',
-          builder: (context, state) => ScenePlannerScreen(
-            storyId: state.pathParameters['storyId']!,
-          ),
-        ),
-        GoRoute(
           path: '/story/:storyId/studio',
           name: 'sceneStudio',
           builder: (context, state) => SceneStudioScreen(
             storyId: state.pathParameters['storyId']!,
+            initialSceneId: state.uri.queryParameters['sceneId'],
           ),
         ),
 

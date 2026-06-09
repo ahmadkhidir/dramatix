@@ -1,4 +1,4 @@
-/// Scene Studio — Wizard Step 4 of 4.
+/// Scene Studio — Wizard Step 3 of 3.
 ///
 /// The central creative workspace where each scene is built, generated,
 /// and reviewed — all in one view. The main canvas shows only the
@@ -31,11 +31,10 @@ import 'package:dramatix/features/scenes/data/repositories/scene_repository.dart
 const double _secondsPerWord = 0.35;
 const double _minSecondsPerLine = 1.0;
 
-/// Wizard step labels.
+/// Wizard step labels for the 3-step creation flow.
 const List<String> _wizardLabels = [
   'Story Setup',
   'Cast Characters',
-  'Scene Outline',
   'Scene Studio',
 ];
 
@@ -113,8 +112,11 @@ String _formatDuration(int s) {
 // ---------------------------------------------------------------------------
 
 class SceneStudioScreen extends StatefulWidget {
-  const SceneStudioScreen({super.key, required this.storyId});
+  const SceneStudioScreen({super.key, required this.storyId, this.initialSceneId});
   final String storyId;
+
+  /// If provided, the studio opens with this scene selected.
+  final String? initialSceneId;
 
   @override
   State<SceneStudioScreen> createState() => _SceneStudioScreenState();
@@ -186,6 +188,12 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
         _isLoading = false;
         if (_currentIndex >= _scenes.length && _scenes.isNotEmpty) {
           _currentIndex = 0;
+        }
+        // Jump to initial scene if provided.
+        if (widget.initialSceneId != null) {
+          final idx = _scenes.indexWhere(
+              (s) => s.sceneId == widget.initialSceneId);
+          if (idx != -1) _currentIndex = idx;
         }
       });
     } catch (e) {
@@ -802,8 +810,8 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
       children: [
         // Wizard progress
         const WizardProgress(
-          currentStep: 4,
-          totalSteps: 4,
+          currentStep: 3,
+          totalSteps: 3,
           stepLabels: _wizardLabels,
         ),
         const SizedBox(height: 4),

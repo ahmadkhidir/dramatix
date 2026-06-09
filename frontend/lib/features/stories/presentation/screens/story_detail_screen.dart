@@ -591,9 +591,9 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                 ),
                 ActionChip(
                   avatar: const Icon(Icons.movie_creation_outlined, size: 16),
-                  label: const Text('Plan Scenes'),
+                  label: const Text('Scene Studio'),
                   onPressed: () {
-                    context.pushNamed('scenePlanner', pathParameters: {
+                    context.pushNamed('sceneStudio', pathParameters: {
                       'storyId': _story!.storyId,
                     },);
                   },
@@ -819,9 +819,9 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
           // Scenes section
           _SectionHeader(
             title: 'Scenes',
-            action: isDraft ? 'Edit' : null,
+            action: isDraft ? 'Studio' : null,
             onAction: isDraft
-                ? () => context.pushNamed('scenePlanner',
+                ? () => context.pushNamed('sceneStudio',
                     pathParameters: {'storyId': widget.storyId},)
                 : null,
           ),
@@ -863,9 +863,10 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                 showDragHandle: false,
                 showDeleteButton: false,
                 onTap: () {
-                  // Future: open Scene Studio for this scene
-                  context.pushNamed('scenePlanner',
-                      pathParameters: {'storyId': widget.storyId},);
+                  context.pushNamed('sceneStudio',
+                    pathParameters: {'storyId': widget.storyId},
+                    queryParameters: {'sceneId': _scenes[i].sceneId},
+                  );
                 },
               ),
           ] else
@@ -880,7 +881,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                       const SizedBox(height: 8),
                       Text(
                         isDraft
-                            ? 'Plan your story\'s scenes'
+                            ? 'Build your story\'s scenes'
                             : 'No scenes defined',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: AppColors.sceneGray,
@@ -889,11 +890,11 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                       if (isDraft) ...[
                         const SizedBox(height: 12),
                         OutlinedButton.icon(
-                          onPressed: () => context.pushNamed('scenePlanner',
+                          onPressed: () => context.pushNamed('sceneStudio',
                               pathParameters: {'storyId': widget.storyId},),
                           icon: const Icon(Icons.movie_creation_outlined,
                               size: 18,),
-                          label: const Text('Plan Scenes'),
+                          label: const Text('Open Scene Studio'),
                         ),
                       ],
                     ],
