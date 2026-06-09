@@ -78,7 +78,7 @@ Define characters with visual attributes (appearance, style), voice attributes (
 
 ### F-004 — (Absorbed into F-005)
 
-The former Scene Planner (F-004) has been absorbed into F-005. Scene management — add, edit, delete, reorder, auto-plan, split, merge — is now handled within the Scene Studio's end drawer. There is no longer a standalone Scene Planner screen.
+The former Scene Planner (F-004) and Dialogue Editor have been absorbed into F-005 Scene Studio. Scene management — add, edit, delete, reorder, auto-plan, split, merge — is now handled within the Scene Studio's end drawer. Dialogue writing is on the main canvas. There is no longer a standalone Scene Planner or Dialogue Editor screen.
 
 ---
 
@@ -97,7 +97,7 @@ The **Scene Studio** is the consolidated workspace for per-scene dialogue writin
 - **Dialogue**: Assign speaker, emotion tag, pause duration per line. Add/delete/reorder lines via drag handles. Live duration estimate in bottom bar. Save with unsaved-changes protection.
 - **Scene management** (end drawer): Manual scene creation and editing via bottom modal form (title, location, time, mood, characters as FilterChips, transitions, direction notes). Auto-plan generates scenes from story premise. Drag-and-drop scene reorder. Split and merge scenes. Delete with confirmation. Free tier: max 5 scenes.
 - **Navigation**: Swipe left/right to switch scenes. Tap scene card in Story Detail → opens Scene Studio with that scene selected (`?sceneId=` deep-link). Wizard flow: 3 steps (Setup → Characters → Scene Studio).
-- **Generate modal**: Cost breakdown (Stage 1 / Stage 2 / continuity / total), Start Generation button, Export Story link.
+- **Generate modal**: Fixed header with scene badge, swipe chevrons, and three action buttons (Merge All / Watch Full / Export). Swipeable PageView body for per-scene cost breakdown (Stage 1 / Stage 2 / continuity / total), Start Generation button, and progress placeholder.
 - **States**: Loading, empty, error, populated. End drawer open/closed. Scene form modal. Generate modal. Unsaved changes prompt.
 
 **Screens**: Scene Studio (wizard step 3 of 3, with end drawer + form modal + generate modal)
@@ -200,7 +200,7 @@ Maintains story continuity across segments — tracks last scene image URL, emot
 |-------|-------|
 | **Phase** | 1 — MVP |
 | **Priority** | P0 |
-| **Depends on** | F-004, F-005, F-006, F-007, F-008, F-009 |
+| **Depends on** | F-005, F-006, F-007, F-008, F-009 |
 | **Blocks** | F-011 |
 
 Central orchestrator that coordinates the two-stage pipeline **per scene**: scene sequencing → Stage 1 → Stage 2 → quality validation → continuity update. Generation is launched one scene at a time from the Scene Studio. Enqueues segments to SQS, processes via worker Lambda, streams progress to Flutter client via WebSocket. Manages segment lifecycle state machine and credit consumption tracking. Handles scene insertion: new scenes are enqueued independently; downstream scenes flagged stale after insertion.
@@ -620,10 +620,8 @@ graph TD
         F001["F-001 Auth"] --> F002["F-002 Story Mgmt"]
         F001 --> F003["F-003 Character Creator"]
         F002 --> F003
-        F002 --> F004["F-004 Scene Planner"]
-        F003 --> F004
-        F003 --> F005["F-005 Dialogue Editor"]
-        F004 --> F005
+        F003 --> F005["F-005 Scene Studio"]
+        F002 --> F005
         F003 --> F006["F-006 Prompt Engine"]
         F005 --> F006
         F006 --> F007["F-007 Stage 1: Image"]
@@ -631,8 +629,7 @@ graph TD
         F007 --> F008
         F007 --> F009["F-009 Continuity"]
         F008 --> F009
-        F004 --> F010["F-010 Orchestrator"]
-        F005 --> F010
+        F005 --> F010["F-010 Orchestrator"]
         F006 --> F010
         F007 --> F010
         F008 --> F010

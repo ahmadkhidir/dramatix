@@ -262,7 +262,7 @@ class SceneStudioDrawer extends StatelessWidget {
     final chars = charactersInScene;
 
     return SizedBox(
-      height: 220,
+      height: 280,
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [

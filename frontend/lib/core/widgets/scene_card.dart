@@ -52,7 +52,7 @@ class SceneCard extends StatelessWidget {
     final characters = scene.charactersPresent;
 
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      margin: const EdgeInsets.symmetric(vertical: 4),
       elevation: highlighted ? 2 : 1,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
@@ -194,8 +194,11 @@ class SceneCard extends StatelessWidget {
                         value: 'prompt_wizard',
                         child: Row(
                           children: [
-                            Icon(Icons.auto_awesome,
-                                size: 18, color: AppColors.stageGold,),
+                            Icon(
+                              Icons.auto_awesome,
+                              size: 18,
+                              color: AppColors.stageGold,
+                            ),
                             SizedBox(width: 8),
                             Text('Prompt Wizard'),
                           ],
@@ -206,8 +209,11 @@ class SceneCard extends StatelessWidget {
                         value: 'split',
                         child: Row(
                           children: [
-                            Icon(Icons.call_split,
-                                size: 18, color: AppColors.sceneGray,),
+                            Icon(
+                              Icons.call_split,
+                              size: 18,
+                              color: AppColors.sceneGray,
+                            ),
                             SizedBox(width: 8),
                             Text('Split Scene'),
                           ],
@@ -218,8 +224,11 @@ class SceneCard extends StatelessWidget {
                         value: 'merge',
                         child: Row(
                           children: [
-                            Icon(Icons.merge,
-                                size: 18, color: AppColors.sceneGray,),
+                            Icon(
+                              Icons.merge,
+                              size: 18,
+                              color: AppColors.sceneGray,
+                            ),
                             SizedBox(width: 8),
                             Text('Merge with Next'),
                           ],
@@ -230,11 +239,16 @@ class SceneCard extends StatelessWidget {
                         value: 'delete',
                         child: Row(
                           children: [
-                            Icon(Icons.delete_outline,
-                                size: 18, color: AppColors.errorRed,),
+                            Icon(
+                              Icons.delete_outline,
+                              size: 18,
+                              color: AppColors.errorRed,
+                            ),
                             SizedBox(width: 8),
-                            Text('Delete Scene',
-                                style: TextStyle(color: AppColors.errorRed),),
+                            Text(
+                              'Delete Scene',
+                              style: TextStyle(color: AppColors.errorRed),
+                            ),
                           ],
                         ),
                       ),
