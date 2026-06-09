@@ -302,24 +302,27 @@ These reusable widgets appear across multiple screens. They are described here o
 
 | Attribute | Detail |
 |-----------|--------|
-| **Purpose** | The central creative workspace where each scene is built, generated, and reviewed — all in one view. Replaces the former separate Dialogue Editor, Story Review & Launch, Generation Progress, and Preview & Review screens. Users work through one scene at a time: write dialogue → review cost → generate → preview → approve, then move to the next scene. |
+| **Purpose** | The central creative workspace where each scene is built, generated, and reviewed — all in one view. Replaces the former separate Dialogue Editor, Story Review & Launch, Generation Progress, and Preview & Review screens. The main canvas shows only the active scene's dialogue editor. Scene list, character picker, and scene details live in an end drawer. Swipe left/right to navigate between scenes. |
 | **Persona** | Storytellers, Writers (heaviest use). |
-| **Key Elements** | **Scene header**: Scene number + setting name. SceneCard summary (characters present, setting, transitions from Scene Planner). **Edit outline** link opens Scene Planner. **Scene selector bar**: Horizontal scrollable row of SceneCards across the top — tapping switches the Scene Studio to that scene. Shows SceneStatusBadge per scene (pending, stage1_running, stage1_complete, stage2_running, completed, failed, stale). **Dialogue tab** (default): Vertical scrollable list of DialogueLine components. Each line: **Speaker selector** (dropdown of characters in this scene), **Line text** (multi-line input, styled in script/monospace font), **Emotion annotation** (chip selector — angry, sad, joyful, scared, sarcastic, neutral, etc.), **Pause control** (small slider). **Add Line button**. **Preview Voice button**: TTS playback of selected line. **Character quick-switch**: Tap character avatar to auto-select as speaker. **Line actions**: Swipe to delete, long-press to reorder. **Scene duration estimate**: Live-updating from line count + pacing. **CostPreview**: Estimated credits for this scene at selected model. **"Generate Scene" button**: Primary CTA. Launches the two-stage pipeline for this scene only. Disabled if balance insufficient. **Generation area** (visible during/after generation): **Stage 1 thumbnail**: Appears when scene image is ready (~2-5s). **Stage 2 progress**: Progress indicator during video generation (~15-45s). Driven by WebSocket events. **Preview player** (visible when generation completes): Inline VideoPlayer with playback controls. **Action buttons** (post-generation): **Approve** → marks scene complete, advances to next pending scene. **Regenerate** → action sheet with options: Regenerate Stage 1 only (0.2 credits), Stage 2 only (0.5 credits), Full (1 credit). **Edit dialogue** → returns to dialogue tab, triggers regeneration on save. **Add Scene button**: Append a new scene after the last one. **Insert Scene** (long-press a scene in selector bar): Insert new scene at that position → downstream scenes flagged stale. |
-| **Interactions** | Write dialogue per scene. Launch generation per scene. Preview video inline. Approve → auto-advance to next unbuilt scene. Regenerate with stage selection. Insert scenes between existing ones. Switch between scenes via selector bar. |
+| **Key Elements** | **AppBar**: Back button (→ Scene Planner), scene counter ("Scene 2 of 4"), info button (opens end drawer). **WizardProgress**: "Step 4 of 4". **Scene indicator**: Current scene title + setting (with ← → chevrons when swipable). **Dialogue area** (full remaining height): Vertical scrollable list of DialogueLine components. Each line: **Speaker selector** (dropdown of characters in this scene), **Line text** (multi-line input, styled in script/monospace font), **Emotion annotation** (chip selector), **Pause control** (small slider). **Swipe navigation**: Swipe left/right on the dialogue area to navigate between scenes (velocity-based, ~300px/s threshold). **Bottom bar**: Live duration estimate, Add Line button, Save button (conditional), and **Generate Scene** button (primary CTA). **End drawer** (info button): Three sections — **(1) Scene list**: Vertical tappable rows for each scene, active scene highlighted with checkmark, "Edit Outline" button. **(2) Characters**: Character rows for the current scene's cast, tap to quick-switch speaker. **(3) Scene details**: Setting, mood, transitions, estimated duration, line count. **Generate bottom modal**: Shown when Generate Scene is tapped. Contains cost breakdown (Stage 1, Stage 2, continuity, total), Start Generation button (placeholder for S-1.11), generation progress placeholder, and **Export Story** button (future S-1.13). |
+| **Interactions** | Write dialogue per scene. Swipe left/right to switch between scenes. Tap info button → end drawer for scene list, characters, details. Tap a scene in drawer → switch to that scene. Tap a character in drawer → quick-switch as speaker. Tap Generate Scene → bottom modal with cost preview + generation. Save dialogue via save button or auto-save before scene switch. |
 | **States** | |
-| | *Scene pending (no dialogue)* — "Write the first line. Who's speaking?" with speaker selector pre-opened. |
-| | *Dialogue written, not generated* — Script visible, cost estimate shown, Generate button active. |
-| | *Generating (Stage 1)* — Dialogue tab read-only, Stage 1 progress indicator with spinner. |
-| | *Generating (Stage 2)* — Stage 1 thumbnail visible, Stage 2 progress with estimated time. |
-| | *Generation complete* — Video player inline with approve/regenerate/edit actions. |
-| | *Generation failed* — Error message with retry specific stage or edit dialogue options. |
-| | *Scene approved* — SceneStatusBadge green, video playable on tap. Advance to next scene. |
-| | *Scene stale (downstream flagged)* — SceneStatusBadge amber with "Needs review — upstream scene changed" tooltip. User can play existing video, regenerate, or keep as-is. |
+| | *Scene pending (no dialogue)* — "Write the first line. Who's speaking?" with Add First Line CTA. Empty scene shows chevrons in scene indicator. |
+| | *Dialogue written, not generated* — Script visible, duration shown, Generate button active. |
+| | *Generating (Stage 1)* — Placeholder in the bottom modal (TODO S-1.11). |
+| | *Generating (Stage 2)* — Placeholder in the bottom modal (TODO S-1.11). |
+| | *Generation complete* — Future: inline video player with approve/regenerate/edit actions. |
+| | *Generation failed* — Future: error message with retry specific stage or edit dialogue options. |
+| | *Scene approved* — Future: SceneStatusBadge green, advance to next scene. |
+| | *Scene stale (downstream flagged)* — Future: SceneStatusBadge amber with tooltip. |
 | | *Balance insufficient* — Generate button disabled, "Need X more credits" with quick top-up CTA. |
 | | *Scene with 0 characters* — "This is an establishing shot. No dialogue needed." Skip dialogue, generate scene image only, no Stage 2. |
-| **Edge Cases** | Character removed from scene after dialogue written → speaker selector shows warning, lines remain but marked. Inserting scene between generated scenes → new scene starts pending, downstream scenes flagged stale (amber badge). Reordering in Scene Planner → reflected immediately in Scene Studio scene selector; generated scenes that moved get stale badge. Long story (20+ scenes) → continuity state summarized; stale badge shows if summary context is outdated. |
-| **WebSocket Events** | `generation:status` updates scene status badge. `scene:preview` loads thumbnail + enables inline video player. `scene:complete` triggers preview player appearance. `generation:error` updates scene to failed state. `credit:update` refreshes credit counter. |
-| **Navigation** | ← Scene Planner. → Export & Share (when all scenes approved). Can jump back to Scene Planner at any time via "Edit Outline" link. Scene selector bar navigates between scenes. |
+| | *End drawer closed* — Default. Dialogue area fills the screen. |
+| | *End drawer open* — 78% screen width drawer shows scenes, characters, and scene details. |
+| | *Generate modal open* — Bottom sheet with cost preview, generation button, export link. Dismissible by swipe down. |
+| **Edge Cases** | Character removed from scene after dialogue written → speaker selector shows warning, lines remain but marked. Inserting scene between generated scenes → new scene starts pending, downstream scenes flagged stale. Reordering in Scene Planner → reflected immediately in drawer scene list. Swipe past first/last scene → no action (chevrons hidden). Unsaved changes on scene switch or back navigation → confirmation dialog (Save & Switch, Discard, Cancel). |
+| **WebSocket Events** | `generation:status` updates scene status badge. `scene:preview` loads thumbnail. `scene:complete` triggers inline player. `generation:error` updates scene to failed state. `credit:update` refreshes credit counter. (All future — Slice 1.11). |
+| **Navigation** | ← Scene Planner (back). End drawer (info button). Generate modal (bottom sheet, swipe dismiss). Scene switch (swipe left/right or drawer list tap). → Export & Share (future, via generate modal). Can jump to Scene Planner via "Edit Outline" in drawer. |
 
 #### Why the Consolidation?
 
@@ -335,9 +338,12 @@ The **Scene Studio** collapses these into one per-scene view:
 |---------|---------------|
 | **Immediate feedback loop** | Users see Scene 1's output before writing Scene 2 — enabling iterative learning and prompt refinement. |
 | **Better cost control** | Generate and pay for one scene at a time. No all-or-nothing commitment. |
-| **Reduced context switching** | Dialogue, generation progress, and preview are all visible without navigating between screens. |
+| **Reduced context switching** | Dialogue, scene info, characters, and export are all accessible without navigating between screens. |
 | **Natural creative flow** | Storytellers develop scenes sequentially, letting each scene inform the next — the tool now matches the creative process. |
 | **Pipeline unchanged** | The two-stage generation pipeline still processes scene-by-scene — only the UX wrapper changed. |
+| **Swipe navigation** | Swipe left/right to move between scenes without leaving the writing surface. |
+| **End drawer** | Scene list, character picker, and scene details are one tap away via the info button. |
+| **Bottom modal** | Generate + export controls appear as a focused sheet without cluttering the writing canvas. |
 
 ---
 
@@ -673,8 +679,9 @@ Dramatix is mobile-first (Flutter for iOS/Android). A responsive web app is plan
 | **Bottom Navigation** | App shell: Dashboard, My Stories, Cast Library, Profile (always visible). |
 | **Wizard (Step-by-Step)** | Story creation flow: Setup → Characters → Scene Outline → Scene Studio. Back/Next buttons, progress indicator. |
 | **Push Navigation** | Detail screens (Story Detail, Character Detail) pushed onto nav stack. Back button returns. |
-| **Modal Sheets** | Quick actions (regenerate options, character picker, credit top-up). Dismissible by swipe or tap-outside. |
-| **Tab Selector / Scene Bar** | Switching between scenes within Scene Studio via horizontal scrollable SceneCard bar. |
+| **Modal Sheets** | Quick actions (regenerate options, character picker, credit top-up) and the Generate Scene modal with cost preview + export. Dismissible by swipe or tap-outside. |
+| **Swipe Navigation** | Within Scene Studio, swipe left/right on the dialogue area to navigate between scenes. Velocity-based detection. |
+| **End Drawer** | Scene list, character picker, and scene details accessible via info button in Scene Studio AppBar. Slides in from right at 78% screen width. |
 | **Deep Link** | Shared story URLs open directly into Story Detail. |
 
 ---

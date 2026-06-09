@@ -10,7 +10,7 @@
 | 2. Story Setup | F-002, F-017 | Story Project Management, Story Cover Image |
 | 3. Character Creation & Casting | F-003, F-102 | Character Creator, Cast Library (Phase 2) |
 | 4. Scene Outlining | F-004 | Scene Planner (outline only — settings, characters, transitions) |
-| 5. Per-Scene Builder | F-005, F-006, F-007, F-008, F-009, F-010, F-011, F-012, F-015 | Dialogue Editor, Prompt Engine, Stage 1 & 2, Continuity, Orchestrator, Preview Player, Segment Editing, Credit System — all per scene |
+| 5. Per-Scene Builder | F-005, F-006, F-007, F-008, F-009, F-010, F-011, F-012, F-015 | Scene Studio (single-scene canvas with swipe navigation, end drawer for scenes/characters/details, bottom modal for generation + export), Prompt Engine, Stage 1 & 2, Continuity, Orchestrator, Preview Player, Segment Editing, Credit System — all per scene |
 | 6. Final Assembly & Export | F-013, F-106 | Story Export, Subtitles (Phase 2) |
 
 ---
@@ -53,18 +53,28 @@
 - **Why outline first?** The Scene Planner provides narrative coherence — users can see the full story arc before committing to generation costs. Scene insertion, deletion, and reordering are cheap when no assets have been generated yet.
 
 ### 5. Per-Scene Builder `[F-005, F-006, F-007, F-008, F-009, F-010, F-011, F-012, F-015]`
-Each scene is now built, generated, and reviewed one at a time — combining dialogue editing, generation, preview, and approval into a single per-scene workflow:
+Each scene is built, generated, and reviewed one at a time within the **Scene Studio** — a consolidated workspace that combines dialogue editing, generation, preview, and approval. The main canvas shows only the active scene's dialogue editor, with supporting tools in an end drawer and a bottom modal.
 
 #### 5a. Write Dialogue
-- Enter dialogue lines with speaker assignment, emotional annotations (angry, sad, joyful, sarcastic, etc.), pause controls, and line reordering.
-- Character quick-select for speaker assignment from the scene's character list.
-- Voice preview: TTS playback of individual lines for pacing/intonation check.
-- The system estimates scene duration based on dialogue length and pacing.
-- Per-scene tab switching with unsaved-changes warnings.
+- **Main canvas**: Enter dialogue lines with speaker assignment, emotional annotations (angry, sad, joyful, sarcastic, etc.), pause controls, and line reordering via drag handles. This occupies the full remaining screen height.
+- **Swipe navigation**: Swipe left/right on the dialogue area to navigate between scenes. AppBar shows "Scene 2 of 4". Scene indicator shows current scene title + setting with ← → chevrons.
+- **End drawer**: Tap the info button (☰) in the AppBar to open an end drawer containing:
+  - **Scene list**: Vertical tappable rows for each scene. Active scene highlighted with checkmark. Tap to switch. "Edit Outline" button links to Scene Planner.
+  - **Characters**: Cast members for the current scene. Tap a character to quick-switch them as the speaker.
+  - **Scene details**: Setting, mood, transitions, estimated duration, line count.
+- **Live duration estimate**: Shown in the bottom bar, updated as lines are added/edited.
+- **Save**: Bottom bar save button persists dialogue to the backend. Unsaved changes trigger a confirmation dialog on scene switch or back navigation.
+- **Voice preview**: TTS playback of individual lines (future Slice 1.7).
 
-#### 5b. Review & Launch
-- User reviews the scene plan: characters present, dialogue line count, estimated duration, model selection, and estimated credit cost.
-- User confirms and launches generation for *this scene only*.
+#### 5b. Generate Scene
+- User taps the **"Generate Scene"** button in the bottom bar.
+- A **bottom modal sheet** slides up showing:
+  - Scene info (number, title, duration, line count)
+  - **Cost breakdown**: Stage 1 image (0.2cr), Stage 2 video (0.5cr), continuity processing (0.3cr), total (1cr)
+  - **"Start Generation"** button (placeholder for Slice 1.11)
+  - **"Export Story"** button — moved here from the main canvas (future Slice 1.13)
+  - Generation progress placeholder area
+- Modal is dismissible by swipe down.
 
 #### 5c. Generation (Two-Stage)
 Generation proceeds through the two-stage pipeline for the current scene:

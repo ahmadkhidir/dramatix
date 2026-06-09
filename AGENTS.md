@@ -59,7 +59,7 @@ dramatix/
 │   │   │   │   └── entities/  # Shared models: Story, Character, Scene, User
 │   │   │   ├── theme/         # Color palette, typography, design tokens
 │   │   │   ├── constants/     # App config, env
-│   │   │   ├── widgets/       # Shared components (CreditBadge, CharacterCard, etc.)
+│   │   │   ├── widgets/       # Shared components (CreditBadge, CharacterCard, DialogueLine, SceneCard, WizardProgress, etc.)
 │   │   │   └── network/       # ApiClient (HTTP + JWT)
 │   │   ├── features/          # Feature-first modules
 │   │   │   ├── auth/          # AuthBloc, SignIn, Splash, Onboarding, AppShell
@@ -74,7 +74,7 @@ dramatix/
 │   │   │   │   │   └── repositories/  # StoryRepository
 │   │   │   │   └── presentation/
 │   │   │   │       ├── bloc/          # (future) StoryBloc
-│   │   │   │       ├── screens/       # Dashboard, MyStories, StoryDetail, NewStory, Review
+│   │   │   │       ├── screens/       # Dashboard, MyStories, StoryDetail, NewStory
 │   │   │   │       └── widgets/       # Story-specific widgets
 │   │   │   ├── characters/    # Cast Library, Character Create/Detail
 │   │   │   │   ├── data/
@@ -83,12 +83,12 @@ dramatix/
 │   │   │   │       ├── bloc/          # (future) CharacterBloc
 │   │   │   │       ├── screens/       # CastLibrary, CharacterCreate, CharacterDetail
 │   │   │   │       └── widgets/       # Character-specific widgets
-│   │   │   ├── scenes/        # Scene Planner, Dialogue Editor
+│   │   │   ├── scenes/        # Scene Planner (Outline), Scene Studio
 │   │   │   │   ├── data/
 │   │   │   │   │   └── repositories/  # SceneRepository
 │   │   │   │   └── presentation/
 │   │   │   │       ├── bloc/          # (future) SceneBloc
-│   │   │   │       ├── screens/       # ScenePlanner, DialogueEditor
+│   │   │   │       ├── screens/       # ScenePlanner, SceneStudio
 │   │   │   │       └── widgets/       # Scene-specific widgets
 │   │   │   └── profile/       # Profile screen
 │   │   │       ├── data/

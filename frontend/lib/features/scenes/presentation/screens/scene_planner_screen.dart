@@ -1,10 +1,14 @@
-/// Scene Planner screen — Wizard Step 3 of 5.
+/// Scene Planner — Wizard Step 3 of 4.
 ///
-/// Define the story's scene sequence: settings, character presence,
-/// and scene-level direction. Scenes can be auto-generated or manually
-/// created. Supports drag-and-drop reorder, inline editing, split/merge.
+/// Define the story's scene sequence as a lightweight outline —
+/// settings, character presence, and transitions. No dialogue is
+/// written here. This step provides narrative coherence before
+/// committing to per-scene generation costs in the Scene Studio.
 ///
-/// See docs/Dramatix/screens.md#8-scene-planner-wizard-step-3 for spec.
+/// Supports auto-planning via AI, manual creation, drag-and-drop
+/// reorder, inline editing, and split/merge.
+///
+/// See docs/Dramatix/screens.md#8-scene-planner--outline-wizard-step-3 for spec.
 /// See docs/Dramatix/features.md#f-004-scene-planner for acceptance criteria.
 library;
 
@@ -15,22 +19,27 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:dramatix/core/domain/entities/character.dart';
 import 'package:dramatix/core/domain/entities/scene.dart';
 import 'package:dramatix/core/domain/entities/story.dart';
-import 'package:dramatix/core/network/api_client.dart';
 import 'package:dramatix/features/characters/data/repositories/character_repository.dart';
 import 'package:dramatix/features/scenes/data/repositories/scene_repository.dart';
 import 'package:dramatix/features/stories/data/repositories/story_repository.dart';
 import 'package:dramatix/core/theme/app_colors.dart';
-import 'package:dramatix/features/characters/data/repositories/character_repository.dart';
-import 'package:dramatix/features/scenes/data/repositories/scene_repository.dart';
-import 'package:dramatix/features/stories/data/repositories/story_repository.dart';
 import 'package:dramatix/core/widgets/character_picker.dart';
 import 'package:dramatix/core/widgets/empty_state.dart';
 import 'package:dramatix/core/widgets/scene_card.dart';
+import 'package:dramatix/core/widgets/wizard_progress.dart';
 
 /// Maximum scenes allowed (free tier).
 const _maxScenes = 5;
 
-/// Scene Planner — wizard step 3.
+/// Wizard step labels for the 4-step creation flow.
+const List<String> _wizardLabels = [
+  'Story Setup',
+  'Cast Characters',
+  'Scene Outline',
+  'Scene Studio',
+];
+
+/// Scene Planner — wizard step 3 of 4.
 ///
 /// Accepts a [storyId] and fetches story + character data internally.
 class ScenePlannerScreen extends StatefulWidget {
@@ -632,8 +641,8 @@ class _ScenePlannerScreenState extends State<ScenePlannerScreen> {
 
   void _goNext() {
     if (!_canProceed) return;
-    context.pushNamed('dialogueEditor',
-        pathParameters: {'storyId': widget.storyId},);
+    context.pushNamed('sceneStudio',
+        pathParameters: {'storyId': widget.storyId});
   }
 
   // -----------------------------------------------------------------------
@@ -722,7 +731,11 @@ class _ScenePlannerScreenState extends State<ScenePlannerScreen> {
       body: Column(
         children: [
           // Wizard progress indicator
-          const _WizardProgress(currentStep: 3, totalSteps: 5),
+          WizardProgress(
+            currentStep: 3,
+            totalSteps: 4,
+            stepLabels: _wizardLabels,
+          ),
 
           const SizedBox(height: 12),
 
@@ -945,13 +958,8 @@ class _ScenePlannerScreenState extends State<ScenePlannerScreen> {
                                   _mergeWithNext(scene)
                               : null,
                       onPromptWizard: () {
-                        context.pushNamed(
-                          'promptWizard',
-                          pathParameters: {
-                            'storyId': widget.storyId,
-                            'sceneId': scene.sceneId,
-                          },
-                        );
+                        // TODO (Slice 1.7): Re-enable prompt wizard
+                        // once Prompt Wizard screen is integrated.
                       },
                     ),
                   ],
@@ -1312,7 +1320,7 @@ class _ScenePlannerScreenState extends State<ScenePlannerScreen> {
           FilledButton.icon(
             onPressed: _canProceed ? _goNext : null,
             icon: const Icon(Icons.arrow_forward, size: 18),
-            label: const Text('Dialogue'),
+            label: const Text('Build Scenes'),
           ),
         ],
       ),
@@ -1320,56 +1328,3 @@ class _ScenePlannerScreenState extends State<ScenePlannerScreen> {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Wizard progress indicator
-// ---------------------------------------------------------------------------
-
-class _WizardProgress extends StatelessWidget {
-  final int currentStep;
-  final int totalSteps;
-
-  const _WizardProgress({
-    required this.currentStep,
-    required this.totalSteps,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding:
-          const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        children: [
-          Text(
-            'Step $currentStep of $totalSteps',
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: AppColors.sceneGray,
-                ),
-          ),
-          const Spacer(),
-          ...List.generate(totalSteps, (i) {
-            final step = i + 1;
-            final isActive = step == currentStep;
-            final isComplete = step < currentStep;
-            return Padding(
-              padding: const EdgeInsets.only(left: 4),
-              child: Container(
-                width: 24,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: isComplete
-                      ? AppColors.successGreen
-                      : isActive
-                          ? AppColors.dramaticCrimson
-                          : AppColors.sceneGray
-                              .withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            );
-          }),
-        ],
-      ),
-    );
-  }
-}

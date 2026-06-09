@@ -98,7 +98,7 @@ Per the [hybrid flow](user_flow.md), the Scene Planner is the *outlining* step. 
 - CharacterPicker validates against story cast
 - After one or more scenes are generated, inserting or reordering scenes flags downstream as stale (see [User Flow](user_flow.md#scene-editing--continuity-propagation-hybrid-flow))
 
-**Screens**: Scene Planner (wizard step)
+**Screens**: Scene Planner (wizard step 3 of 4)
 
 ---
 
@@ -111,19 +111,22 @@ Per the [hybrid flow](user_flow.md), the Scene Planner is the *outlining* step. 
 | **Depends on** | F-002, F-003, F-004 |
 | **Blocks** | F-006, F-010 |
 
-Write dialogue scripts **per scene** within the Scene Studio — speaker-assigned lines with emotional annotations (angry, sad, joyful, sarcastic, etc.) and pause controls. Character quick-select for speaker assignment from the scene's character list, line add/delete/reorder. Scene duration auto-estimated from line count and pacing. Basic TTS voice preview per line.
+Write dialogue scripts **per scene** within the Scene Studio — speaker-assigned lines with emotional annotations (angry, sad, joyful, sarcastic, etc.) and pause controls. The main canvas shows only the active scene's dialogue editor, maximizing writing space. Swipe left/right to navigate between scenes. Character quick-select and scene list are accessible via an end drawer (info button in AppBar). Scene duration auto-estimated from line count and pacing. Basic TTS voice preview per line (future).
 
-In the [hybrid flow](user_flow.md), the Dialogue Editor is invoked **one scene at a time** within the [Scene Studio](screens.md#scene-studio), rather than as a batch across all scenes. This enables immediate feedback: users write Scene 1's dialogue, generate it, review the result, and apply what they learned to Scene 2.
+The Generate Scene button opens a bottom modal sheet showing cost breakdown (Stage 1 image, Stage 2 video, continuity processing, total), a Start Generation button, and the Export Story action. This keeps the writing canvas uncluttered while providing clear cost transparency before committing credits.
 
 **Acceptance Criteria**:
 - Assign speaker per line from scene's character list
 - Set emotion tag and pause duration per line
-- Voice preview plays TTS of selected line
-- Add, delete, and reorder dialogue lines
-- Live duration estimate per scene
-- Scene Studio shows: scene outline summary, dialogue editor, "Generate Scene" button with cost estimate, generation progress, and inline preview player
+- Voice preview plays TTS of selected line (future Slice 1.7)
+- Add, delete, and reorder dialogue lines via drag handles
+- Live duration estimate per scene, shown in bottom bar
+- Swipe left/right on dialogue area to navigate between scenes (velocity-based)
+- End drawer (info button) shows: scene list (tap to switch), character list (tap to quick-switch speaker), scene details (setting, mood, transitions)
+- Generate Scene button opens bottom modal with staged cost breakdown and Export Story link
+- Save dialogue via bottom bar button; unsaved changes prompt on scene switch or back navigation
 
-**Screens**: Scene Studio (dialogue tab within per-scene builder)
+**Screens**: Scene Studio (per-scene builder with drawer + modal)
 
 ---
 

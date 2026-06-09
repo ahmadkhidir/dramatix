@@ -165,45 +165,33 @@ gantt
 
 ---
 
-### Slice 1.5 — Scene Planner
+### Slice 1.5 — Scene Planner + Scene Studio Core
 
 | Field | Value |
 |-------|-------|
-| **Features** | F-004 |
-| **Timeline** | Weeks 6–8 |
-| **Est. effort** | ~12 person-days |
+| **Features** | F-004, F-005 |
+| **Timeline** | Weeks 6–7 |
+| **Est. effort** | ~14 person-days |
 | **Depends on** | S-1.4 |
+| **Status** | ✅ Implemented |
 
-| Layer | Work Items | Effort |
-|-------|-----------|--------|
-| **Backend** | ScenePlanner service (CRUD scenes, auto-segment via LLM call, reorder/split/merge), Scene API endpoints (`/api/v1/scenes`), validation (characters present must exist in story cast, min 1 scene required) | 4d |
-| **Frontend** | Scene Planner screen (scene list with drag-and-drop reorder, SceneCard component, add scene form inline, auto-plan toggle + loading state, CharacterPicker integration) | 5d |
-| **Infra** | — | — |
-| **Design** | SceneCard component (scene index, thumbnail placeholder, setting, character count, duration), drag handle treatment, auto-plan loading skeleton | 2d |
-| **AI/ML** | LLM prompt for auto-segmentation via text generation adapter (Gemini): premise → scene breakdown with setting and character suggestions | 1d |
+| Layer | Work Items | Effort | Status |
+|-------|-----------|--------|--------|
+| **Backend** | ScenePlanner service (CRUD scenes, auto-segment via LLM, reorder/split/merge), Scene API endpoints (`/api/v1/scenes`), validation, duration estimation | 4d | ✅ |
+| **Frontend** | **Scene Planner** (4-step wizard, drag-drop reorder, auto-plan, CharacterPicker). **Scene Studio** — consolidated per-scene builder replacing old Dialogue Editor, Story Review, Generation Progress, and Preview screens. Features: single-scene canvas with swipe navigation, end drawer (scene list + character picker + scene details), bottom modal for generation cost preview + export, DialogueLine editor with speaker/emotion/pause controls. WizardProgress shared component. | 7d | ✅ |
+| **Infra** | — | — | ✅ |
+| **Design** | SceneCard, DialogueLine, SceneStatusBadge components. End drawer layout. Generate bottom modal. Swipe gesture affordance. | 2d | ✅ |
+| **AI/ML** | LLM prompt for auto-segmentation (Gemini) | 1d | ✅ |
 
-**Deliverables**: Users can manually create and reorder scenes, or auto-generate a scene plan from the story premise.
+**Deliverables**: 4-step wizard flow working end-to-end. Scene Planner for outlining. Scene Studio for per-scene dialogue writing with swipe navigation, end drawer for scene/character management, and generate modal for cost preview + export.
+
+**Removed**: Old standalone Dialogue Editor screen, Story Review & Launch screen, Generation Progress screen, and Preview & Review screen — all consolidated into Scene Studio.
 
 ---
 
-### Slice 1.6 — Dialogue Editor
+### Slice 1.6 — (Absorbed into S-1.5)
 
-| Field | Value |
-|-------|-------|
-| **Features** | F-005 |
-| **Timeline** | Weeks 8–10 |
-| **Est. effort** | ~16 person-days |
-| **Depends on** | S-1.5 |
-
-| Layer | Work Items | Effort |
-|-------|-----------|--------|
-| **Backend** | Scene dialogue update endpoint (save dialogue script per scene), duration estimation logic (word count × avg speaking rate × pacing factor), basic TTS endpoint for voice preview | 4d |
-| **Frontend** | Dialogue Editor screen (scene tab selector, DialogueLine component: speaker dropdown + emotion chip + text input + pause control, add/delete/reorder lines, live duration estimate, voice preview button), character quick-switch bar | 8d |
-| **Infra** | — | — |
-| **Design** | DialogueLine component (script/monospace font, emotion chip colors, pause slider), scene tab design, speaker selector treatment | 3d |
-| **AI/ML** | TTS integration for voice preview (single provider, basic quality) | 1d |
-
-**Deliverables**: Users can write full dialogue scripts per scene with speaker assignment, emotional annotations, and pacing controls.
+The former Slice 1.6 (Dialogue Editor) has been consolidated into Slice 1.5. The Dialogue Editor screen no longer exists as a standalone screen — its functionality is now part of the Scene Studio per-scene builder. The Story Review & Launch screen has also been absorbed. The Generation Progress screen will be re-integrated as the bottom modal in Slice 1.11.
 
 ---
 
@@ -214,7 +202,7 @@ gantt
 | **Features** | F-006 |
 | **Timeline** | Weeks 8–11 |
 | **Est. effort** | ~16 person-days |
-| **Depends on** | S-1.4 (character data), S-1.6 (dialogue data) |
+| **Depends on** | S-1.5 (character data + dialogue data) |
 
 | Layer | Work Items | Effort |
 |-------|-----------|--------|

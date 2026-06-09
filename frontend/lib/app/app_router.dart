@@ -24,18 +24,15 @@ import 'package:dramatix/features/characters/presentation/screens/cast_library_s
 import 'package:dramatix/features/characters/presentation/screens/character_create_screen.dart';
 import 'package:dramatix/features/characters/presentation/screens/character_detail_screen.dart';
 import 'package:dramatix/features/stories/presentation/screens/dashboard_screen.dart';
-import 'package:dramatix/features/scenes/presentation/screens/dialogue_editor_screen.dart';
 import 'package:dramatix/features/stories/presentation/screens/my_stories_screen.dart';
 import 'package:dramatix/features/stories/presentation/screens/new_story_screen.dart';
 import 'package:dramatix/features/auth/presentation/screens/onboarding_screen.dart';
 import 'package:dramatix/features/profile/presentation/screens/profile_screen.dart';
 import 'package:dramatix/features/scenes/presentation/screens/scene_planner_screen.dart';
+import 'package:dramatix/features/scenes/presentation/screens/scene_studio_screen.dart';
 import 'package:dramatix/features/auth/presentation/screens/sign_in_screen.dart';
 import 'package:dramatix/features/auth/presentation/screens/splash_screen.dart';
 import 'package:dramatix/features/stories/presentation/screens/story_detail_screen.dart';
-import 'package:dramatix/features/stories/presentation/screens/story_review_screen.dart';
-import 'package:dramatix/features/prompts/presentation/screens/prompt_wizard_screen.dart';
-import 'package:dramatix/features/generation/presentation/screens/generation_progress_screen.dart';
 
 /// Creates and configures the GoRouter instance with all app routes.
 class AppRouter {
@@ -212,38 +209,10 @@ class AppRouter {
           ),
         ),
         GoRoute(
-          path: '/story/:storyId/dialogue',
-          name: 'dialogueEditor',
-          builder: (context, state) => DialogueEditorScreen(
+          path: '/story/:storyId/studio',
+          name: 'sceneStudio',
+          builder: (context, state) => SceneStudioScreen(
             storyId: state.pathParameters['storyId']!,
-          ),
-        ),
-        GoRoute(
-          path: '/story/:storyId/review',
-          name: 'storyReview',
-          builder: (context, state) => StoryReviewScreen(
-            storyId: state.pathParameters['storyId']!,
-          ),
-        ),
-
-        // ── Generation Progress ──────────────────────────────────
-        GoRoute(
-          path: '/story/:storyId/generate',
-          name: 'generationProgress',
-          builder: (context, state) => GenerationProgressScreen(
-            storyId: state.pathParameters['storyId']!,
-          ),
-        ),
-
-        // ── Prompt Wizard (accessible from Scene Planner / Story Review) ──
-        GoRoute(
-          path: '/story/:storyId/prompt-wizard/:sceneId',
-          name: 'promptWizard',
-          builder: (context, state) => PromptWizardScreen(
-            storyId: state.pathParameters['storyId']!,
-            sceneId: state.pathParameters['sceneId']!,
-            initialStage: state.uri.queryParameters['stage'] ?? 'stage1',
-            modelLabel: state.uri.queryParameters['model'] ?? 'Spotlight',
           ),
         ),
 
