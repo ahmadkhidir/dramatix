@@ -324,7 +324,7 @@ class StoryCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      ModelChip(modelName: story.modelSelection),
+                      ModelChip(modelName: story.modelSelection.name),
                     ],
                   ),
                 ],

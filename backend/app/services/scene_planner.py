@@ -76,7 +76,6 @@ class ScenePlanner:
         primary_listener: Optional[uuid.UUID] = None,
         transition_in: Optional[str] = None,
         transition_out: Optional[str] = None,
-        actions: Optional[list] = None,
     ) -> Scene:
         """Create a new scene in a story.
 
@@ -85,14 +84,13 @@ class ScenePlanner:
         Args:
             story_id: Parent story UUID.
             title: Optional scene title.
-            setting: Location, time of day, lighting dict.
+            setting_description: Free-text description of location, time, atmosphere.
             mood: Emotional tone string.
             characters_present: List of character UUIDs as strings.
             primary_speaker: Character with most dialogue.
             primary_listener: Character being addressed.
             transition_in: How scene begins.
             transition_out: How scene ends.
-            actions: Non-dialogue events list.
 
         Returns:
             The created Scene.
@@ -131,14 +129,13 @@ class ScenePlanner:
             story_id=story_id,
             index=next_index,
             title=title,
-            setting=setting or {},
+            setting_description=setting_description or '',
             mood=mood,
             characters_present=[str(c) for c in char_ids],
             primary_speaker=primary_speaker,
             primary_listener=primary_listener,
             transition_in=transition_in,
             transition_out=transition_out,
-            actions=actions or [],
         )
         self.session.add(scene)
         await self.session.commit()
@@ -190,14 +187,13 @@ class ScenePlanner:
         scene_id: uuid.UUID,
         *,
         title: Optional[str] = None,
-        setting: Optional[dict] = None,
+        setting_description: Optional[str] = None,
         mood: Optional[str] = None,
         characters_present: Optional[list] = None,
         primary_speaker: Optional[uuid.UUID] = None,
         primary_listener: Optional[uuid.UUID] = None,
         transition_in: Optional[str] = None,
         transition_out: Optional[str] = None,
-        actions: Optional[list] = None,
         dialogue_script: Optional[list] = None,
         estimated_duration_sec: Optional[int] = None,
     ) -> Optional[Scene]:
@@ -206,14 +202,13 @@ class ScenePlanner:
         Args:
             scene_id: The scene UUID.
             title: New title (None = unchanged).
-            setting: New setting dict (None = unchanged).
+            setting_description: New setting description (None = unchanged).
             mood: New mood string (None = unchanged).
             characters_present: New character UUID list (None = unchanged).
             primary_speaker: New primary speaker (None = unchanged).
             primary_listener: New primary listener (None = unchanged).
             transition_in: New transition in (None = unchanged).
             transition_out: New transition out (None = unchanged).
-            actions: New actions list (None = unchanged).
             dialogue_script: New dialogue script list (None = unchanged).
             estimated_duration_sec: New estimated duration (None = unchanged).
 
@@ -227,8 +222,8 @@ class ScenePlanner:
         updates: dict = {}
         if title is not None:
             updates["title"] = title
-        if setting is not None:
-            updates["setting"] = setting
+        if setting_description is not None:
+            updates["setting_description"] = setting_description
         if mood is not None:
             updates["mood"] = mood
         if characters_present is not None:
@@ -245,8 +240,6 @@ class ScenePlanner:
             updates["transition_in"] = transition_in
         if transition_out is not None:
             updates["transition_out"] = transition_out
-        if actions is not None:
-            updates["actions"] = actions
         if dialogue_script is not None:
             updates["dialogue_script"] = dialogue_script
         if estimated_duration_sec is not None:
@@ -452,7 +445,7 @@ class ScenePlanner:
         *,
         split_after_character_id: Optional[uuid.UUID] = None,
         new_title: Optional[str] = None,
-        new_setting: Optional[dict] = None,
+        new_setting_description: Optional[str] = None,
         new_mood: Optional[str] = None,
     ) -> tuple[Optional[Scene], Optional[Scene]]:
         """Split a scene into two. The original keeps its first portion;
@@ -465,7 +458,7 @@ class ScenePlanner:
             scene_id: The scene to split.
             split_after_character_id: Character whose last line is the split point.
             new_title: Title for the new second scene.
-            new_setting: Setting for the new scene (defaults to original's).
+            new_setting_description: Setting description for the new scene (defaults to original's).
             new_mood: Mood for the new scene (defaults to original's).
 
         Returns:
@@ -535,13 +528,12 @@ class ScenePlanner:
             story_id=scene.story_id,
             index=scene.index + 1,
             title=new_title or f"{scene.title or 'Scene'} (Part 2)",
-            setting=new_setting if new_setting is not None else scene.setting,
+            setting_description=new_setting_description if new_setting_description is not None else scene.setting_description,
             mood=new_mood or scene.mood,
             characters_present=scene.characters_present,
             primary_speaker=scene.primary_speaker,
             primary_listener=scene.primary_listener,
             dialogue_script=new_script,
-            actions=[],
             transition_in=scene.transition_in,
             transition_out=scene.transition_out,
         )

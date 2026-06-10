@@ -104,6 +104,9 @@ class GeminiAdapter(BaseModelAdapter):
                 else:
                     image_url = ""
 
+                # Extract raw bytes for persistent storage upload
+                raw_bytes = image.image.image_bytes if image.image else None
+
                 return ImageResult(
                     image_url=image_url,
                     thumbnail_url=image_url,
@@ -112,6 +115,8 @@ class GeminiAdapter(BaseModelAdapter):
                     generation_time_ms=elapsed_ms,
                     provider="Gemini",
                     model_id=GEMINI_IMAGE_MODEL,
+                    image_bytes=raw_bytes,
+                    thumbnail_bytes=raw_bytes,
                     raw_response={"prompt": image_prompt},
                 )
             except Exception as e:
@@ -314,17 +319,10 @@ class GeminiAdapter(BaseModelAdapter):
             for char in characters:
                 if isinstance(char, dict):
                     name = char.get("name", "")
-                    visuals = char.get("visual_attributes", {})
+                    visuals = char.get("visual_description", "") or ""
                     desc = name
                     if visuals:
-                        age = visuals.get("age", "")
-                        appearance = visuals.get("appearance", "")
-                        clothing = visuals.get("clothing", "")
-                        detail_parts = [
-                            p for p in [age, appearance, clothing] if p
-                        ]
-                        if detail_parts:
-                            desc += f" ({', '.join(detail_parts)})"
+                        desc += f" ({visuals})"
                     char_descs.append(desc)
                 elif isinstance(char, str):
                     char_descs.append(char)

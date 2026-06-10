@@ -7,7 +7,7 @@ are thin — validate input, call service, return response.
 import base64
 import re
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Optional, Sequence
 
 from sqlalchemy import select, func, or_
@@ -41,7 +41,6 @@ class StoryService:
         premise: str = "",
         genre: Optional[str] = None,
         audience: Optional[str] = None,
-        dialogue_style: Optional[str] = None,
         model_selection: str = "Spotlight",
         aspect_ratio: str = "9:16",
         language: str = "en",
@@ -54,7 +53,6 @@ class StoryService:
             premise: Story concept text.
             genre: Story genre.
             audience: Target audience.
-            dialogue_style: Dialogue tone.
             model_selection: AI model tier.
             aspect_ratio: Output aspect ratio.
             language: ISO language code.
@@ -68,7 +66,6 @@ class StoryService:
             premise=premise,
             genre=genre,
             audience=audience,
-            dialogue_style=dialogue_style,
             model_selection=model_selection,
             aspect_ratio=aspect_ratio,
             language=language,
@@ -92,7 +89,6 @@ class StoryService:
         """
         filters = [
             Story.story_id == story_id,
-            Story.deleted_at.is_(None),
         ]
         if user_id:
             filters.append(Story.user_id == user_id)
@@ -129,7 +125,6 @@ class StoryService:
         """
         filters = [
             Story.user_id == user_id,
-            Story.deleted_at.is_(None),
         ]
 
         if status:
@@ -195,7 +190,7 @@ class StoryService:
             if hasattr(story, key):
                 setattr(story, key, value)
 
-        story.updated_at = datetime.now(timezone.utc)
+        story.updated_at = datetime.now(UTC)
         self.session.add(story)
         await self.session.commit()
         await self.session.refresh(story)
@@ -217,9 +212,8 @@ class StoryService:
         if story is None:
             return False
 
-        story.deleted_at = datetime.now(timezone.utc)
-        story.status = "failed"
-        story.updated_at = datetime.now(timezone.utc)
+        story.status = "deleted"
+        story.updated_at = datetime.now(UTC)
         self.session.add(story)
         await self.session.commit()
         return True
@@ -251,7 +245,6 @@ class StoryService:
             premise=original.premise,
             genre=original.genre,
             audience=original.audience,
-            dialogue_style=original.dialogue_style,
             model_selection=original.model_selection,
             aspect_ratio=original.aspect_ratio,
             language=original.language,
@@ -277,10 +270,9 @@ class StoryService:
                     story_id=copy.story_id,
                     name=orig_char.name,
                     role=orig_char.role,
-                    visual_attributes=orig_char.visual_attributes,
-                    voice_attributes=orig_char.voice_attributes,
+                    visual_description=orig_char.visual_description,
+                    voice_description=orig_char.voice_description,
                     personality_traits=orig_char.personality_traits,
-                    speech_patterns=orig_char.speech_patterns,
                     relationships=orig_char.relationships,
                     is_cast_member=False,  # Copies are not library entries
                 )
@@ -328,13 +320,12 @@ class StoryService:
                     story_id=copy.story_id,
                     index=orig_scene.index,
                     title=orig_scene.title,
-                    setting=orig_scene.setting,
+                    setting_description=orig_scene.setting_description,
                     mood=orig_scene.mood,
                     characters_present=new_characters_present,
                     primary_speaker=new_primary_speaker,
                     primary_listener=new_primary_listener,
                     dialogue_script=new_dialogue,
-                    actions=orig_scene.actions,
                     transition_in=orig_scene.transition_in,
                     transition_out=orig_scene.transition_out,
                     estimated_duration_sec=orig_scene.estimated_duration_sec,
@@ -363,7 +354,6 @@ class StoryService:
             select(Story)
             .where(
                 Story.user_id == user_id,
-                Story.deleted_at.is_(None),
             )
             .order_by(Story.updated_at.desc())
             .limit(limit)
@@ -384,7 +374,6 @@ class StoryService:
             .select_from(Story)
             .where(
                 Story.user_id == user_id,
-                Story.deleted_at.is_(None),
             )
         )
         return result.scalar_one()
@@ -414,7 +403,6 @@ class StoryService:
         story_result = await self.session.execute(
             select(Story.story_id, Story.cover_image_url).where(
                 Story.story_id.in_(story_ids),
-                Story.deleted_at.is_(None),
             )
         )
         stories = {row.story_id: row.cover_image_url for row in story_result}
@@ -500,7 +488,7 @@ class StoryService:
         )
 
         story.cover_image_url = object_key
-        story.updated_at = datetime.now(timezone.utc)
+        story.updated_at = datetime.now(UTC)
         self.session.add(story)
         await self.session.commit()
         await self.session.refresh(story)
@@ -559,7 +547,7 @@ class StoryService:
         )
 
         story.cover_image_url = object_key
-        story.updated_at = datetime.now(timezone.utc)
+        story.updated_at = datetime.now(UTC)
         self.session.add(story)
         await self.session.commit()
         await self.session.refresh(story)

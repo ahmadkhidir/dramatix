@@ -21,6 +21,55 @@ enum StoryStatus {
   }
 }
 
+/// User-facing AI model tier for generation.
+enum ModelTier {
+  spotlight,
+  limelight,
+  premiere;
+
+  /// Parse from API string value.
+  static ModelTier fromString(String value) {
+    return ModelTier.values.firstWhere(
+      (t) => t.name == value,
+      orElse: () => ModelTier.spotlight,
+    );
+  }
+}
+
+/// Output video / image aspect ratio.
+enum AspectRatio {
+  portrait('9:16'),
+  landscape('16:9'),
+  square('1:1');
+
+  final String value;
+  const AspectRatio(this.value);
+
+  /// Parse from API string value.
+  static AspectRatio fromString(String value) {
+    return AspectRatio.values.firstWhere(
+      (a) => a.value == value,
+      orElse: () => AspectRatio.portrait,
+    );
+  }
+}
+
+/// Target audience for a story.
+enum Audience {
+  general,
+  kids,
+  teens,
+  adults;
+
+  /// Parse from API string value.
+  static Audience fromString(String value) {
+    return Audience.values.firstWhere(
+      (a) => a.name == value,
+      orElse: () => Audience.general,
+    );
+  }
+}
+
 /// A dialogue-driven video story project.
 class Story {
   final String storyId;
@@ -28,10 +77,9 @@ class Story {
   final String title;
   final String premise;
   final String? genre;
-  final String? audience;
-  final String? dialogueStyle;
-  final String modelSelection;
-  final String aspectRatio;
+  final Audience? audience;
+  final ModelTier modelSelection;
+  final AspectRatio? aspectRatio;
   final String language;
   final StoryStatus status;
   final String? coverImageUrl;
@@ -45,9 +93,8 @@ class Story {
     this.premise = '',
     this.genre,
     this.audience,
-    this.dialogueStyle,
-    this.modelSelection = 'Spotlight',
-    this.aspectRatio = '9:16',
+    this.modelSelection = ModelTier.spotlight,
+    this.aspectRatio,
     this.language = 'en',
     this.status = StoryStatus.draft,
     this.coverImageUrl,
@@ -63,10 +110,14 @@ class Story {
       title: json['title'] as String? ?? '',
       premise: json['premise'] as String? ?? '',
       genre: json['genre'] as String?,
-      audience: json['audience'] as String?,
-      dialogueStyle: json['dialogue_style'] as String?,
-      modelSelection: json['model_selection'] as String? ?? 'Spotlight',
-      aspectRatio: json['aspect_ratio'] as String? ?? '9:16',
+      audience: json['audience'] != null
+          ? Audience.fromString(json['audience'] as String)
+          : null,
+      modelSelection:
+          ModelTier.fromString(json['model_selection'] as String? ?? ''),
+      aspectRatio: json['aspect_ratio'] != null
+          ? AspectRatio.fromString(json['aspect_ratio'] as String)
+          : null,
       language: json['language'] as String? ?? 'en',
       status: StoryStatus.fromString(json['status'] as String? ?? 'draft'),
       coverImageUrl: json['cover_image_url'] as String?,
@@ -83,10 +134,9 @@ class Story {
       'title': title,
       'premise': premise,
       'genre': genre,
-      'audience': audience,
-      'dialogue_style': dialogueStyle,
-      'model_selection': modelSelection,
-      'aspect_ratio': aspectRatio,
+      'audience': audience?.name,
+      'model_selection': modelSelection.name,
+      'aspect_ratio': aspectRatio?.value,
       'language': language,
       'status': status.name,
       'cover_image_url': coverImageUrl,
@@ -102,10 +152,9 @@ class Story {
     String? title,
     String? premise,
     String? genre,
-    String? audience,
-    String? dialogueStyle,
-    String? modelSelection,
-    String? aspectRatio,
+    Audience? audience,
+    ModelTier? modelSelection,
+    AspectRatio? aspectRatio,
     String? language,
     StoryStatus? status,
     String? coverImageUrl,
@@ -119,7 +168,6 @@ class Story {
       premise: premise ?? this.premise,
       genre: genre ?? this.genre,
       audience: audience ?? this.audience,
-      dialogueStyle: dialogueStyle ?? this.dialogueStyle,
       modelSelection: modelSelection ?? this.modelSelection,
       aspectRatio: aspectRatio ?? this.aspectRatio,
       language: language ?? this.language,

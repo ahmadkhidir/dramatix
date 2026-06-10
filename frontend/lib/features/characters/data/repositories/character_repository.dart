@@ -22,21 +22,19 @@ class CharacterRepository {
     required String name,
     String? storyId,
     String? role,
-    Map<String, dynamic>? visualAttributes,
-    Map<String, dynamic>? voiceAttributes,
+    String? visualDescription,
+    String? voiceDescription,
     List<String>? personalityTraits,
-    Map<String, dynamic>? speechPatterns,
-    List<dynamic>? relationships,
+    List<Map<String, dynamic>>? relationships,
     bool isCastMember = false,
   }) async {
     final body = <String, dynamic>{
       'name': name,
       if (storyId != null) 'story_id': storyId,
       if (role != null) 'role': role,
-      if (visualAttributes != null) 'visual_attributes': visualAttributes,
-      if (voiceAttributes != null) 'voice_attributes': voiceAttributes,
+      if (visualDescription != null) 'visual_description': visualDescription,
+      if (voiceDescription != null) 'voice_description': voiceDescription,
       if (personalityTraits != null) 'personality_traits': personalityTraits,
-      if (speechPatterns != null) 'speech_patterns': speechPatterns,
       if (relationships != null) 'relationships': relationships,
       'is_cast_member': isCastMember,
     };
@@ -99,22 +97,20 @@ class CharacterRepository {
     String characterId, {
     String? name,
     String? role,
-    Map<String, dynamic>? visualAttributes,
-    Map<String, dynamic>? voiceAttributes,
+    String? visualDescription,
+    String? voiceDescription,
     List<String>? personalityTraits,
-    Map<String, dynamic>? speechPatterns,
-    List<dynamic>? relationships,
+    List<Map<String, dynamic>>? relationships,
     bool? isCastMember,
   }) async {
     final body = <String, dynamic>{};
     if (name != null) body['name'] = name;
     if (role != null) body['role'] = role;
-    if (visualAttributes != null) body['visual_attributes'] = visualAttributes;
-    if (voiceAttributes != null) body['voice_attributes'] = voiceAttributes;
+    if (visualDescription != null) body['visual_description'] = visualDescription;
+    if (voiceDescription != null) body['voice_description'] = voiceDescription;
     if (personalityTraits != null) {
       body['personality_traits'] = personalityTraits;
     }
-    if (speechPatterns != null) body['speech_patterns'] = speechPatterns;
     if (relationships != null) body['relationships'] = relationships;
     if (isCastMember != null) body['is_cast_member'] = isCastMember;
 

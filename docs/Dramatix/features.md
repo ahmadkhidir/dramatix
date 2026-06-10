@@ -51,7 +51,7 @@ Full CRUD for story projects: create with title/premise/genre/style/model/aspect
 
 ---
 
-### F-003 — Character Creator
+### F-003 — Character Creator (Cast Generation)
 
 | Field | Value |
 |-------|-------|
@@ -60,7 +60,7 @@ Full CRUD for story projects: create with title/premise/genre/style/model/aspect
 | **Depends on** | F-001, F-002 |
 | **Blocks** | F-004, F-005, F-006 |
 
-Define characters with visual attributes (appearance, style), voice attributes (tone, accent, pitch, pace), personality traits, speech patterns, and relationships. Upload or auto-generate up to 3 reference images per character. Optionally auto-generate characters via LLM from the story premise and genre — the system builds a prompt, requests a JSON array of characters with names, roles, visual/voice attributes, personality traits, speech patterns, and relationships, then creates Character rows in the database. Per-story character limit: 4 (MVP). Characters can optionally be saved to user's library for reuse.
+Define character profiles with visual attributes (appearance, style), voice attributes (tone, accent, pitch, pace), personality traits, and speech patterns. Upload or auto-generate up to 3 reference images per character. Optionally auto-generate characters via LLM from the story premise and genre — the system builds a prompt, requests a JSON array of characters with names, roles, visual/voice attributes, personality traits, and speech patterns, then creates Character rows in the database. Character relationships are handled separately in F-004. Per-story character limit: 4 (MVP). Characters can optionally be saved to user's library for reuse.
 
 **Acceptance Criteria**:
 - Create character with all attribute fields
@@ -70,15 +70,40 @@ Define characters with visual attributes (appearance, style), voice attributes (
 - Set primary speaker/listener roles
 - MVP enforces 1-4 character limit
 - Delete character removes from story
+- After cast is created, user is prompted to "Map Relationships" (navigates to F-004)
 
 **API Endpoints**: `POST /api/v1/characters/auto-generate` — accepts `story_id` and `count` (1-4, default 2), returns 201 with generated character items
 **Screens**: Character Creator, Character Detail
 
 ---
 
-### F-004 — (Absorbed into F-005)
+### F-004 — Character Relationship Mapper
 
-The former Scene Planner (F-004) and Dialogue Editor have been absorbed into F-005 Scene Studio. Scene management — add, edit, delete, reorder, auto-plan, split, merge — is now handled within the Scene Studio's end drawer. Dialogue writing is on the main canvas. There is no longer a standalone Scene Planner or Dialogue Editor screen.
+| Field | Value |
+|-------|-------|
+| **Phase** | 1 — MVP |
+| **Priority** | P0 |
+| **Depends on** | F-003 |
+| **Blocks** | F-005 |
+
+Define directional relationships between characters in a story. Each relationship is a directed edge from one character to another with a free-text description of the dynamic (e.g., "mentors", "secretly admires", "rivals", "father and son"). Relationships are story-scoped — the same two characters can have different dynamics in different stories. Stored as CharacterRelationship rows with `UNIQUE(story_id, from_character_id, to_character_id)`.
+
+The Relationship Mapper screen displays characters as nodes in a directed graph. Users add edges by selecting a source character, a target character, and entering a description. AI can also auto-generate relationships from the story premise and character profiles.
+
+**Acceptance Criteria**:
+- Add a relationship: select source character → select target character → enter description text
+- Delete a relationship
+- View relationship map as a directed graph (nodes = characters, edges = descriptions)
+- AI auto-generate all relationships from story premise + character profiles (single tap)
+- Relationships appear in continuity context for generation
+- Unique constraint prevents duplicate (story, from, to) entries
+
+**API Endpoints**:
+- `GET /api/v1/stories/{story_id}/relationships` — list all relationships for a story
+- `POST /api/v1/stories/{story_id}/relationships` — create a relationship
+- `DELETE /api/v1/stories/{story_id}/relationships/{relationship_id}` — delete a relationship
+- `POST /api/v1/stories/{story_id}/relationships/auto-generate` — AI generate all relationships from premise + character profiles
+**Screens**: Relationship Mapper
 
 ---
 
@@ -88,10 +113,10 @@ The former Scene Planner (F-004) and Dialogue Editor have been absorbed into F-0
 |-------|-------|
 | **Phase** | 1 — MVP |
 | **Priority** | P0 |
-| **Depends on** | F-002, F-003 |
+| **Depends on** | F-002, F-003, F-004 |
 | **Blocks** | F-006, F-010 |
 
-The **Scene Studio** is the consolidated workspace for per-scene dialogue writing and full scene management — combining the former Scene Planner (F-004) and Dialogue Editor (F-005). The main canvas shows only the active scene's dialogue editor, maximizing writing space. All scene management lives in an **end drawer**: draggable scene list with reorder, add/edit (bottom modal form), auto-plan, split/merge/delete. Swipe left/right to navigate between scenes. Character quick-select and scene details in the end drawer. Characters can be accessed from the end drawer by tapping a character. **Constraint**: Cannot enter Scene Studio if the story has 0 characters — user must create at least one character first. The Generate Scene button opens a bottom modal with cost breakdown and Merge All / Watch Full / Export action buttons.
+The **Scene Studio** is the consolidated workspace for per-scene dialogue writing and full scene management. The main canvas shows only the active scene's dialogue editor, maximizing writing space. All scene management lives in an **end drawer**: draggable scene list with reorder, add/edit (bottom modal form), auto-plan, split/merge/delete. Swipe left/right to navigate between scenes. Character quick-select and scene details in the end drawer. Characters can be accessed from the end drawer by tapping a character. **Constraint**: Cannot enter Scene Studio if the story has 0 characters — user must create at least one character first. The Generate Scene button opens a bottom modal with cost breakdown and Merge All / Watch Full / Export action buttons. Relationship context from F-004 feeds into the continuity engine for richer character dynamics during generation.
 
 **Acceptance Criteria**:
 - **Dialogue**: Assign speaker, emotion tag, pause duration per line. Add/delete/reorder lines via drag handles. Live duration estimate in bottom bar. Save with unsaved-changes protection.
@@ -377,6 +402,34 @@ If no cover is set during story setup, the **first generated scene image** autom
 
 ---
 
+### F-018 — AI Batch Story Generation
+
+| Field | Value |
+|-------|-------|
+| **Phase** | 1 — MVP |
+| **Priority** | P1 |
+| **Depends on** | F-003, F-004, F-005 |
+| **Blocks** | None |
+
+Offers an alternative story creation path alongside the guided wizard. Instead of step-by-step setup (premise → cast → relationships → scenes), the user types a free-form story description (everything they know about the story), and the AI parses it into structured data in one batch: story details, characters, relationships, scenes, and dialogue. Media generation (character reference images, scene images, videos) is excluded — the user reviews the AI-generated structure and then manually triggers media generation per scene.
+
+The AI parses the free-form input via an LLM prompt that extracts: story title/premise/genre, character profiles, character relationships, scene breakdowns, and dialogue scripts — all mapped to the existing data model (Story, Character, CharacterRelationship, Scene rows). After generation, the user lands on a review screen showing the full story structure, can edit any element using existing screens (Character Creator, Relationship Mapper, Scene Studio), and then proceeds to manual media generation per scene.
+
+**Acceptance Criteria**:
+- "AI Generate Story" option presented alongside "Guided Wizard" on story creation
+- Free-form text input (multi-line, no minimum length)
+- AI parses input into: Story + Characters + CharacterRelationships + Scenes + Dialogue
+- Post-generation review screen shows all parsed elements
+- User can edit any element before media generation
+- Media generation remains manual per-scene (same as guided path)
+- Graceful handling of incomplete/ambiguous input (AI fills gaps with sensible defaults)
+
+**API Endpoints**:
+- `POST /api/v1/stories/ai-generate` — accepts free-form text, returns generated story structure (Story + Characters + Relationships + Scenes + Dialogue). Does NOT generate media.
+**Screens**: Story Creation Choice, AI Story Input, AI-Generated Story Review
+
+---
+
 ## Phase 2 — Growth Features
 
 ### F-101 — Model Abstraction Layer
@@ -618,7 +671,8 @@ graph TD
         F001["F-001 Auth"] --> F002["F-002 Story Mgmt"]
         F001 --> F003["F-003 Character Creator"]
         F002 --> F003
-        F003 --> F005["F-005 Scene Studio"]
+        F003 --> F004["F-004 Relationship Mapper"]
+        F004 --> F005["F-005 Scene Studio"]
         F002 --> F005
         F003 --> F006["F-006 Prompt Engine"]
         F005 --> F006
@@ -642,6 +696,9 @@ graph TD
         F001 --> F016["F-016 Moderation"]
         F002 --> F017["F-017 Cover Image"]
         F007 --> F017
+        F003 --> F018["F-018 AI Batch Gen"]
+        F004 --> F018
+        F005 --> F018
     end
 
     subgraph "Phase 2 — Growth"
@@ -674,10 +731,10 @@ graph TD
 
 | Phase | Features | Count |
 |-------|----------|-------|
-| **1 — MVP** | F-001 through F-017 | 17 |
+| **1 — MVP** | F-001 through F-018 | 18 |
 | **2 — Growth** | F-101 through F-106 | 6 |
 | **3 — Advanced** | F-201 through F-204 | 4 |
-| **Total** | | **27** |
+| **Total** | | **28** |
 
 ---
 

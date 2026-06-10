@@ -103,7 +103,7 @@ class ContinuityStateManager:
 
         # Current scene info
         if current_scene is not None:
-            setting_desc = _describe_setting(current_scene.setting or {})
+            setting_desc = current_scene.setting_description or ''
             characters = current_scene.characters_present or []
 
             dialogue_preview = ""
@@ -122,7 +122,7 @@ class ContinuityStateManager:
 
         # Next scene hint (lookahead for better transitions)
         if next_scene is not None:
-            next_setting = _describe_setting(next_scene.setting or {})
+            next_setting = next_scene.setting_description or ''
             current_mood = current_scene.mood if current_scene else ""
             next_mood = next_scene.mood or ""
 
@@ -217,25 +217,6 @@ class ContinuityStateManager:
 # ---------------------------------------------------------------------------
 # Helper functions
 # ---------------------------------------------------------------------------
-
-
-def _describe_setting(setting: dict) -> str:
-    """Build a concise location/mood description from a setting dict.
-
-    Args:
-        setting: A dict with keys like location, time_of_day, lighting, atmosphere.
-
-    Returns:
-        A human-readable setting description string.
-    """
-    parts = []
-    if setting.get("location"):
-        parts.append(setting["location"])
-    if setting.get("time_of_day"):
-        parts.append(setting["time_of_day"])
-    if not parts:
-        parts.append("Unspecified setting")
-    return ", ".join(parts)
 
 
 def _describe_mood_shift(from_mood: str, to_mood: str) -> str:

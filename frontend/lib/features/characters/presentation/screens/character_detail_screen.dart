@@ -130,9 +130,7 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
 
   Widget _buildContent(ThemeData theme) {
     final c = _character!;
-    // AI-generated characters use 'appearance'; manually saved use 'description'.
-    final visualDesc = c.visualAttributes['description'] as String? ??
-        c.visualAttributes['appearance'] as String?;
+    final visualDesc = c.visualDescription;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -259,12 +257,11 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
           if (c.relationships.isNotEmpty) ...[
             Text('Relationships', style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
-            for (final rel in c.relationships)
-              if (rel is Map)
+              for (final rel in c.relationships)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(
-                    rel['note']?.toString() ?? '',
+                    rel['description']?.toString() ?? '',
                     style: theme.textTheme.bodyMedium,
                   ),
                 ),
@@ -274,7 +271,7 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
           // ── Empty state if no data ────────────────────────────
           if (c.personalityTraits.isEmpty &&
               c.relationships.isEmpty &&
-              c.voiceAttributes.isEmpty)
+              (c.voiceDescription == null || c.voiceDescription!.isEmpty))
             _buildEmptySection(
               theme,
               icon: Icons.edit_note,
@@ -286,75 +283,19 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
     );
   }
 
-  /// Safely parse a voice attribute value that may arrive as a
-  /// [num] or a [String] from the API.
-  double _parseVoiceNum(dynamic value, {double fallback = 0.0}) {
-    if (value == null) return fallback;
-    if (value is num) return value.toDouble();
-    if (value is String) return double.tryParse(value) ?? fallback;
-    return fallback;
-  }
-
   Widget _buildVoiceProfile(ThemeData theme, Character c) {
-    final voice = c.voiceAttributes;
-    if (voice.isEmpty) {
+    final voice = c.voiceDescription;
+    if (voice == null || voice.isEmpty) {
       return Text(
         'No voice settings configured.',
         style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.sceneGray),
       );
     }
 
-    final items = <Widget>[];
-    if (voice['tone'] != null) {
-      items.add(_voiceRow('Tone', voice['tone'].toString()));
-    }
-    if (voice['accent'] != null && voice['accent'] != 'None') {
-      items.add(_voiceRow('Accent', voice['accent'].toString()));
-    }
-    if (voice['pitch'] != null && voice['pitch'] != '') {
-      final pitch = _parseVoiceNum(voice['pitch']);
-      final label = pitch > 0.3
-          ? 'High'
-          : pitch < -0.3
-              ? 'Low'
-              : 'Medium';
-      items.add(_voiceRow('Pitch', label));
-    }
-    if (voice['pace'] != null && voice['pace'] != '') {
-      final pace = _parseVoiceNum(voice['pace']);
-      final label = pace > 0.66
-          ? 'Fast'
-          : pace < 0.33
-              ? 'Slow'
-              : 'Moderate';
-      items.add(_voiceRow('Pace', label));
-    }
-
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
-        child: Column(children: items),
-      ),
-    );
-  }
-
-  Widget _voiceRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 70,
-            child: Text(
-              label,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: AppColors.sceneGray),
-            ),
-          ),
-          Expanded(child: Text(value)),
-        ],
+        child: Text(voice),
       ),
     );
   }

@@ -95,17 +95,8 @@ class TestPreviewStage1:
                 "name": "Detective Smith",
                 "story_id": story["story_id"],
                 "role": "Protagonist",
-                "visual_attributes": {
-                    "appearance": "Tall detective in a trench coat",
-                    "style": "Classic noir",
-                    "body_language": "Confident",
-                },
-                "voice_attributes": {
-                    "tone": "gravelly",
-                    "accent": "American",
-                    "pitch": "low",
-                    "pace": "measured",
-                },
+                "visual_description": "Tall detective in a trench coat, classic noir, confident.",
+                "voice_description": "Gravelly, American, low pitch, measured pace.",
             },
         )
         assert char_resp.status_code == 201
@@ -291,7 +282,7 @@ class TestPreviewStage2:
             json={
                 "name": "Mike",
                 "story_id": story["story_id"],
-                "voice_attributes": {"tone": "warm", "accent": "American", "pitch": "medium", "pace": "medium"},
+                "voice_description": "Warm, American, medium pitch, medium pace.",
             },
         )
         char_b = await client.post(
@@ -300,7 +291,7 @@ class TestPreviewStage2:
             json={
                 "name": "Lisa",
                 "story_id": story["story_id"],
-                "voice_attributes": {"tone": "sharp", "accent": "British", "pitch": "high", "pace": "fast"},
+                "voice_description": "Sharp, British, high pitch, fast pace.",
             },
         )
         assert char_a.status_code == 201

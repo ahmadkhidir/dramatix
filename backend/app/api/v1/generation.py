@@ -76,6 +76,16 @@ class SegmentStage1Request(BaseModel):
     attempt: int = Field(default=0, ge=0, le=3, description="Attempt number")
 
 
+class SceneGenerationResponse(BaseModel):
+    """Response after initiating per-scene generation."""
+
+    scene_id: uuid.UUID
+    story_id: uuid.UUID
+    segment_id: uuid.UUID | None = None
+    message: str
+    progress: dict
+
+
 # ---------------------------------------------------------------------------
 # Helper
 # ---------------------------------------------------------------------------
@@ -193,6 +203,52 @@ async def cancel_generation(
         story_id=story_id,
         message="Generation cancelled",
         status="failed",
+    )
+
+
+@router.post(
+    "/generation/scenes/{scene_id}/start",
+    response_model=SceneGenerationResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Start generation for a single scene",
+)
+async def start_scene_generation(
+    scene_id: uuid.UUID,
+    token: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Initiate Stage 1 image generation for a single scene.
+
+    Creates a segment for the scene (if one does not already exist)
+    and processes Stage 1 image generation. Returns the generation
+    progress so the client can poll or show inline progress.
+
+    For production, individual jobs are enqueued to SQS and
+    processed by worker Lambdas. For MVP dev, this endpoint
+    calls the generation service synchronously.
+    """
+    _ = _get_user_id(token)
+    service = GenerationService(db)
+
+    try:
+        progress = await service.generate_scene(scene_id)
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(e),
+        )
+    except RuntimeError as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e),
+        )
+
+    return SceneGenerationResponse(
+        scene_id=scene_id,
+        story_id=progress.get("story_id", uuid.UUID(int=0)),
+        segment_id=progress.get("segment_id"),
+        message="Scene generation initiated",
+        progress=progress,
     )
 
 

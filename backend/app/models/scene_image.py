@@ -7,13 +7,14 @@ See docs/Dramatix/schema.md for the canonical JSON Schema definition.
 """
 
 import uuid
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
 import sqlalchemy as sa
-from sqlalchemy import Column, Integer, String
+from sqlalchemy import Column, Integer
 from sqlalchemy.dialects.postgresql import UUID
 from sqlmodel import Field, SQLModel
+
+from app.models.enums import ModelTier
 
 
 class SceneImage(SQLModel, table=True):
@@ -41,42 +42,44 @@ class SceneImage(SQLModel, table=True):
         max_length=500,
         description="URL to the full-resolution scene image",
     )
-    thumbnail_url: Optional[str] = Field(
+    thumbnail_url: str | None = Field(
         default=None,
         max_length=500,
         description="URL to a thumbnail version for previews",
     )
-    width: Optional[int] = Field(
+    width: int | None = Field(
         default=None,
         sa_column=Column(Integer, nullable=True),
         description="Image width in pixels",
     )
-    height: Optional[int] = Field(
+    height: int | None = Field(
         default=None,
         sa_column=Column(Integer, nullable=True),
         description="Image height in pixels",
     )
-    model_used: str = Field(
-        default="Spotlight",
-        max_length=30,
-        description="AI model label (Spotlight, Limelight, Premiere)",
+    model_used: ModelTier = Field(
+        default=ModelTier.spotlight,
+        sa_column=Column(
+            sa.Enum(ModelTier, name="model_tier"), nullable=False
+        ),
+        description="AI model tier that generated this image",
     )
-    provider_used: str = Field(
-        default="",
+    provider_used: str | None = Field(
+        default=None,
         max_length=50,
         description="AI provider that generated the image",
     )
-    prompt_used: Optional[str] = Field(
+    prompt_used: str | None = Field(
         default=None,
         description="The Stage 1 prompt that produced this image",
     )
-    generation_time_ms: Optional[int] = Field(
+    generation_time_ms: int | None = Field(
         default=None,
         sa_column=Column(Integer, nullable=True),
         description="Time taken to generate this image in milliseconds",
     )
     generated_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(sa.DateTime(timezone=True), nullable=False),
         description="Generation timestamp (UTC)",
     )

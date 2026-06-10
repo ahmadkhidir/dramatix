@@ -5,32 +5,119 @@
 /// See docs/Dramatix/schema.md for the canonical JSON Schema definition.
 library;
 
+/// How a scene begins or ends.
+enum TransitionIn {
+  cut('cut'),
+  fadeIn('fade_in'),
+  dissolve('dissolve'),
+  wipe('wipe'),
+  zoomIn('zoom_in'),
+  irisIn('iris_in'),
+  none('none');
+
+  final String value;
+  const TransitionIn(this.value);
+
+  /// Parse from API string value.
+  static TransitionIn fromString(String value) {
+    return TransitionIn.values.firstWhere(
+      (t) => t.value == value,
+      orElse: () => TransitionIn.cut,
+    );
+  }
+}
+
+/// How a scene ends.
+enum TransitionOut {
+  cut('cut'),
+  fadeOut('fade_out'),
+  dissolve('dissolve'),
+  wipe('wipe'),
+  zoomOut('zoom_out'),
+  irisOut('iris_out'),
+  none('none');
+
+  final String value;
+  const TransitionOut(this.value);
+
+  /// Parse from API string value.
+  static TransitionOut fromString(String value) {
+    return TransitionOut.values.firstWhere(
+      (t) => t.value == value,
+      orElse: () => TransitionOut.cut,
+    );
+  }
+}
+
+/// Emotional delivery annotation for a dialogue line.
+enum DialogueEmotion {
+  neutral,
+  angry,
+  sad,
+  joyful,
+  scared,
+  sarcastic,
+  surprised,
+  thoughtful,
+  tense,
+  playful,
+  serious,
+  amused,
+  confused,
+  dismissive,
+  pleading;
+
+  /// Parse from API string value.
+  static DialogueEmotion fromString(String value) {
+    return DialogueEmotion.values.firstWhere(
+      (e) => e.name == value,
+      orElse: () => DialogueEmotion.neutral,
+    );
+  }
+}
+
+/// Delivery intensity for a dialogue line.
+enum DialogueIntensity {
+  low,
+  medium,
+  high;
+
+  /// Parse from API string value.
+  static DialogueIntensity fromString(String value) {
+    return DialogueIntensity.values.firstWhere(
+      (i) => i.name == value,
+      orElse: () => DialogueIntensity.medium,
+    );
+  }
+}
+
 /// A dialogue line within a scene's script.
 class DialogueLine {
   final String speakerId;
   final String lineText;
-  final String emotion;
+  final DialogueEmotion emotion;
   final int pauseBeforeMs;
   final int pauseAfterMs;
-  final String intensity;
+  final DialogueIntensity intensity;
 
   const DialogueLine({
     required this.speakerId,
     required this.lineText,
-    this.emotion = 'neutral',
+    this.emotion = DialogueEmotion.neutral,
     this.pauseBeforeMs = 0,
     this.pauseAfterMs = 0,
-    this.intensity = 'medium',
+    this.intensity = DialogueIntensity.medium,
   });
 
   factory DialogueLine.fromJson(Map<String, dynamic> json) {
     return DialogueLine(
       speakerId: json['speaker_id'] as String? ?? '',
       lineText: json['line_text'] as String? ?? '',
-      emotion: json['emotion'] as String? ?? 'neutral',
+      emotion: DialogueEmotion.fromString(json['emotion'] as String? ?? ''),
       pauseBeforeMs: json['pause_before_ms'] as int? ?? 0,
       pauseAfterMs: json['pause_after_ms'] as int? ?? 0,
-      intensity: json['intensity'] as String? ?? 'medium',
+      intensity:
+          DialogueIntensity.fromString(json['intensity'] as String? ?? ''),
     );
   }
 
@@ -38,10 +125,10 @@ class DialogueLine {
     return {
       'speaker_id': speakerId,
       'line_text': lineText,
-      'emotion': emotion,
+      'emotion': emotion.name,
       'pause_before_ms': pauseBeforeMs,
       'pause_after_ms': pauseAfterMs,
-      'intensity': intensity,
+      'intensity': intensity.name,
     };
   }
 }
@@ -52,15 +139,14 @@ class Scene {
   final String storyId;
   final int index;
   final String? title;
-  final Map<String, dynamic> setting;
+  final String? settingDescription;
   final String? mood;
   final List<String> charactersPresent;
   final String? primarySpeaker;
   final String? primaryListener;
   final List<DialogueLine> dialogueScript;
-  final List<dynamic> actions;
-  final String? transitionIn;
-  final String? transitionOut;
+  final TransitionIn? transitionIn;
+  final TransitionOut? transitionOut;
   final int? estimatedDurationSec;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -70,13 +156,12 @@ class Scene {
     required this.storyId,
     required this.index,
     this.title,
-    this.setting = const {},
+    this.settingDescription,
     this.mood,
     this.charactersPresent = const [],
     this.primarySpeaker,
     this.primaryListener,
     this.dialogueScript = const [],
-    this.actions = const [],
     this.transitionIn,
     this.transitionOut,
     this.estimatedDurationSec,
@@ -91,8 +176,7 @@ class Scene {
       storyId: json['story_id'] as String,
       index: json['index'] as int? ?? 0,
       title: json['title'] as String?,
-      setting:
-          (json['setting'] as Map<String, dynamic>?) ?? {},
+      settingDescription: json['setting_description'] as String?,
       mood: json['mood'] as String?,
       charactersPresent: (json['characters_present'] as List<dynamic>?)
               ?.map((e) => e.toString())
@@ -101,13 +185,17 @@ class Scene {
       primarySpeaker: json['primary_speaker'] as String?,
       primaryListener: json['primary_listener'] as String?,
       dialogueScript: (json['dialogue_script'] as List<dynamic>?)
-              ?.map((e) =>
-                  DialogueLine.fromJson(e as Map<String, dynamic>),)
-              .toList() ??
+              ?.map(
+                    (e) => DialogueLine.fromJson(e as Map<String, dynamic>),
+                  )
+                  .toList() ??
           [],
-      actions: (json['actions'] as List<dynamic>?) ?? [],
-      transitionIn: json['transition_in'] as String?,
-      transitionOut: json['transition_out'] as String?,
+      transitionIn: json['transition_in'] != null
+          ? TransitionIn.fromString(json['transition_in'] as String)
+          : null,
+      transitionOut: json['transition_out'] != null
+          ? TransitionOut.fromString(json['transition_out'] as String)
+          : null,
       estimatedDurationSec: json['estimated_duration_sec'] as int?,
       createdAt: DateTime.parse(json['created_at'] as String),
       updatedAt: DateTime.parse(json['updated_at'] as String),
@@ -121,16 +209,15 @@ class Scene {
       'story_id': storyId,
       'index': index,
       'title': title,
-      'setting': setting,
+      'setting_description': settingDescription,
       'mood': mood,
       'characters_present': charactersPresent,
       'primary_speaker': primarySpeaker,
       'primary_listener': primaryListener,
       'dialogue_script':
           dialogueScript.map((d) => d.toJson()).toList(),
-      'actions': actions,
-      'transition_in': transitionIn,
-      'transition_out': transitionOut,
+      'transition_in': transitionIn?.value,
+      'transition_out': transitionOut?.value,
       'estimated_duration_sec': estimatedDurationSec,
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
@@ -143,15 +230,14 @@ class Scene {
     String? storyId,
     int? index,
     String? title,
-    Map<String, dynamic>? setting,
+    String? settingDescription,
     String? mood,
     List<String>? charactersPresent,
     String? primarySpeaker,
     String? primaryListener,
     List<DialogueLine>? dialogueScript,
-    List<dynamic>? actions,
-    String? transitionIn,
-    String? transitionOut,
+    TransitionIn? transitionIn,
+    TransitionOut? transitionOut,
     int? estimatedDurationSec,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -161,13 +247,12 @@ class Scene {
       storyId: storyId ?? this.storyId,
       index: index ?? this.index,
       title: title ?? this.title,
-      setting: setting ?? this.setting,
+      settingDescription: settingDescription ?? this.settingDescription,
       mood: mood ?? this.mood,
       charactersPresent: charactersPresent ?? this.charactersPresent,
       primarySpeaker: primarySpeaker ?? this.primarySpeaker,
       primaryListener: primaryListener ?? this.primaryListener,
       dialogueScript: dialogueScript ?? this.dialogueScript,
-      actions: actions ?? this.actions,
       transitionIn: transitionIn ?? this.transitionIn,
       transitionOut: transitionOut ?? this.transitionOut,
       estimatedDurationSec:
@@ -177,15 +262,8 @@ class Scene {
     );
   }
 
-  /// Format the scene's setting as a human-readable string.
-  String get settingSummary {
-    final loc = setting['location'] as String? ?? '';
-    final time = setting['time'] as String? ?? '';
-    if (loc.isEmpty && time.isEmpty) return '';
-    if (loc.isEmpty) return time;
-    if (time.isEmpty) return loc;
-    return '$loc · $time';
-  }
+  /// Human-readable description of the scene's setting.
+  String get settingSummary => settingDescription ?? '';
 
   @override
   String toString() =>

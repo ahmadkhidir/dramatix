@@ -53,10 +53,9 @@ class CharacterCreateRequest(BaseModel):
         default=None, description="Story to cast this character in"
     )
     role: Optional[str] = Field(default=None, max_length=50)
-    visual_attributes: Optional[dict] = Field(default=None)
-    voice_attributes: Optional[dict] = Field(default=None)
+    visual_description: Optional[str] = Field(default=None)
+    voice_description: Optional[str] = Field(default=None)
     personality_traits: Optional[list] = Field(default=None)
-    speech_patterns: Optional[dict] = Field(default=None)
     relationships: Optional[list] = Field(default=None)
     is_cast_member: bool = Field(
         default=False, description="Save to reusable cast library"
@@ -68,10 +67,9 @@ class CharacterUpdateRequest(BaseModel):
 
     name: Optional[str] = Field(default=None, max_length=100)
     role: Optional[str] = Field(default=None, max_length=50)
-    visual_attributes: Optional[dict] = None
-    voice_attributes: Optional[dict] = None
+    visual_description: Optional[str] = None
+    voice_description: Optional[str] = None
     personality_traits: Optional[list] = None
-    speech_patterns: Optional[dict] = None
     relationships: Optional[list] = None
     is_cast_member: Optional[bool] = None
 
@@ -95,10 +93,9 @@ class CharacterResponse(BaseModel):
     story_id: Optional[uuid.UUID] = None
     name: str
     role: Optional[str] = None
-    visual_attributes: dict = Field(default_factory=dict)
-    voice_attributes: dict = Field(default_factory=dict)
+    visual_description: Optional[str] = None
+    voice_description: Optional[str] = None
     personality_traits: list = Field(default_factory=list)
-    speech_patterns: dict = Field(default_factory=dict)
     relationships: list = Field(default_factory=list)
     is_cast_member: bool = False
     created_at: datetime
@@ -114,10 +111,9 @@ class CharacterResponse(BaseModel):
             story_id=character.story_id,
             name=character.name,
             role=character.role,
-            visual_attributes=character.visual_attributes,
-            voice_attributes=character.voice_attributes,
+            visual_description=character.visual_description,
+            voice_description=character.voice_description,
             personality_traits=character.personality_traits,
-            speech_patterns=character.speech_patterns,
             relationships=character.relationships,
             is_cast_member=character.is_cast_member,
             created_at=character.created_at,
@@ -276,10 +272,9 @@ async def create_character(
             name=body.name,
             story_id=body.story_id,
             role=body.role,
-            visual_attributes=body.visual_attributes,
-            voice_attributes=body.voice_attributes,
+            visual_description=body.visual_description,
+            voice_description=body.voice_description,
             personality_traits=body.personality_traits,
-            speech_patterns=body.speech_patterns,
             relationships=body.relationships,
             is_cast_member=body.is_cast_member,
         )

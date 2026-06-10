@@ -2,8 +2,7 @@
 ///
 /// Displayed when the user taps "Add Scene" or the edit button on a
 /// scene row in the [SceneStudioDrawer]. Contains fields for title,
-/// location, time, mood, character selection, transitions, and
-/// direction notes.
+/// setting description, mood, character selection, and transitions.
 ///
 /// See docs/Dramatix/screens.md#9-scene-studio--per-scene-builder for spec.
 library;
@@ -39,13 +38,10 @@ class SceneFormModal extends StatefulWidget {
 
 class _SceneFormModalState extends State<SceneFormModal> {
   final _titleCtrl = TextEditingController();
-  final _locationCtrl = TextEditingController();
-  final _timeCtrl = TextEditingController();
+  final _settingCtrl = TextEditingController();
   final _moodCtrl = TextEditingController();
   final _transInCtrl = TextEditingController();
   final _transOutCtrl = TextEditingController();
-  final _actionsCtrl = TextEditingController();
-
   List<String> _selectedCharIds = [];
   var _saving = false;
   String? _error;
@@ -56,11 +52,10 @@ class _SceneFormModalState extends State<SceneFormModal> {
     final s = widget.scene;
     if (s != null) {
       _titleCtrl.text = s.title ?? '';
-      _locationCtrl.text = (s.setting['location'] as String?) ?? '';
-      _timeCtrl.text = (s.setting['time'] as String?) ?? '';
+      _settingCtrl.text = s.settingDescription ?? '';
       _moodCtrl.text = s.mood ?? '';
-      _transInCtrl.text = s.transitionIn ?? '';
-      _transOutCtrl.text = s.transitionOut ?? '';
+      _transInCtrl.text = s.transitionIn?.value ?? '';
+      _transOutCtrl.text = s.transitionOut?.value ?? '';
       _selectedCharIds = List<String>.from(s.charactersPresent);
     }
   }
@@ -68,12 +63,10 @@ class _SceneFormModalState extends State<SceneFormModal> {
   @override
   void dispose() {
     _titleCtrl.dispose();
-    _locationCtrl.dispose();
-    _timeCtrl.dispose();
+    _settingCtrl.dispose();
     _moodCtrl.dispose();
     _transInCtrl.dispose();
     _transOutCtrl.dispose();
-    _actionsCtrl.dispose();
     super.dispose();
   }
 
@@ -84,11 +77,7 @@ class _SceneFormModalState extends State<SceneFormModal> {
       return;
     }
 
-    final setting = <String, String>{};
-    final loc = _locationCtrl.text.trim();
-    final time = _timeCtrl.text.trim();
-    if (loc.isNotEmpty) setting['location'] = loc;
-    if (time.isNotEmpty) setting['time'] = time;
+    final settingDescription = _settingCtrl.text.trim();
 
     setState(() {
       _saving = true;
@@ -102,7 +91,8 @@ class _SceneFormModalState extends State<SceneFormModal> {
         await repo.updateScene(
           widget.scene!.sceneId,
           title: title,
-          setting: setting.isNotEmpty ? setting : null,
+          settingDescription:
+              settingDescription.isNotEmpty ? settingDescription : null,
           mood: _moodCtrl.text.trim().isNotEmpty ? _moodCtrl.text.trim() : null,
           charactersPresent: _selectedCharIds,
           transitionIn: _transInCtrl.text.trim().isNotEmpty
@@ -111,15 +101,13 @@ class _SceneFormModalState extends State<SceneFormModal> {
           transitionOut: _transOutCtrl.text.trim().isNotEmpty
               ? _transOutCtrl.text.trim()
               : null,
-          actions: _actionsCtrl.text.trim().isNotEmpty
-              ? [_actionsCtrl.text.trim()]
-              : null,
         );
       } else {
         await repo.createScene(
           storyId: widget.storyId,
           title: title,
-          setting: setting.isNotEmpty ? setting : null,
+          settingDescription:
+              settingDescription.isNotEmpty ? settingDescription : null,
           mood: _moodCtrl.text.trim().isNotEmpty ? _moodCtrl.text.trim() : null,
           charactersPresent:
               _selectedCharIds.isNotEmpty ? _selectedCharIds : null,
@@ -128,9 +116,6 @@ class _SceneFormModalState extends State<SceneFormModal> {
               : null,
           transitionOut: _transOutCtrl.text.trim().isNotEmpty
               ? _transOutCtrl.text.trim()
-              : null,
-          actions: _actionsCtrl.text.trim().isNotEmpty
-              ? [_actionsCtrl.text.trim()]
               : null,
         );
       }
@@ -205,23 +190,14 @@ class _SceneFormModalState extends State<SceneFormModal> {
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
-                    controller: _locationCtrl,
+                    controller: _settingCtrl,
                     decoration: const InputDecoration(
-                      labelText: 'Location',
-                      hintText: 'e.g. A dimly lit café',
+                      labelText: 'Setting Description',
+                      hintText: 'e.g. A dimly lit café, late evening',
                       border: OutlineInputBorder(),
                     ),
                     textInputAction: TextInputAction.next,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _timeCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Time of Day',
-                      hintText: 'e.g. Late evening',
-                      border: OutlineInputBorder(),
-                    ),
-                    textInputAction: TextInputAction.next,
+                    maxLines: 2,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -283,17 +259,6 @@ class _SceneFormModalState extends State<SceneFormModal> {
                       border: OutlineInputBorder(),
                     ),
                     textInputAction: TextInputAction.next,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _actionsCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Direction Notes',
-                      hintText: 'e.g. Marcus enters, slams door',
-                      border: OutlineInputBorder(),
-                    ),
-                    maxLines: 2,
-                    textInputAction: TextInputAction.newline,
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: 12),

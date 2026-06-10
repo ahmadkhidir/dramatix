@@ -111,6 +111,36 @@ def build_ref_public_url(value: str | None) -> str | None:
     return f"{settings.r2_public_url.rstrip('/')}/{object_key.lstrip('/')}"
 
 
+def build_scene_image_public_url(value: str | None) -> str | None:
+    """Construct a full public URL for a scene image.
+
+    Handles the segments/<uuid>/scene.<ext> prefix.
+
+    Args:
+        value: The stored image_url value (object key or full URL), or None.
+
+    Returns:
+        Full public URL string, or None if value is None/empty.
+    """
+    if not value:
+        return None
+
+    # If already starts with data:, return None (temp/transient)
+    if value.startswith("data:"):
+        return None
+
+    if value.startswith("http://") or value.startswith("https://"):
+        if "/segments/" in value:
+            idx = value.index("/segments/")
+            object_key = value[idx + 1:]
+        else:
+            return value
+    else:
+        object_key = value
+
+    return f"{settings.r2_public_url.rstrip('/')}/{object_key.lstrip('/')}"
+
+
 class StorageError(Exception):
     """Raised when a storage operation fails."""
 
@@ -189,6 +219,92 @@ class StorageService:
             )
         except (BotoCoreError, ClientError) as exc:
             raise StorageError(f"Failed to upload cover image: {exc}") from exc
+
+        return object_key
+
+    # ------------------------------------------------------------------
+    # Scene image operations (Stage 1 generation output)
+    # ------------------------------------------------------------------
+
+    async def upload_scene_image(
+        self,
+        segment_id: uuid.UUID,
+        file_content: bytes,
+        file_extension: str = ".png",
+    ) -> str:
+        """Upload a Stage 1 scene image to object storage.
+
+        Args:
+            segment_id: The segment UUID (used to build the object key).
+            file_content: Raw bytes of the generated image.
+            file_extension: Lowercase extension including dot (default ".png").
+
+        Returns:
+            The object key (e.g. "segments/<uuid>/scene.png"), NOT a full URL.
+            The public URL is assembled at response time from the current
+            config so domain changes propagate instantly to all records.
+
+        Raises:
+            StorageError: If the upload fails.
+        """
+        ext = file_extension.lower()
+        content_type = (
+            ALLOWED_COVER_MIME_TYPES.get(ext, "image/png")
+        )
+        object_key = f"segments/{segment_id}/scene{ext}"
+
+        try:
+            client = self._get_client()
+            client.put_object(
+                Bucket=settings.r2_bucket,
+                Key=object_key,
+                Body=BytesIO(file_content),
+                ContentType=content_type,
+                CacheControl="public, max-age=86400",
+            )
+        except (BotoCoreError, ClientError) as exc:
+            raise StorageError(f"Failed to upload scene image: {exc}") from exc
+
+        return object_key
+
+    async def upload_scene_thumbnail(
+        self,
+        segment_id: uuid.UUID,
+        file_content: bytes,
+        file_extension: str = ".png",
+    ) -> str:
+        """Upload a Stage 1 scene image thumbnail to object storage.
+
+        Args:
+            segment_id: The segment UUID.
+            file_content: Raw bytes of the thumbnail image.
+            file_extension: Lowercase extension including dot (default ".png").
+
+        Returns:
+            The object key (e.g. "segments/<uuid>/thumb.png").
+
+        Raises:
+            StorageError: If the upload fails.
+        """
+        ext = file_extension.lower()
+        content_type = (
+            ALLOWED_COVER_MIME_TYPES.get(ext, "image/png")
+        )
+        object_key = f"segments/{segment_id}/thumb{ext}"
+
+        try:
+            client = self._get_client()
+            client.put_object(
+                Bucket=settings.r2_bucket,
+                Key=object_key,
+                Body=BytesIO(file_content),
+                ContentType=content_type,
+                CacheControl="public, max-age=86400",
+            )
+        except (BotoCoreError, ClientError) as exc:
+            raise StorageError(
+                f"Failed to upload scene thumbnail: {exc}"
+            ) from exc
 
         return object_key
 

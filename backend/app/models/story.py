@@ -7,13 +7,14 @@ See docs/Dramatix/schema.md for the canonical JSON Schema definition.
 """
 
 import uuid
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
 import sqlalchemy as sa
 from sqlalchemy import Column
 from sqlalchemy.dialects.postgresql import UUID
 from sqlmodel import Field, SQLModel
+
+from app.models.enums import AspectRatio, Audience, ModelTier, StoryStatus
 
 
 class Story(SQLModel, table=True):
@@ -38,31 +39,27 @@ class Story(SQLModel, table=True):
     )
     premise: str = Field(
         default="",
+        max_length=10000,
         description="Story concept / premise text",
     )
-    genre: Optional[str] = Field(
+    genre: str | None = Field(
         default=None,
         max_length=50,
-        description="Story genre",
+        description="Story genre (Drama, Comedy, Adventure, etc.)",
     )
-    audience: Optional[str] = Field(
+    audience: Audience | None = Field(
         default=None,
-        max_length=50,
-        description="Target audience",
+        sa_column=Column(sa.Enum(Audience, name="audience"), nullable=True),
+        description="Target audience for the story",
     )
-    dialogue_style: Optional[str] = Field(
-        default=None,
-        max_length=30,
-        description="Overall conversational tone",
-    )
-    model_selection: str = Field(
-        default="Spotlight",
-        max_length=30,
+    model_selection: ModelTier = Field(
+        default=ModelTier.spotlight,
+        sa_column=Column(sa.Enum(ModelTier, name="model_tier"), nullable=False),
         description="AI model tier selected for generation",
     )
-    aspect_ratio: str = Field(
-        default="9:16",
-        max_length=10,
+    aspect_ratio: AspectRatio | None = Field(
+        default=None,
+        sa_column=Column(sa.Enum(AspectRatio, name="aspect_ratio"), nullable=True),
         description="Output video aspect ratio",
     )
     language: str = Field(
@@ -70,28 +67,23 @@ class Story(SQLModel, table=True):
         max_length=10,
         description="ISO language code for dialogue",
     )
-    status: str = Field(
-        default="draft",
-        max_length=20,
+    status: StoryStatus = Field(
+        default=StoryStatus.draft,
+        sa_column=Column(sa.Enum(StoryStatus, name="story_status"), nullable=False),
         description="Current lifecycle state",
     )
-    cover_image_url: Optional[str] = Field(
+    cover_image_url: str | None = Field(
         default=None,
         max_length=500,
-        description="Cover / thumbnail image URL",
+        description="URL of the story cover image (R2/MinIO)",
     )
     created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(sa.DateTime(timezone=True), nullable=False),
         description="Story creation timestamp (UTC)",
     )
     updated_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(sa.DateTime(timezone=True), nullable=False),
         description="Last modification timestamp (UTC)",
-    )
-    deleted_at: Optional[datetime] = Field(
-        default=None,
-        sa_column=Column(sa.DateTime(timezone=True), nullable=True),
-        description="Soft-delete timestamp (null = active)",
     )

@@ -257,12 +257,10 @@ class VeoAdapter(BaseModelAdapter):
             for char in characters:
                 if isinstance(char, dict):
                     name = char.get("name", "")
-                    voice = char.get("voice_attributes", {})
+                    voice = char.get("voice_description", "") or ""
                     desc = name
                     if voice:
-                        tone = voice.get("tone", "")
-                        if tone:
-                            desc += f" (voice: {tone})"
+                        desc += f" (voice: {voice})"
                     char_descs.append(desc)
                 elif isinstance(char, str):
                     char_descs.append(char)

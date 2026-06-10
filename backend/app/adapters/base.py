@@ -20,6 +20,13 @@ class ImageResult:
     generation_time_ms: int
     provider: str
     model_id: str
+    image_bytes: bytes | None = None
+    """Raw image bytes from the provider. May be None if the provider
+    returned a URL instead of raw bytes. When present, the caller
+    should upload these bytes to object storage and replace the
+    image_url with a persistent storage URL."""
+    thumbnail_bytes: bytes | None = None
+    """Raw thumbnail bytes. Same semantics as image_bytes."""
     raw_response: dict[str, Any] = field(default_factory=dict)
 
 

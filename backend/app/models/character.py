@@ -7,14 +7,15 @@ See docs/Dramatix/schema.md for the canonical JSON Schema definition.
 """
 
 import uuid
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
 import sqlalchemy as sa
-from sqlalchemy import Column, String
+from sqlalchemy import Column
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.types import JSON
 from sqlmodel import Field, SQLModel
+
+from app.models.types import CharacterRelation
 
 
 class Character(SQLModel, table=True):
@@ -32,7 +33,7 @@ class Character(SQLModel, table=True):
         index=True,
         description="Owner of this character profile",
     )
-    story_id: Optional[uuid.UUID] = Field(
+    story_id: uuid.UUID | None = Field(
         default=None,
         foreign_key="stories.story_id",
         index=True,
@@ -43,34 +44,29 @@ class Character(SQLModel, table=True):
         max_length=100,
         description="Character name",
     )
-    role: Optional[str] = Field(
+    role: str | None = Field(
         default=None,
         max_length=50,
         description="Role descriptor (protagonist, antagonist, supporting, etc.)",
     )
-    visual_attributes: dict = Field(
-        default_factory=dict,
-        sa_column=Column(JSON, default=dict, server_default=sa.text("'{}'")),
-        description="Appearance, age, style, clothing, body language",
+    visual_description: str | None = Field(
+        default=None,
+        max_length=2000,
+        description="Free-text description of appearance, age, style, clothing, body language",
     )
-    voice_attributes: dict = Field(
-        default_factory=dict,
-        sa_column=Column(JSON, default=dict, server_default=sa.text("'{}'")),
-        description="Tone, accent, pitch, speaking pace, emotional range",
+    voice_description: str | None = Field(
+        default=None,
+        max_length=2000,
+        description="Free-text description of tone, accent, pitch, speaking pace, emotional range",
     )
-    personality_traits: list = Field(
+    personality_traits: list[str] = Field(
         default_factory=list,
-        sa_column=Column(JSON, default=list, server_default=sa.text("'[]'")),
+        sa_column=Column(JSON, default=list, server_default=sa.text("'[]'::jsonb")),
         description="Key personality trait labels",
     )
-    speech_patterns: dict = Field(
-        default_factory=dict,
-        sa_column=Column(JSON, default=dict, server_default=sa.text("'{}'")),
-        description="Catchphrases, vocabulary style, sentence complexity",
-    )
-    relationships: list = Field(
+    relationships: list[CharacterRelation] = Field(
         default_factory=list,
-        sa_column=Column(JSON, default=list, server_default=sa.text("'[]'")),
+        sa_column=Column(JSON, default=list, server_default=sa.text("'[]'::jsonb")),
         description="How this character relates to others in the story",
     )
     is_cast_member: bool = Field(
@@ -78,12 +74,12 @@ class Character(SQLModel, table=True):
         description="Whether this character is saved to the user's reusable cast library",
     )
     created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(sa.DateTime(timezone=True), nullable=False),
         description="Character creation timestamp (UTC)",
     )
     updated_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(sa.DateTime(timezone=True), nullable=False),
         description="Last update timestamp (UTC)",
     )

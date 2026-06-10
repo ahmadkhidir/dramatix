@@ -39,38 +39,6 @@ const List<String> kPersonalityTraits = [
   'Rebellious',
 ];
 
-/// Available voice tones.
-const List<String> kVoiceTones = [
-  'Warm',
-  'Sharp',
-  'Soft',
-  'Booming',
-  'Raspy',
-  'Melodic',
-  'Monotone',
-  'Gruff',
-  'Breathy',
-  'Authoritative',
-];
-
-/// Accent options.
-const List<String> kAccents = [
-  'None',
-  'American',
-  'British',
-  'Australian',
-  'Irish',
-  'Scottish',
-  'French',
-  'German',
-  'Italian',
-  'Spanish',
-  'Russian',
-  'Indian',
-  'Japanese',
-  'Korean',
-];
-
 /// Role descriptors.
 const List<String> kRoles = [
   'Protagonist',
@@ -125,13 +93,12 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
   // Form controllers for the currently selected character
   final _nameController = TextEditingController();
   final _visualDescController = TextEditingController();
-  final _relationshipController = TextEditingController();
+  final _voiceDescController = TextEditingController();
+  final _relDescCtrl = TextEditingController();
+  String? _relCharId;
   String? _selectedRole;
-  String? _selectedTone;
-  String? _selectedAccent;
-  double _pitch = 0.5; // -0.5 to 0.5 → mapped to display
-  double _pace = 0.5; // 0.0 to 1.0
   Set<String> _selectedTraits = {};
+  List<Map<String, dynamic>> _relationships = [];
   bool _saveToCastLibrary = false;
 
   /// Whether AI character generation is in progress.
@@ -160,7 +127,8 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
   void dispose() {
     _nameController.dispose();
     _visualDescController.dispose();
-    _relationshipController.dispose();
+    _voiceDescController.dispose();
+    _relDescCtrl.dispose();
     super.dispose();
   }
 
@@ -229,37 +197,11 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
   void _populateForm(Character c) {
     _nameController.text = c.name;
     _selectedRole = c.role;
-    _selectedTone = c.voiceAttributes['tone'] as String?;
-    _selectedAccent = c.voiceAttributes['accent'] as String?;
-    _pitch = _parsePitch(c.voiceAttributes['pitch']);
-    _pace = _parsePace(c.voiceAttributes['pace']);
     _selectedTraits = Set<String>.from(c.personalityTraits);
-    _visualDescController.text = c.visualAttributes['description'] as String? ??
-        c.visualAttributes['appearance'] as String? ??
-        '';
-    _relationshipController.text = c.relationships.isNotEmpty
-        ? c.relationships.first['note'] as String? ?? ''
-        : '';
+    _visualDescController.text = c.visualDescription ?? '';
+    _voiceDescController.text = c.voiceDescription ?? '';
+    _relationships = List<Map<String, dynamic>>.from(c.relationships);
     _saveToCastLibrary = c.isCastMember;
-  }
-
-  /// Safely parse a dynamic value to [double], handling both [num] and
-  /// [String] representations that may arrive from the API.
-  static double _parseVoiceNum(dynamic value, {double fallback = 0.5}) {
-    if (value == null) return fallback;
-    if (value is num) return value.toDouble();
-    if (value is String) return double.tryParse(value) ?? fallback;
-    return fallback;
-  }
-
-  double _parsePitch(dynamic value) {
-    // API sends -1..1; map to 0..1 for the slider
-    final raw = _parseVoiceNum(value, fallback: 0.0);
-    return (raw + 1) / 2;
-  }
-
-  double _parsePace(dynamic value) {
-    return _parseVoiceNum(value);
   }
 
   /// Persist the current form state into the selected character object.
@@ -270,21 +212,14 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
     _characters[_selectedIndex!] = _characters[_selectedIndex!].copyWith(
       name: _nameController.text.trim(),
       role: _selectedRole,
-      visualAttributes: {
-        'description': _visualDescController.text.trim(),
-      },
-      voiceAttributes: {
-        if (_selectedTone != null) 'tone': _selectedTone,
-        if (_selectedAccent != null) 'accent': _selectedAccent,
-        'pitch': (_pitch * 2) - 1, // map 0..1 → -1..1
-        'pace': _pace,
-      },
+      visualDescription: _visualDescController.text.trim().isEmpty
+          ? null
+          : _visualDescController.text.trim(),
+      voiceDescription: _voiceDescController.text.trim().isEmpty
+          ? null
+          : _voiceDescController.text.trim(),
       personalityTraits: _selectedTraits.toList(),
-      relationships: _relationshipController.text.trim().isNotEmpty
-          ? [
-              {'note': _relationshipController.text.trim()},
-            ]
-          : [],
+      relationships: List<Map<String, dynamic>>.from(_relationships),
       isCastMember: _saveToCastLibrary,
     );
   }
@@ -449,11 +384,10 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
         name: source.name,
         storyId: widget.storyId,
         role: source.role,
-        visualAttributes: Map<String, dynamic>.from(source.visualAttributes),
-        voiceAttributes: Map<String, dynamic>.from(source.voiceAttributes),
+        visualDescription: source.visualDescription,
+        voiceDescription: source.voiceDescription,
         personalityTraits: List<String>.from(source.personalityTraits),
-        speechPatterns: Map<String, dynamic>.from(source.speechPatterns),
-        relationships: List<dynamic>.from(source.relationships),
+        relationships: List<Map<String, dynamic>>.from(source.relationships),
         isCastMember: false,
       );
 
@@ -616,10 +550,9 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
           name: character.name,
           storyId: character.storyId,
           role: character.role,
-          visualAttributes: character.visualAttributes,
-          voiceAttributes: character.voiceAttributes,
+          visualDescription: character.visualDescription,
+          voiceDescription: character.voiceDescription,
           personalityTraits: character.personalityTraits,
-          speechPatterns: character.speechPatterns,
           relationships: character.relationships,
           isCastMember: character.isCastMember,
         );
@@ -631,8 +564,8 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
           character.characterId,
           name: character.name,
           role: character.role,
-          visualAttributes: character.visualAttributes,
-          voiceAttributes: character.voiceAttributes,
+          visualDescription: character.visualDescription,
+          voiceDescription: character.voiceDescription,
           personalityTraits: character.personalityTraits,
           relationships: character.relationships,
           isCastMember: character.isCastMember,
@@ -670,13 +603,12 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
   void _clearForm() {
     _nameController.clear();
     _visualDescController.clear();
-    _relationshipController.clear();
+    _voiceDescController.clear();
     _selectedRole = null;
-    _selectedTone = null;
-    _selectedAccent = null;
-    _pitch = 0.5;
-    _pace = 0.5;
     _selectedTraits = {};
+    _relationships = [];
+    _relCharId = null;
+    _relDescCtrl.clear();
     _saveToCastLibrary = false;
     _draftIds.clear();
     _localIdCounter = 0;
@@ -896,60 +828,6 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
     return chips;
   }
 
-  /// Build the voice tone chips including any custom value.
-  List<Widget> _buildToneChips() {
-    final chips = <Widget>[];
-    for (final tone in kVoiceTones) {
-      final isSelected = _selectedTone == tone;
-      chips.add(ChoiceChip(
-        label: Text(tone),
-        selected: isSelected,
-        onSelected: (selected) {
-          setState(() => _selectedTone = selected ? tone : null);
-        },
-      ),);
-    }
-    // Show custom tone as a selected chip if present
-    if (_selectedTone != null && !kVoiceTones.contains(_selectedTone!)) {
-      chips.add(ChoiceChip(
-        label: Text(_selectedTone!),
-        selected: true,
-        onSelected: (_) {
-          setState(() => _selectedTone = null);
-        },
-      ),);
-    }
-    return chips;
-  }
-
-  /// Build accent dropdown items, dynamically including any custom
-  /// accent value loaded from an existing character that is not in
-  /// the predefined [kAccents] list.
-  List<DropdownMenuItem<String>> _buildAccentItems() {
-    final items = <DropdownMenuItem<String>>[];
-    // Always include predefined accents.
-    for (final a in kAccents) {
-      items.add(DropdownMenuItem(value: a, child: Text(a)));
-    }
-    // If the selected accent is custom (not in kAccents), add it so
-    // the dropdown value matches and the accent is preserved on save.
-    if (_selectedAccent != null &&
-        _selectedAccent != 'None' &&
-        !kAccents.contains(_selectedAccent!)) {
-      items.insert(
-        0,
-        DropdownMenuItem(
-          value: _selectedAccent,
-          child: Text(
-            _selectedAccent!,
-            style: const TextStyle(fontStyle: FontStyle.italic),
-          ),
-        ),
-      );
-    }
-    return items;
-  }
-
   /// Build the personality trait chips including any custom values.
   List<Widget> _buildTraitChips() {
     final chips = <Widget>[];
@@ -983,6 +861,252 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
       }
     }
     return chips;
+  }
+
+  /// Build the list of existing relationship entries with delete buttons.
+  /// Each entry shows the related character (with inline picker if the ID
+  /// doesn't match any current character) and the relationship description.
+  List<Widget> _buildRelationshipList() {
+    if (_relationships.isEmpty) return [];
+
+    // Build character picker options once (exclude current character)
+    final currentId = _selectedIndex != null &&
+            _selectedIndex! < _characters.length
+        ? _characters[_selectedIndex!].characterId
+        : null;
+    final pickerOptions = _characters
+        .where((c) => c.characterId != currentId)
+        .map((c) => DropdownMenuItem(
+              value: c.characterId,
+              child: Text(c.name, style: const TextStyle(fontSize: 13)),
+            ))
+        .toList();
+
+    return _relationships.asMap().entries.map((entry) {
+      final i = entry.key;
+      final rel = entry.value;
+      final charId = rel['character_id'] as String? ?? '';
+      final desc = rel['description'] as String? ?? '';
+
+      // Try to find the character by ID first, then by name as fallback
+      var relatedChar = _characters.cast<Character?>().firstWhere(
+            (c) => c?.characterId == charId,
+            orElse: () => null,
+          );
+      var charName = relatedChar?.name;
+      final idIsValid = charName != null;
+
+      // If ID lookup failed, try to find by name match
+      if (!idIsValid && charId.isNotEmpty) {
+        relatedChar = _characters.cast<Character?>().firstWhere(
+              (c) => c?.name == charId,
+              orElse: () => null,
+            );
+        charName = relatedChar?.name;
+      }
+
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.backstageBlack.withValues(alpha: 0.03),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: idIsValid
+                        ? AppColors.sceneGray.withValues(alpha: 0.3)
+                        : AppColors.warningAmber.withValues(alpha: 0.5),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Character picker or name display
+                    if (idIsValid)
+                      Text(
+                        charName!,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      )
+                    else ...[
+                      // Show the unmatched character name so the user
+                      // knows which character this relationship is for
+                      Text(
+                        charId.isNotEmpty ? charId : '(unknown)',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                          color: AppColors.warningAmber,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      DropdownButtonFormField<String>(
+                        initialValue: null,
+                        decoration: const InputDecoration(
+                          labelText: 'Select character',
+                          border: OutlineInputBorder(),
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          isDense: true,
+                        ),
+                        isExpanded: true,
+                        items: pickerOptions,
+                        onChanged: (v) async {
+                          if (v != null) {
+                            setState(() {
+                              _relationships[i] = {
+                                'character_id': v,
+                                'description': desc,
+                              };
+                            });
+                            // Persist immediately — _saveCurrentCharacter
+                            // calls _saveCurrentToCharacter internally
+                            await _saveCurrentCharacter();
+                          }
+                        },
+                      ),
+                    ],
+                    if (desc.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        desc,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.sceneGray,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            IconButton(
+              icon: const Icon(Icons.close, size: 18),
+              color: AppColors.errorRed,
+              onPressed: () {
+                setState(() => _relationships.removeAt(i));
+              },
+              visualDensity: VisualDensity.compact,
+            ),
+          ],
+        ),
+      );
+    }).toList();
+  }
+
+  /// Build the add-relationship form with character picker and description.
+  Widget _buildAddRelationshipForm(ThemeData theme) {
+    // Filter out the currently selected character from the picker list
+    final currentId = _selectedIndex != null &&
+            _selectedIndex! < _characters.length
+        ? _characters[_selectedIndex!].characterId
+        : null;
+    final availableChars = <Character>[];
+    final alreadyRelatedIds =
+        _relationships.map((r) => r['character_id'] as String?).toSet();
+
+    for (var i = 0; i < _characters.length; i++) {
+      final c = _characters[i];
+      if (c.characterId != currentId &&
+          !alreadyRelatedIds.contains(c.characterId)) {
+        availableChars.add(c);
+      }
+    }
+
+    // If no characters available to relate to, show a message
+    if (availableChars.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Text(
+          _characters.length <= 1
+              ? 'Add another character to create relationships.'
+              : 'All characters are already related.',
+          style: TextStyle(
+            fontSize: 12,
+            color: AppColors.sceneGray,
+            fontStyle: FontStyle.italic,
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Character picker row
+        Row(
+          children: [
+            Expanded(
+              child: DropdownButtonFormField<String>(
+                initialValue: _relCharId,
+                decoration: const InputDecoration(
+                  labelText: 'Related Character',
+                  border: OutlineInputBorder(),
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  isDense: true,
+                ),
+                items: availableChars.map((c) {
+                  return DropdownMenuItem(
+                    value: c.characterId,
+                    child: Text(
+                      c.name,
+                      style: const TextStyle(fontSize: 14),
+                    ),
+                  );
+                }).toList(),
+                onChanged: (v) => setState(() => _relCharId = v),
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton.tonalIcon(
+              onPressed: _relCharId != null &&
+                      _relDescCtrl.text.trim().isNotEmpty
+                  ? () {
+                      setState(() {
+                        _relationships.add({
+                          'character_id': _relCharId,
+                          'description': _relDescCtrl.text.trim(),
+                        });
+                      });
+                      _relDescCtrl.clear();
+                      setState(() => _relCharId = null);
+                    }
+                  : null,
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Add'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        // Description field
+        TextField(
+          controller: _relDescCtrl,
+          decoration: const InputDecoration(
+            hintText:
+                'How they relate (e.g. "old rival", "secret ally")...',
+            border: OutlineInputBorder(),
+            contentPadding: EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 8,
+            ),
+            isDense: true,
+          ),
+          maxLines: 1,
+        ),
+      ],
+    );
   }
 
   // -----------------------------------------------------------------------
@@ -1340,76 +1464,17 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
           _buildRefImageGrid(theme),
           const SizedBox(height: 20),
 
-          // ── Voice Attributes ───────────────────────────────
-          Text('Voice', style: theme.textTheme.labelLarge),
-          const SizedBox(height: 12),
-
-          // Tone
-          Text('Tone', style: theme.textTheme.bodySmall),
-          const SizedBox(height: 4),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              ..._buildToneChips(),
-              _buildOtherChip(
-                label: 'Other...',
-                onTap: () async {
-                  final custom = await _showOtherDialog(
-                    title: 'Custom Voice Tone',
-                    label: 'Tone',
-                    hint: 'e.g. Whispery, Nasal, Hoarse...',
-                    initialValue: _selectedTone != null &&
-                            !kVoiceTones.contains(_selectedTone)
-                        ? _selectedTone
-                        : null,
-                  );
-                  if (custom != null && mounted) {
-                    setState(() => _selectedTone = custom);
-                  }
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          // Accent dropdown
-          DropdownButtonFormField<String>(
-            initialValue: _selectedAccent,
+          // ── Voice Description ─────────────────────────────
+          Text('Voice Description', style: theme.textTheme.labelLarge),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _voiceDescController,
             decoration: const InputDecoration(
-              labelText: 'Accent',
+              hintText:
+                  'Describe tone, accent, pitch, speaking pace, emotional range...',
               border: OutlineInputBorder(),
-              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             ),
-            items: _buildAccentItems(),
-            onChanged: (v) => setState(() => _selectedAccent = v),
-          ),
-          const SizedBox(height: 12),
-
-          // Pitch slider (-1 to 1 mapped to 0..1)
-          Row(
-            children: [
-              const Text('Lower'),
-              Expanded(
-                child: Slider(
-                  value: _pitch,
-                  onChanged: (v) => setState(() => _pitch = v),
-                ),
-              ),
-              const Text('Higher'),
-            ],
-          ),
-          Row(
-            children: [
-              const Text('Slower'),
-              Expanded(
-                child: Slider(
-                  value: _pace,
-                  onChanged: (v) => setState(() => _pace = v),
-                ),
-              ),
-              const Text('Faster'),
-            ],
+            maxLines: 3,
           ),
           const SizedBox(height: 20),
 
@@ -1439,16 +1504,15 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
           const SizedBox(height: 20),
 
           // ── Relationships ──────────────────────────────────
-          Text('Relationship Note', style: theme.textTheme.labelLarge),
+          Text('Relationships', style: theme.textTheme.labelLarge),
           const SizedBox(height: 8),
-          TextField(
-            controller: _relationshipController,
-            decoration: const InputDecoration(
-              hintText: 'How this character relates to others...',
-              border: OutlineInputBorder(),
-            ),
-            maxLines: 2,
-          ),
+
+          // Existing relationships
+          ..._buildRelationshipList(),
+          const SizedBox(height: 8),
+
+          // Add relationship form
+          _buildAddRelationshipForm(theme),
           const SizedBox(height: 20),
 
           // ── Cast Library toggle ────────────────────────────

@@ -10,44 +10,29 @@ library;
 import 'package:flutter/material.dart';
 
 import 'package:dramatix/core/domain/entities/character.dart';
+import 'package:dramatix/core/domain/entities/scene.dart';
 import 'package:dramatix/core/theme/app_colors.dart';
 
 /// Available emotions for dialogue delivery annotation.
-const List<String> kDialogueEmotions = [
-  'neutral',
-  'angry',
-  'sad',
-  'joyful',
-  'scared',
-  'sarcastic',
-  'surprised',
-  'thoughtful',
-  'tense',
-  'playful',
-  'serious',
-  'amused',
-  'confused',
-  'dismissive',
-  'pleading',
-];
+const List<DialogueEmotion> kDialogueEmotions = DialogueEmotion.values;
 
 /// Map emotion keys to human-readable labels and colors.
-const Map<String, _EmotionMeta> _emotionMeta = {
-  'neutral': _EmotionMeta('Neutral', Color(0xFF9E9E9E)),
-  'angry': _EmotionMeta('Angry', Color(0xFFC62828)),
-  'sad': _EmotionMeta('Sad', Color(0xFF1565C0)),
-  'joyful': _EmotionMeta('Joyful', Color(0xFFF5A623)),
-  'scared': _EmotionMeta('Scared', Color(0xFF7B1FA2)),
-  'sarcastic': _EmotionMeta('Sarcastic', Color(0xFF00838F)),
-  'surprised': _EmotionMeta('Surprised', Color(0xFFE65100)),
-  'thoughtful': _EmotionMeta('Thoughtful', Color(0xFF2E7D32)),
-  'tense': _EmotionMeta('Tense', Color(0xFFFF6D00)),
-  'playful': _EmotionMeta('Playful', Color(0xFFC2185B)),
-  'serious': _EmotionMeta('Serious', Color(0xFF37474F)),
-  'amused': _EmotionMeta('Amused', Color(0xFFF9A825)),
-  'confused': _EmotionMeta('Confused', Color(0xFF6A1B9A)),
-  'dismissive': _EmotionMeta('Dismissive', Color(0xFF546E7A)),
-  'pleading': _EmotionMeta('Pleading', Color(0xFF00ACC1)),
+const Map<DialogueEmotion, _EmotionMeta> _emotionMeta = {
+  DialogueEmotion.neutral: _EmotionMeta('Neutral', Color(0xFF9E9E9E)),
+  DialogueEmotion.angry: _EmotionMeta('Angry', Color(0xFFC62828)),
+  DialogueEmotion.sad: _EmotionMeta('Sad', Color(0xFF1565C0)),
+  DialogueEmotion.joyful: _EmotionMeta('Joyful', Color(0xFFF5A623)),
+  DialogueEmotion.scared: _EmotionMeta('Scared', Color(0xFF7B1FA2)),
+  DialogueEmotion.sarcastic: _EmotionMeta('Sarcastic', Color(0xFF00838F)),
+  DialogueEmotion.surprised: _EmotionMeta('Surprised', Color(0xFFE65100)),
+  DialogueEmotion.thoughtful: _EmotionMeta('Thoughtful', Color(0xFF2E7D32)),
+  DialogueEmotion.tense: _EmotionMeta('Tense', Color(0xFFFF6D00)),
+  DialogueEmotion.playful: _EmotionMeta('Playful', Color(0xFFC2185B)),
+  DialogueEmotion.serious: _EmotionMeta('Serious', Color(0xFF37474F)),
+  DialogueEmotion.amused: _EmotionMeta('Amused', Color(0xFFF9A825)),
+  DialogueEmotion.confused: _EmotionMeta('Confused', Color(0xFF6A1B9A)),
+  DialogueEmotion.dismissive: _EmotionMeta('Dismissive', Color(0xFF546E7A)),
+  DialogueEmotion.pleading: _EmotionMeta('Pleading', Color(0xFF00ACC1)),
 };
 
 /// Metadata for rendering an emotion chip.
@@ -71,7 +56,7 @@ class DialogueLineWidget extends StatefulWidget {
     required this.pauseBeforeMs,
     required this.pauseAfterMs,
     required this.availableCharacters,
-    this.intensity = 'medium',
+    this.intensity = DialogueIntensity.medium,
     this.index = 0,
     this.onSpeakerChanged,
     this.onTextChanged,
@@ -90,7 +75,7 @@ class DialogueLineWidget extends StatefulWidget {
   final String lineText;
 
   /// Current emotional annotation.
-  final String emotion;
+  final DialogueEmotion emotion;
 
   /// Pause before this line in milliseconds.
   final int pauseBeforeMs;
@@ -99,7 +84,7 @@ class DialogueLineWidget extends StatefulWidget {
   final int pauseAfterMs;
 
   /// Delivery intensity.
-  final String intensity;
+  final DialogueIntensity intensity;
 
   /// Position in the script (0-based).
   final int index;
@@ -116,7 +101,7 @@ class DialogueLineWidget extends StatefulWidget {
   final ValueChanged<String>? onTextChanged;
 
   /// Called when the emotion annotation changes.
-  final ValueChanged<String>? onEmotionChanged;
+  final ValueChanged<DialogueEmotion>? onEmotionChanged;
 
   /// Called when the pause-before duration changes.
   final ValueChanged<int>? onPauseBeforeChanged;

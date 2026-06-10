@@ -1,23 +1,27 @@
 """CharacterRef model — reference images for character visual consistency.
 
-Each character can have up to 1 reference image (enforced at service layer).
-Images are either user-uploaded (gallery/camera) or system-generated via AI.
+Each character can have up to 3 reference images (enforced at service layer).
+Images are either user-uploaded or system-generated via AI.
 
 See docs/Dramatix/schema.md for the canonical JSON Schema definition.
 """
 
 import uuid
-from datetime import datetime, timezone
-from typing import Literal
+from datetime import UTC, datetime
 
 import sqlalchemy as sa
-from sqlalchemy import Column, String
+from sqlalchemy import Column
 from sqlalchemy.dialects.postgresql import UUID
 from sqlmodel import Field, SQLModel
 
+from app.models.enums import RefGeneratedBy, RefImageType
+
 
 class CharacterRef(SQLModel, table=True):
-    """A reference image for a Character used to anchor visual consistency."""
+    """A reference image for a Character used to anchor visual consistency.
+
+    Max 3 reference images per character (enforced at service layer).
+    """
 
     __tablename__ = "character_refs"
 
@@ -35,18 +39,22 @@ class CharacterRef(SQLModel, table=True):
         max_length=500,
         description="URL to the reference image in object storage (R2/MinIO)",
     )
-    image_type: str = Field(
-        default="portrait",
-        max_length=20,
-        description="Type of reference image: portrait, full_body, expression_sheet, action_pose",
+    image_type: RefImageType = Field(
+        default=RefImageType.portrait,
+        sa_column=Column(
+            sa.Enum(RefImageType, name="ref_image_type"), nullable=False
+        ),
+        description="Type of reference image",
     )
-    generated_by: str = Field(
-        default="user_uploaded",
-        max_length=20,
+    generated_by: RefGeneratedBy = Field(
+        default=RefGeneratedBy.user_uploaded,
+        sa_column=Column(
+            sa.Enum(RefGeneratedBy, name="ref_generated_by"), nullable=False
+        ),
         description="Whether the image was uploaded by the user or auto-generated",
     )
     created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(sa.DateTime(timezone=True), nullable=False),
         description="Upload/generation timestamp (UTC)",
     )

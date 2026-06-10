@@ -8,13 +8,14 @@ See docs/Dramatix/schema.md for the canonical JSON Schema definition.
 """
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import sqlalchemy as sa
-from sqlalchemy import Column, Integer, String
+from sqlalchemy import Column, Integer
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.types import JSON
 from sqlmodel import Field, SQLModel
+
+from app.models.enums import SegmentStatus
 
 
 class Segment(SQLModel, table=True):
@@ -42,24 +43,22 @@ class Segment(SQLModel, table=True):
         sa_column=Column(Integer, nullable=False),
         description="Segment order within the story (unique per story)",
     )
-    stage1_prompt: dict = Field(
-        default_factory=dict,
-        sa_column=Column(JSON, default=dict, server_default=sa.text("'{}'")),
-        description="Structured prompt sent to the image model for scene generation",
+    stage1_prompt: str | None = Field(
+        default=None,
+        max_length=10000,
+        description="Full prompt text sent to the image model for scene generation",
     )
-    stage2_prompt: dict = Field(
-        default_factory=dict,
-        sa_column=Column(JSON, default=dict, server_default=sa.text("'{}'")),
-        description="Structured prompt sent to the video model",
+    stage2_prompt: str | None = Field(
+        default=None,
+        max_length=10000,
+        description="Full prompt text sent to the video model",
     )
-    status: str = Field(
-        default="pending",
-        max_length=20,
-        description=(
-            "Current stage in the two-stage pipeline: "
-            "pending, stage1_running, stage1_completed, "
-            "stage2_running, completed, failed, user_review"
+    status: SegmentStatus = Field(
+        default=SegmentStatus.pending,
+        sa_column=Column(
+            sa.Enum(SegmentStatus, name="segment_status"), nullable=False
         ),
+        description="Current stage in the two-stage pipeline",
     )
     stage1_retry_count: int = Field(
         default=0,
@@ -72,12 +71,12 @@ class Segment(SQLModel, table=True):
         description="Number of Stage 2 regeneration attempts (max 3)",
     )
     created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(sa.DateTime(timezone=True), nullable=False),
         description="Segment creation timestamp (UTC)",
     )
     updated_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(sa.DateTime(timezone=True), nullable=False),
         description="Last status change timestamp (UTC)",
     )

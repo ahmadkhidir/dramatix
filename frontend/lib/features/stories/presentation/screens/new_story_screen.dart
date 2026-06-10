@@ -6,7 +6,6 @@
 /// - Cover image (upload from gallery/camera or auto-generate)
 /// - Genre selector (chip row)
 /// - Audience selector (chip row)
-/// - Dialogue style selector (chip row)
 /// - ModelChip display (Spotlight for MVP)
 /// - Aspect ratio segmented control (9:16, 16:9, 1:1 — free tier: only 9:16)
 /// - Language dropdown
@@ -24,6 +23,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:dramatix/core/domain/entities/story.dart';
 import 'package:dramatix/core/theme/app_colors.dart';
 import 'package:dramatix/features/stories/data/repositories/story_repository.dart';
 import 'package:dramatix/core/widgets/model_chip.dart';
@@ -42,8 +42,7 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
 
   String _genre = '';
   String _audience = 'General';
-  String _dialogueStyle = '';
-  final String _modelSelection = 'Spotlight';
+  final String _modelSelection = ModelTier.spotlight.name;
   String _aspectRatio = '9:16';
   String _language = 'en';
 
@@ -71,26 +70,6 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
   ];
 
   static const _audiences = ['General', 'Kids', 'Teens', 'Adults'];
-
-  static const _dialogueStyles = [
-    'casual_banter',
-    'dramatic',
-    'comedic',
-    'formal',
-    'tense',
-    'heartfelt',
-    'educational',
-  ];
-
-  static const _dialogueStyleLabels = {
-    'casual_banter': 'Casual Banter',
-    'dramatic': 'Dramatic',
-    'comedic': 'Comedic',
-    'formal': 'Formal',
-    'tense': 'Tense',
-    'heartfelt': 'Heartfelt',
-    'educational': 'Educational',
-  };
 
   static const _languages = {
     'en': 'English',
@@ -137,7 +116,6 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
           premise: _premiseController.text.trim(),
           genre: _genre.isNotEmpty ? _genre : null,
           audience: _audience != 'General' ? _audience : null,
-          dialogueStyle: _dialogueStyle.isNotEmpty ? _dialogueStyle : null,
           modelSelection: _modelSelection,
           aspectRatio: _aspectRatio,
           language: _language,
@@ -401,7 +379,6 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
           premise: _premiseController.text.trim(),
           genre: _genre.isNotEmpty ? _genre : null,
           audience: _audience != 'General' ? _audience : null,
-          dialogueStyle: _dialogueStyle.isNotEmpty ? _dialogueStyle : null,
           modelSelection: _modelSelection,
           aspectRatio: _aspectRatio,
           language: _language,
@@ -576,26 +553,6 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
                     label: Text(a),
                     selected: selected,
                     onSelected: (_) => setState(() => _audience = a),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 20),
-
-              // Dialogue style
-              Text('Dialogue Style', style: theme.textTheme.labelLarge),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: _dialogueStyles.map((ds) {
-                  final selected = _dialogueStyle == ds;
-                  final label = _dialogueStyleLabels[ds] ?? ds;
-                  return ChoiceChip(
-                    label: Text(label),
-                    selected: selected,
-                    onSelected: (_) => setState(() {
-                      _dialogueStyle = selected ? '' : ds;
-                    }),
                   );
                 }).toList(),
               ),

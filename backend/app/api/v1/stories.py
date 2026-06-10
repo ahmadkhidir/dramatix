@@ -40,7 +40,6 @@ class StoryCreateRequest(BaseModel):
     premise: str = Field(default="", description="Story concept")
     genre: Optional[str] = Field(default=None, max_length=50)
     audience: Optional[str] = Field(default=None, max_length=50)
-    dialogue_style: Optional[str] = Field(default=None, max_length=30)
     model_selection: str = Field(default="Spotlight", max_length=30)
     aspect_ratio: str = Field(default="9:16", max_length=10)
     language: str = Field(default="en", max_length=10)
@@ -53,7 +52,6 @@ class StoryUpdateRequest(BaseModel):
     premise: Optional[str] = None
     genre: Optional[str] = Field(default=None, max_length=50)
     audience: Optional[str] = Field(default=None, max_length=50)
-    dialogue_style: Optional[str] = Field(default=None, max_length=30)
     model_selection: Optional[str] = Field(default=None, max_length=30)
     aspect_ratio: Optional[str] = Field(default=None, max_length=10)
     language: Optional[str] = Field(default=None, max_length=10)
@@ -69,7 +67,6 @@ class StoryResponse(BaseModel):
     premise: str
     genre: Optional[str] = None
     audience: Optional[str] = None
-    dialogue_style: Optional[str] = None
     model_selection: str
     aspect_ratio: str
     language: str
@@ -94,7 +91,6 @@ class StoryResponse(BaseModel):
             premise=story.premise,
             genre=story.genre,
             audience=story.audience,
-            dialogue_style=story.dialogue_style,
             model_selection=story.model_selection,
             aspect_ratio=story.aspect_ratio,
             language=story.language,
@@ -159,7 +155,6 @@ async def create_story(
         premise=body.premise,
         genre=body.genre,
         audience=body.audience,
-        dialogue_style=body.dialogue_style,
         model_selection=body.model_selection,
         aspect_ratio=body.aspect_ratio,
         language=body.language,
@@ -210,7 +205,6 @@ async def list_stories(
             premise=s.premise,
             genre=s.genre,
             audience=s.audience,
-            dialogue_style=s.dialogue_style,
             model_selection=s.model_selection,
             aspect_ratio=s.aspect_ratio,
             language=s.language,
@@ -259,7 +253,6 @@ async def get_story(
             premise=story.premise,
             genre=story.genre,
             audience=story.audience,
-            dialogue_style=story.dialogue_style,
             model_selection=story.model_selection,
             aspect_ratio=story.aspect_ratio,
             language=story.language,

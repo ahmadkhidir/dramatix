@@ -11,20 +11,20 @@ import uuid
 from datetime import UTC, datetime
 
 import sqlalchemy as sa
-from sqlalchemy import Column, String
+from sqlalchemy import Column
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.types import JSON
 from sqlmodel import Field, SQLModel
+
+from app.models.enums import ModelTier
+from app.models.types import AdapterConfig
 
 
 class ModelProvider(SQLModel, table=True):
     """Configuration entry mapping a model label to an AI provider.
 
-    Each provider declares which generation stages it supports:
-    - image_generation: Can generate Stage 1 scene images.
-    - video_generation: Can generate Stage 2 animated video.
-
-    A single provider may declare one or both capabilities.
+    Each provider declares which generation stages it supports.
+    A single provider may declare one or more capabilities.
     """
 
     __tablename__ = "model_providers"
@@ -34,11 +34,11 @@ class ModelProvider(SQLModel, table=True):
         sa_column=Column(UUID(as_uuid=True), primary_key=True),
         description="Unique provider configuration identifier",
     )
-    model_label: str = Field(
-        max_length=50,
-        unique=True,
-        index=True,
-        description="User-facing model name (e.g., Spotlight, Limelight, Premiere)",
+    model_label: ModelTier = Field(
+        sa_column=Column(
+            sa.Enum(ModelTier, name="model_tier"), unique=True, nullable=False
+        ),
+        description="User-facing model name",
     )
     provider_name: str = Field(
         max_length=50,
@@ -69,9 +69,9 @@ class ModelProvider(SQLModel, table=True):
             default=list,
             server_default=sa.text("'[]'"),
         ),
-        description="Human-readable capability tags",
+        description="Human-readable capability tags (e.g., 'fast turnaround', 'expressive faces')",
     )
-    adapter_config: dict = Field(
+    adapter_config: AdapterConfig = Field(
         default_factory=dict,
         sa_column=Column(sa.JSON, default=dict, server_default=sa.text("'{}'")),
         description="Provider-specific adapter configuration",

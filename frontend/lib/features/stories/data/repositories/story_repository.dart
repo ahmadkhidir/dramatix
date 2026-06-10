@@ -34,8 +34,7 @@ class StoryRepository {
     String premise = '',
     String? genre,
     String? audience,
-    String? dialogueStyle,
-    String modelSelection = 'Spotlight',
+    String modelSelection = 'spotlight',
     String aspectRatio = '9:16',
     String language = 'en',
   }) async {
@@ -44,7 +43,6 @@ class StoryRepository {
       'premise': premise,
       if (genre != null) 'genre': genre,
       if (audience != null) 'audience': audience,
-      if (dialogueStyle != null) 'dialogue_style': dialogueStyle,
       'model_selection': modelSelection,
       'aspect_ratio': aspectRatio,
       'language': language,
@@ -102,7 +100,6 @@ class StoryRepository {
     String? premise,
     String? genre,
     String? audience,
-    String? dialogueStyle,
     String? modelSelection,
     String? aspectRatio,
     String? language,
@@ -113,7 +110,6 @@ class StoryRepository {
     if (premise != null) body['premise'] = premise;
     if (genre != null) body['genre'] = genre;
     if (audience != null) body['audience'] = audience;
-    if (dialogueStyle != null) body['dialogue_style'] = dialogueStyle;
     if (modelSelection != null) body['model_selection'] = modelSelection;
     if (aspectRatio != null) body['aspect_ratio'] = aspectRatio;
     if (language != null) body['language'] = language;

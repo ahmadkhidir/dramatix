@@ -35,18 +35,18 @@ class LineState {
   LineState({
     required this.speakerId,
     required this.lineText,
-    this.emotion = 'neutral',
+    this.emotion = scene_model.DialogueEmotion.neutral,
     this.pauseBeforeMs = 0,
     this.pauseAfterMs = 0,
-    this.intensity = 'medium',
+    this.intensity = scene_model.DialogueIntensity.medium,
   });
 
   String speakerId;
   String lineText;
-  String emotion;
+  scene_model.DialogueEmotion emotion;
   int pauseBeforeMs;
   int pauseAfterMs;
-  String intensity;
+  scene_model.DialogueIntensity intensity;
 
   /// Unique key used by [ReorderableListView] to track items across
   /// reorders. Recreated on every instantiation so the widget tree
@@ -56,10 +56,10 @@ class LineState {
   Map<String, dynamic> toJson() => {
         'speaker_id': speakerId,
         'line_text': lineText,
-        'emotion': emotion,
+        'emotion': emotion.name,
         'pause_before_ms': pauseBeforeMs,
         'pause_after_ms': pauseAfterMs,
-        'intensity': intensity,
+        'intensity': intensity.name,
       };
 
   /// Build a [LineState] from a persisted [scene_model.DialogueLine].
@@ -113,7 +113,7 @@ String hashLines(List<LineState> lines) {
   final b = StringBuffer();
   for (final l in lines) {
     b.write(
-      '${l.speakerId}|${l.lineText}|${l.emotion}|'
+      '${l.speakerId}|${l.lineText}|${l.emotion.name}|'
       '${l.pauseBeforeMs}|${l.pauseAfterMs}',
     );
   }

@@ -23,7 +23,7 @@ from app.models.character import Character
 from app.models.scene import Scene
 from app.services.character_service import CharacterService
 from app.services.continuity_state_manager import ContinuityStateManager
-from app.services.prompt_builder import PROMPT_TEMPLATES, PromptBuilder
+from app.services.prompt_builder import PromptBuilder
 from app.services.reference_image_manager import ReferenceImageManager
 from app.services.scene_planner import ScenePlanner
 from app.services.story_service import StoryService
@@ -144,7 +144,6 @@ async def preview_stage1(
         aspect_ratio=story.aspect_ratio,
         genre=story.genre,
         audience=story.audience,
-        dialogue_style=story.dialogue_style,
     )
 
     return {
@@ -225,7 +224,6 @@ async def preview_stage2(
         template_id=body.template_id,
         aspect_ratio=story.aspect_ratio,
         genre=story.genre,
-        dialogue_style=story.dialogue_style,
         continuity_context=continuity_context,
     )
 
@@ -245,13 +243,22 @@ async def preview_stage2(
     response_model=list[TemplateItem],
     summary="List available prompt templates",
 )
-async def list_templates() -> list[dict]:
+async def list_templates(
+    db: AsyncSession = Depends(get_db),
+) -> list[dict]:
     """Return the list of available prompt templates for the Prompt Wizard.
+
+    Templates are loaded from the prompt_templates database table
+    (Slice 1.7 — Prompt Engine infra). If the table is empty or the
+    database is unavailable, hardcoded presets are used as a fallback.
 
     These represent different prompt styles (balanced, visual focus,
     performance focus, fast, cinematic) that non-technical users can
     choose from in the Prompt Wizard.
     """
+    from app.services.prompt_builder import async_get_templates
+
+    templates = await async_get_templates()
     return [
         {
             "id": t["id"],
@@ -260,7 +267,7 @@ async def list_templates() -> list[dict]:
             "stage1_intensity": t["stage1_intensity"],
             "stage2_intensity": t["stage2_intensity"],
         }
-        for t in PROMPT_TEMPLATES
+        for t in templates
     ]
 
 

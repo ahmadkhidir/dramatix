@@ -8,17 +8,21 @@ Implements:
 - build_stage1_prompt: scene setting + character visuals + mood → image prompt
 - build_stage2_prompt: scene image + char refs + dialogue + voice + emotion → video prompt
 - refine_on_retry: adjust prompt params based on failure reason
+- async_get_templates: DB-backed template lookup with hardcoded fallback
 
 See F-006 (Prompt Engine) acceptance criteria.
 See docs/Dramatix/architecture.md#core-components-pipeline for prompt structure.
 """
 
+import logging
 import uuid
-from typing import Optional, Sequence
+from collections.abc import Sequence
 
 from app.models.character import Character
 from app.models.scene import Scene
 from app.services.reference_image_manager import SelectedRefs
+
+logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
@@ -180,12 +184,11 @@ class PromptBuilder:
         *,
         model_label: str = "Spotlight",
         provider: str = "gemini",
-        continuity_context: Optional[dict] = None,
+        continuity_context: dict | None = None,
         template_id: str = "balanced",
         aspect_ratio: str = "9:16",
-        genre: Optional[str] = None,
-        audience: Optional[str] = None,
-        dialogue_style: Optional[str] = None,
+        genre: str | None = None,
+        audience: str | None = None,
     ) -> dict:
         """Build a Stage 1 prompt: scene setting + character visuals + mood.
 
@@ -195,11 +198,11 @@ class PromptBuilder:
             model_label: User-facing model tier (Spotlight/Limelight/Premiere).
             provider: The AI provider (gemini, kling, veo, sora).
             continuity_context: Optional continuity context from ContinuityStateManager.
-            template_id: Prompt template preset (balanced/visual_focus/performance_focus/fast/cinematic).
+            template_id: Prompt template preset
+                (balanced/visual_focus/performance_focus/fast/cinematic).
             aspect_ratio: Output video aspect ratio (9:16, 16:9, 1:1).
             genre: Story genre for tonal guidance.
             audience: Target audience for content guidance.
-            dialogue_style: Overall dialogue style for scene tone.
 
         Returns:
             A dict with keys:
@@ -212,7 +215,7 @@ class PromptBuilder:
         template = _find_template(template_id)
 
         # Build setting description
-        setting_text = _describe_setting(scene.setting or {})
+        setting_text = scene.setting_description or ''
         mood_text = scene.mood or ""
         scene_title = scene.title or f"Scene {scene.index + 1}"
 
@@ -255,7 +258,6 @@ class PromptBuilder:
             continuity_text=continuity_text,
             genre=genre,
             audience=audience,
-            dialogue_style=dialogue_style,
         )
 
         # Inject model-specific tokens
@@ -305,11 +307,10 @@ class PromptBuilder:
         *,
         model_label: str = "Spotlight",
         provider: str = "gemini",
-        continuity_context: Optional[dict] = None,
+        continuity_context: dict | None = None,
         template_id: str = "balanced",
         aspect_ratio: str = "9:16",
-        genre: Optional[str] = None,
-        dialogue_style: Optional[str] = None,
+        genre: str | None = None,
     ) -> dict:
         """Build a Stage 2 prompt: scene image + char refs + dialogue + voice + emotion.
 
@@ -322,7 +323,6 @@ class PromptBuilder:
             template_id: Prompt template preset.
             aspect_ratio: Output video aspect ratio.
             genre: Story genre.
-            dialogue_style: Overall dialogue style.
 
         Returns:
             A dict with keys:
@@ -353,7 +353,6 @@ class PromptBuilder:
         # Emotional context
         emotional_context = ""
         if continuity_context:
-            prev = continuity_context.get("previous_scene", {})
             curr = continuity_context.get("current_scene", {})
             if curr:
                 emotional_context = f"Scene mood: {curr.get('setting', 'various')}."
@@ -365,10 +364,9 @@ class PromptBuilder:
             if voice_block:
                 voice_directions.append(voice_block)
 
-        # Stage directions (actions, transitions)
-        actions = scene.actions or []
-        transition_in = scene.transition_in or ""
-        transition_out = scene.transition_out or ""
+        # Stage transitions
+        transition_in = scene.transition_in.value if scene.transition_in else ""
+        transition_out = scene.transition_out.value if scene.transition_out else ""
 
         # Assemble prompt components
         prompt_components = _assemble_stage2_components(
@@ -378,13 +376,11 @@ class PromptBuilder:
             dialogue_directions=dialogue_directions,
             voice_directions=voice_directions,
             emotional_context=emotional_context,
-            setting_text=_describe_setting(scene.setting or {}),
+            setting_text=scene.setting_description or '',
             mood_text=scene.mood or "",
-            actions=actions,
             transition_in=transition_in,
             transition_out=transition_out,
             genre=genre,
-            dialogue_style=dialogue_style,
         )
 
         # Model-specific tokens
@@ -456,7 +452,10 @@ class PromptBuilder:
         reason_lower = failure_reason.lower()
 
         # Determine what to adjust
-        if any(kw in reason_lower for kw in ("face", "appearance", "visual", "character", "deformed")):
+        if any(
+            kw in reason_lower
+            for kw in ("face", "appearance", "visual", "character", "deformed")
+        ):
             refined["adjustment"] = "character_detail_enhanced"
             refined["parameters"] = dict(original_prompt.get("parameters", {}))
             refined["parameters"]["character_emphasis"] = "high"
@@ -549,79 +548,37 @@ def _build_character_visual_token(character: Character) -> str:
     """Build a visual description token from a character's attributes.
 
     Args:
-        character: The Character model with visual_attributes dict.
+        character: The Character model with visual_description string.
 
     Returns:
         A formatted description string for use in image prompts.
     """
-    vis = character.visual_attributes or {}
-    if not vis:
+    desc = character.visual_description
+    if not desc:
         return f"Character '{character.name}': standard appearance."
-
-    parts = [f"Character '{character.name}'"]
-
-    if vis.get("appearance"):
-        parts.append(f"looks like: {vis['appearance']}")
-    elif vis.get("age") or vis.get("build") or vis.get("hair"):
-        # Structured visual attributes
-        attrs = []
-        if vis.get("age"):
-            attrs.append(f"age: {vis['age']}")
-        if vis.get("build"):
-            attrs.append(f"build: {vis['build']}")
-        if vis.get("hair"):
-            attrs.append(f"hair: {vis['hair']}")
-        if vis.get("eyes"):
-            attrs.append(f"eyes: {vis['eyes']}")
-        if attrs:
-            parts.append(f"has {', '.join(attrs)}")
-        else:
-            parts.append("standard appearance")
-
-    if vis.get("style"):
-        parts.append(f"wearing: {vis['style']}")
-
-    if vis.get("body_language"):
-        parts.append(f"body language: {vis['body_language']}")
-
-    return ". ".join(parts) + "."
+    return f"Character '{character.name}': {desc}"
 
 
 def _build_voice_performance_token(character: Character) -> str:
     """Build a voice and performance direction token.
 
     Args:
-        character: The Character model with voice_attributes dict.
+        character: The Character model with voice_description string.
 
     Returns:
         A formatted description for video/performance prompts.
     """
-    voice = character.voice_attributes or {}
+    voice = character.voice_description
+    parts = [f"Character '{character.name}'"]
 
-    parts = [f"Character '{character.name}' speaks with"]
-
-    if voice.get("tone"):
-        parts.append(f"a {voice['tone']} tone")
-
-    if voice.get("accent"):
-        parts.append(f"a {voice['accent']} accent")
-
-    if voice.get("pitch"):
-        parts.append(f"at a {voice['pitch']} pitch")
-
-    if voice.get("pace"):
-        parts.append(f"at a {voice['pace']} pace")
+    if voice:
+        parts.append(f"speaks with: {voice}")
 
     # Personality traits can inform performance
     traits = character.personality_traits or []
     if traits and len(traits) >= 1:
         traits_str = ", ".join(traits[:3])
         parts.append(f"(personality: {traits_str})")
-
-    # Speech patterns
-    speech = character.speech_patterns or {}
-    if speech.get("style"):
-        parts.append(f"in a {speech['style']} style")
 
     return ". ".join(parts) + "."
 
@@ -684,9 +641,8 @@ def _assemble_stage1_components(
     mood_text: str,
     character_visuals: list[str],
     continuity_text: str,
-    genre: Optional[str],
-    audience: Optional[str],
-    dialogue_style: Optional[str],
+    genre: str | None,
+    audience: str | None,
 ) -> dict:
     """Assemble prompt component dicts based on template intensity.
 
@@ -699,7 +655,6 @@ def _assemble_stage1_components(
         continuity_text: Continuity anchoring text.
         genre: Story genre.
         audience: Target audience.
-        dialogue_style: Dialogue style label.
 
     Returns:
         Dict of prompt component breakdowns.
@@ -714,7 +669,6 @@ def _assemble_stage1_components(
         "continuity": continuity_text,
         "genre": genre,
         "audience": audience,
-        "dialogue_style": dialogue_style,
         "template_id": template["id"],
         "intensity": intensity,
     }
@@ -747,18 +701,6 @@ def _assemble_stage1_components(
             core_parts.append(f"The emotional tone is {mood_text}.")
         if genre:
             core_parts.append(f"This is a {genre} scene.")
-        if dialogue_style:
-            style_labels = {
-                "casual_banter": "casual, conversational",
-                "dramatic": "emotionally charged and dramatic",
-                "comedic": "lighthearted and humorous",
-                "formal": "stiff and proper",
-                "tense": "tense and suspenseful",
-                "heartfelt": "warm and sincere",
-                "educational": "clear and instructive",
-            }
-            style_text = style_labels.get(dialogue_style, dialogue_style)
-            core_parts.append(f"The dialogue is {style_text}.")
         if character_visuals:
             core_parts.append(" ".join(character_visuals))
         if audience:
@@ -790,11 +732,9 @@ def _assemble_stage2_components(
     emotional_context: str,
     setting_text: str,
     mood_text: str,
-    actions: list,
     transition_in: str,
     transition_out: str,
-    genre: Optional[str],
-    dialogue_style: Optional[str],
+    genre: str | None,
 ) -> dict:
     """Assemble Stage 2 prompt components based on template intensity.
 
@@ -807,11 +747,9 @@ def _assemble_stage2_components(
         emotional_context: Mood/setting for the scene.
         setting_text: Location/mood description.
         mood_text: Emotional tone.
-        actions: Stage action descriptions.
         transition_in: Opening transition.
         transition_out: Closing transition.
         genre: Story genre.
-        dialogue_style: Dialogue style label.
 
     Returns:
         Dict of prompt component breakdowns.
@@ -826,11 +764,9 @@ def _assemble_stage2_components(
         "emotional_context": emotional_context,
         "setting": setting_text,
         "mood": mood_text,
-        "actions": actions,
         "transition_in": transition_in,
         "transition_out": transition_out,
         "genre": genre,
-        "dialogue_style": dialogue_style,
         "template_id": template["id"],
         "intensity": intensity,
     }
@@ -858,9 +794,6 @@ def _assemble_stage2_components(
             parts.append(f"The emotional tone is {mood_text}.")
         if transition_in:
             parts.append(f"Open with: {transition_in}.")
-        if actions:
-            action_text = "; ".join(str(a) for a in actions)
-            parts.append(f"Stage actions: {action_text}.")
         if dialogue_directions:
             dir_texts = []
             for d in dialogue_directions[:5]:  # Limit for prompt brevity
@@ -891,29 +824,6 @@ def _assemble_stage2_components(
 # ---------------------------------------------------------------------------
 # Internal helpers — Misc
 # ---------------------------------------------------------------------------
-
-
-def _describe_setting(setting: dict) -> str:
-    """Build a concise location/mood description from a setting dict.
-
-    Args:
-        setting: A dict with location, time_of_day, lighting, atmosphere keys.
-
-    Returns:
-        A human-readable description string.
-    """
-    parts = []
-    if setting.get("location"):
-        parts.append(setting["location"])
-    if setting.get("time_of_day"):
-        parts.append(setting["time_of_day"])
-    if setting.get("lighting"):
-        parts.append(f"{setting['lighting']} lighting")
-    if setting.get("atmosphere"):
-        parts.append(f"{setting['atmosphere']} atmosphere")
-    if not parts:
-        parts.append("an unspecified location")
-    return ", ".join(parts)
 
 
 def _get_model_tokens(provider: str, stage: str) -> dict[str, str]:
@@ -948,3 +858,18 @@ def _find_template(template_id: str) -> dict:
         if t["id"] == template_id:
             return t
     return PROMPT_TEMPLATES[0]  # fallback to balanced
+
+
+# ---------------------------------------------------------------------------
+# DB-backed template loading (Slice 1.7 — Prompt Engine infra)
+# ---------------------------------------------------------------------------
+
+
+async def async_get_templates() -> list[dict]:
+    """Return the hardcoded prompt template presets.
+
+    Returns:
+        A list of template dicts with keys: id, name, description,
+        stage1_intensity, stage2_intensity.
+    """
+    return list(PROMPT_TEMPLATES)

@@ -2,8 +2,8 @@
 
 This document defines the **Dramatix data model** using JSON Schema 2020-12. Each entity is specified with its properties, constraints, and relationships. For implementation details (PostgreSQL DDL, migrations, SQLModel), see [Architecture](architecture.md#data-model).
 
-**Schema Version**: 3.2 — JSON Schema 2020-12  
-**Last Updated**: 2026-06-08
+**Schema Version**: 4.0 — JSON Schema 2020-12  
+**Last Updated**: 2026-06-10
 
 ---
 
@@ -14,7 +14,7 @@ Dramatix's data model separates concerns into six layers:
 | Layer | Entities | Purpose |
 |-------|----------|---------|
 | **Identity** | `User` | Authentication, preferences, account state |
-| **Creative Intent** | `Story`, `Character`, `CharacterRef`, `Scene` | What the user wants to create |
+| **Creative Intent** | `Story`, `Character`, `CharacterRef`, `CharacterRelationship`, `Scene` | What the user wants to create |
 | **Generation Process** | `Segment`, `GenerationJob` | How content is being built |
 | **Generated Outputs** | `SceneImage`, `SegmentVideo`, `Export` | What was produced |
 | **Continuity Bridge** | `ContinuityState` | How segments connect across a story |
@@ -29,8 +29,11 @@ erDiagram
     Story ||--o{ Scene : "contains"
     Story ||--|| ContinuityState : "tracks state"
     Story ||--o{ Export : "exports"
+    Story ||--o{ CharacterRelationship : "scopes relationships"
     User ||--o{ Character : "cast library"
     Character ||--o{ CharacterRef : "reference images"
+    Character ||--o{ CharacterRelationship : "from (subject)"
+    Character ||--o{ CharacterRelationship : "to (target)"
     Scene ||--|| Segment : "generates"
     Segment ||--o| SceneImage : "stage1 output"
     Segment ||--o| SegmentVideo : "stage2 output"
@@ -71,7 +74,20 @@ erDiagram
     },
     "preferences": {
       "type": "object",
-      "description": "User-level settings (theme, notifications, default language)"
+      "description": "User-level settings (theme, notifications, default language)",
+      "properties": {
+        "notifications_enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether push notifications are enabled"
+        },
+        "default_language": {
+          "type": "string",
+          "maxLength": 10,
+          "default": "en",
+          "description": "Default ISO language code for new stories"
+        }
+      }
     },
     "created_at": {
       "type": "string",
@@ -121,6 +137,7 @@ erDiagram
     },
     "premise": {
       "type": "string",
+      "maxLength": 10000,
       "description": "Story concept / premise text"
     },
     "genre": {
@@ -130,17 +147,13 @@ erDiagram
     },
     "audience": {
       "type": "string",
-      "maxLength": 50,
-      "description": "Target audience (General, Kids, Teens, Adults)"
-    },
-    "dialogue_style": {
-      "type": "string",
-      "enum": ["casual_banter", "dramatic", "comedic", "formal", "tense", "heartfelt", "educational"],
-      "description": "Overall conversational tone of the dialogue"
+      "enum": ["general", "kids", "teens", "adults"],
+      "description": "Target audience for the story"
     },
     "model_selection": {
       "type": "string",
-      "default": "Spotlight",
+      "enum": ["spotlight", "limelight", "premiere"],
+      "default": "spotlight",
       "description": "AI model tier selected for generation"
     },
     "aspect_ratio": {
@@ -155,7 +168,7 @@ erDiagram
       "description": "ISO language code for dialogue"
     },
     "cover_image_url": {
-      "type": "string",
+      "type": ["string", "null"],
       "format": "uri",
       "description": "URL of the story cover image (R2/MinIO). User-uploaded, auto-generated, or defaults to the first scene image. Null until a cover is set or a scene image is generated."
     },
@@ -201,7 +214,7 @@ erDiagram
       "$ref": "user.schema.json"
     },
     "story_id": {
-      "type": "string",
+      "type": ["string", "null"],
       "format": "uuid",
       "description": "Story this character is cast in (null if only in cast library)",
       "$ref": "story.schema.json"
@@ -216,26 +229,20 @@ erDiagram
       "maxLength": 50,
       "description": "Role descriptor (protagonist, antagonist, supporting, etc.)"
     },
-    "visual_attributes": {
-      "type": "object",
-      "description": "Appearance, age, style, clothing, body language. Flexible JSON object."
+    "visual_description": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "Free-text description of appearance, age, style, clothing, body language"
     },
-    "voice_attributes": {
-      "type": "object",
-      "description": "Tone, accent, pitch, speaking pace, emotional range. Flexible JSON object."
+    "voice_description": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "Free-text description of tone, accent, pitch, speaking pace, emotional range"
     },
     "personality_traits": {
       "type": "array",
       "items": { "type": "string" },
       "description": "Key personality trait labels"
-    },
-    "speech_patterns": {
-      "type": "object",
-      "description": "Catchphrases, vocabulary style, sentence complexity"
-    },
-    "relationships": {
-      "type": "array",
-      "description": "How this character relates to others in the story"
     },
     "is_cast_member": {
       "type": "boolean",
@@ -304,6 +311,54 @@ erDiagram
 }
 ```
 
+### CharacterRelationship
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dramatix.com/schema/character-relationship.schema.json",
+  "title": "CharacterRelationship",
+  "description": "A directional relationship between two characters within a story. Defines the dynamic (e.g., 'mentors', 'rivals', 'father and son') from the subject character's perspective toward the target character. Unique per (story, from_character, to_character) tuple.",
+  "type": "object",
+  "properties": {
+    "relationship_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique relationship identifier"
+    },
+    "story_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Story this relationship belongs to (relationships are story-scoped)",
+      "$ref": "story.schema.json"
+    },
+    "from_character_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Subject character — the one who holds this relationship perspective",
+      "$ref": "character.schema.json"
+    },
+    "to_character_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Target character — the one the relationship is directed toward",
+      "$ref": "character.schema.json"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "Free-text description of the dynamic (e.g., 'mentors', 'secretly admires', 'father and son')"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Relationship creation timestamp (UTC)"
+    }
+  },
+  "required": ["relationship_id", "story_id", "from_character_id", "to_character_id", "description", "created_at"]
+}
+```
+
 ### Scene
 
 ```json
@@ -335,9 +390,10 @@ erDiagram
       "maxLength": 255,
       "description": "Optional scene title"
     },
-    "setting": {
-      "type": "object",
-      "description": "Location, time of day, lighting, atmosphere details"
+    "setting_description": {
+      "type": "string",
+      "maxLength": 5000,
+      "description": "Free-text description of location, time of day, lighting, atmosphere details"
     },
     "mood": {
       "type": "string",
@@ -351,13 +407,13 @@ erDiagram
       "$ref": "character.schema.json"
     },
     "primary_speaker": {
-      "type": "string",
+      "type": ["string", "null"],
       "format": "uuid",
       "description": "Character with the most dialogue in this scene",
       "$ref": "character.schema.json"
     },
     "primary_listener": {
-      "type": "string",
+      "type": ["string", "null"],
       "format": "uuid",
       "description": "Character primarily being addressed",
       "$ref": "character.schema.json"
@@ -406,18 +462,16 @@ erDiagram
         "required": ["speaker_id", "line_text"]
       }
     },
-    "actions": {
-      "type": "array",
-      "description": "Non-dialogue events (entrances, exits, gestures)"
-    },
     "transition_in": {
       "type": "string",
-      "maxLength": 50,
-      "description": "How this scene begins (cut, fade, etc.)"
+      "enum": ["cut", "fade_in", "dissolve", "wipe", "zoom_in", "iris_in", "none"],
+      "default": "cut",
+      "description": "How this scene begins"
     },
     "transition_out": {
       "type": "string",
-      "maxLength": 50,
+      "enum": ["cut", "fade_out", "dissolve", "wipe", "zoom_out", "iris_out", "none"],
+      "default": "cut",
       "description": "How this scene ends"
     },
     "estimated_duration_sec": {
@@ -473,12 +527,14 @@ erDiagram
       "description": "Segment order within the story (unique per story)"
     },
     "stage1_prompt": {
-      "type": "object",
-      "description": "Structured prompt sent to the image model for scene generation"
+      "type": ["string", "null"],
+      "maxLength": 10000,
+      "description": "Full prompt text sent to the image model for scene generation (null until generation runs)"
     },
     "stage2_prompt": {
-      "type": "object",
-      "description": "Structured prompt sent to the video model"
+      "type": ["string", "null"],
+      "maxLength": 10000,
+      "description": "Full prompt text sent to the video model (null until Stage 1 completes)"
     },
     "status": {
       "type": "string",
@@ -565,7 +621,8 @@ erDiagram
     },
     "model_used": {
       "type": "string",
-      "description": "AI model label (Spotlight, Limelight, Premiere)"
+      "enum": ["spotlight", "limelight", "premiere"],
+      "description": "AI model tier that generated this image"
     },
     "provider_used": {
       "type": "string",
@@ -654,7 +711,8 @@ erDiagram
     },
     "model_used": {
       "type": "string",
-      "description": "AI model label used for generation"
+      "enum": ["spotlight", "limelight", "premiere"],
+      "description": "AI model tier that generated this video"
     },
     "provider_used": {
       "type": "string",
@@ -802,7 +860,8 @@ erDiagram
     },
     "model_label": {
       "type": "string",
-      "description": "User-facing model name (Spotlight, Limelight, Premiere)"
+      "enum": ["spotlight", "limelight", "premiere"],
+      "description": "User-facing model tier used for this generation"
     },
     "provider": {
       "type": "string",
@@ -825,11 +884,64 @@ erDiagram
     },
     "parameters": {
       "type": "object",
-      "description": "Generation parameters sent to the provider"
+      "description": "Generation parameters sent to the provider",
+      "properties": {
+        "prompt_text": {
+          "type": "string",
+          "description": "The full prompt text sent to the provider"
+        },
+        "negative_prompt": {
+          "type": "string",
+          "description": "Optional negative prompt text"
+        },
+        "width": {
+          "type": "integer",
+          "description": "Output width in pixels"
+        },
+        "height": {
+          "type": "integer",
+          "description": "Output height in pixels"
+        },
+        "num_steps": {
+          "type": "integer",
+          "description": "Number of inference steps"
+        },
+        "seed": {
+          "type": "integer",
+          "description": "Random seed for reproducibility (null for random)"
+        },
+        "cfg_scale": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 30,
+          "description": "Classifier-free guidance scale"
+        }
+      }
     },
     "result": {
       "type": "object",
-      "description": "Normalized result from the provider"
+      "description": "Normalized result from the provider",
+      "properties": {
+        "output_url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 500,
+          "description": "URL to the generated output in object storage"
+        },
+        "provider_job_id": {
+          "type": "string",
+          "description": "Provider-side job identifier for traceability"
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Generation duration on provider side in milliseconds"
+        },
+        "provider_metadata": {
+          "type": "object",
+          "description": "Provider-specific raw response metadata"
+        }
+      }
     },
     "error": {
       "type": "string",
@@ -837,7 +949,8 @@ erDiagram
     },
     "cost_estimate": {
       "type": "number",
-      "description": "Estimated cost for this generation attempt"
+      "minimum": 0,
+      "description": "Estimated cost in credits for this generation attempt"
     },
     "requested_at": {
       "type": "string",
@@ -918,10 +1031,68 @@ erDiagram
     },
     "character_states": {
       "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Character UUID"
+          },
+          "character_name": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Character name (denormalized for quick reference)"
+          },
+          "emotional_state": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Current emotional state of the character"
+          },
+          "position": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Current position / setting context (e.g., 'stage left', 'seated')"
+          },
+          "last_line_spoken": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Most recent line spoken by this character"
+          },
+          "last_scene_index": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Index of the last scene this character appeared in"
+          }
+        },
+        "required": ["character_id", "character_name"]
+      },
       "description": "Per-character state entries (emotional state, position, last line)"
     },
     "emotional_timeline": {
       "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "segment_index": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Segment/scene index"
+          },
+          "emotional_tone": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Emotional tone at this point in the story"
+          },
+          "intensity": {
+            "type": "string",
+            "enum": ["low", "medium", "high"],
+            "default": "medium",
+            "description": "Emotional intensity level"
+          }
+        },
+        "required": ["segment_index", "emotional_tone"]
+      },
       "description": "Emotional arc across all completed segments"
     },
     "plot_summary": {
@@ -985,11 +1156,43 @@ erDiagram
     },
     "capability_descriptors": {
       "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 100
+      },
       "description": "Human-readable capability tags (e.g., 'fast turnaround', 'expressive faces')"
     },
     "adapter_config": {
       "type": "object",
-      "description": "Provider-specific adapter configuration"
+      "description": "Provider-specific adapter configuration",
+      "properties": {
+        "api_endpoint": {
+          "type": "string",
+          "format": "uri",
+          "description": "Base API URL for this provider"
+        },
+        "api_version": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "API version string used in requests"
+        },
+        "max_retries": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 3,
+          "description": "Maximum retry attempts for failed API calls"
+        },
+        "timeout_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 120,
+          "description": "Request timeout in seconds"
+        },
+        "extra_params": {
+          "type": "object",
+          "description": "Provider-specific extra configuration parameters (free-form JSON)"
+        }
+      }
     },
     "fallback_provider_id": {
       "type": "string",
@@ -1094,6 +1297,10 @@ erDiagram
 | Segment consumes credits (CreditTransaction) | `credit_transactions.reference_id` | `segments.segment_id` | 0..1 : N | Optional reference when type=generation/regeneration |
 | Story produces Exports | `exports.story_id` | `stories.story_id` | 1 : N | Cascade delete |
 | User initiates Exports | `exports.user_id` | `users.user_id` | 1 : N | Export history per user |
+| Story scopes CharacterRelationship | `character_relationships.story_id` | `stories.story_id` | 1 : N | Relationships are story-scoped |
+| Character is subject (from) | `character_relationships.from_character_id` | `characters.character_id` | 1 : N | Subject character's perspective |
+| Character is target (to) | `character_relationships.to_character_id` | `characters.character_id` | 1 : N | Target character in the relationship |
+| Unique constraint | — | — | — | `UNIQUE(story_id, from_character_id, to_character_id)` |
 
 ---
 
@@ -1103,7 +1310,7 @@ The JSON Schema definitions above are the canonical data model. In the running s
 
 - **ORM**: SQLModel (SQLAlchemy + Pydantic unified) — a single Python class serves as the DB table, API validation schema, and OpenAPI contract.
 - **Database**: PostgreSQL (RDS / Aurora Serverless v2) with Alembic migrations.
-- **Key decisions**: UUID primary keys, JSONB for flexible attributes (`visual_attributes`, `voice_attributes`, `personality_traits`), TIMESTAMPTZ for all timestamps, proper foreign keys with CASCADE/SET NULL.
+- **Key decisions**: UUID primary keys, JSONB for flexible attributes and array fields (`personality_traits`, `character_states`, `emotional_timeline`, `preferences`), TIMESTAMPTZ for all timestamps, proper foreign keys with CASCADE/SET NULL.
 - **Hot-path caching**: `ContinuityState` is cached in Redis (ElastiCache) during generation; canonical copy in PostgreSQL.
 
 For the full PostgreSQL DDL, index strategy, and migration workflow, see [Architecture](architecture.md#data-model).

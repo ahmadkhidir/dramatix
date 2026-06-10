@@ -42,8 +42,8 @@ graph TD
 
     subgraph Abstraction["Model Abstraction Layer"]
         ROUTER_MODEL["ModelRouter"]
-        ADAPTER_A["Adapter: Spotlight"]
-        ADAPTER_B["Adapter: Limelight"]
+        ADAPTER_A["Adapter: spotlight"]
+        ADAPTER_B["Adapter: limelight"]
         ADAPTER_N["Adapter: Model N"]
     end
 
@@ -110,6 +110,8 @@ classDiagram
     BaseService <|-- ModelRouter
     BaseService <|-- QualityValidator
     BaseService <|-- GenerationService
+    BaseService <|-- CharacterRelationshipService
+    BaseService <|-- StoryParserService
     BaseService <|-- ExportService
 ```
 
@@ -120,14 +122,18 @@ graph TD
     subgraph "API Layer"
         STORIES["/api/v1/stories"]
         CHARS["/api/v1/characters"]
+        RELS["/api/v1/stories/{id}/relationships"]
         SCENES["/api/v1/scenes"]
         GEN["/api/v1/generation"]
+        AI_GEN["/api/v1/stories/ai-generate"]
         EXPORT["/api/v1/exports"]
         WS["/ws"]
     end
     subgraph "CRUD Services"
         StorySvc["StoryService"]
         CharSvc["CharacterService"]
+        CharRelSvc["CharacterRelationshipService"]
+        StoryParserSvc["StoryParserService"]
         ExportSvc["ExportService"]
     end
     subgraph "Orchestration"
@@ -149,10 +155,14 @@ graph TD
     end
     STORIES --> StorySvc
     CHARS --> CharSvc
+    RELS --> CharRelSvc
     SCENES --> StorySvc
     GEN --> GenSvc
+    AI_GEN --> StoryParserSvc
     EXPORT --> ExportSvc
     WS --> GenSvc
+    StoryParserSvc --> GenSvc
+    StoryParserSvc -.->|"text gen"| Router
     GenSvc --> Planner
     GenSvc --> PromptBld
     GenSvc --> Continuity
@@ -174,10 +184,12 @@ graph TD
 | Service | Responsibility | Dependencies |
 |---------|---------------|--------------|
 | **StoryService** | CRUD lifecycle for stories — create, retrieve, update, delete, list, duplicate | PostgreSQL |
-| **CharacterService** | Character profiles, cast library management, reference image upload/generation, AI character generation from story premise (`generate_characters()` — builds LLM prompt from premise/genre, requests JSON array, creates Character rows) | PostgreSQL, R2/MinIO, ModelRouter (text gen) |
-| **ScenePlanner** | Breaks stories into scenes; supports reorder, split, merge, auto-segment via LLM (text generation adapter). Character suggestions during scene planning also use text generation | ModelRouter (text gen) |
+| **CharacterService** | Character profiles, cast library management, reference image upload/generation, AI character generation from story premise (`generate_characters()` — builds LLM prompt from premise/genre, requests JSON array, creates Character rows). Character relationships are handled by CharacterRelationshipService — no relationship management here. | PostgreSQL, R2/MinIO, ModelRouter (text gen) |
+| **CharacterRelationshipService** | CRUD for directional character relationships within a story. AI auto-generate relationships from story premise + character profiles via LLM prompt (`auto_generate_relationships()`). Enforces unique constraint per `(story_id, from_character_id, to_character_id)`. | PostgreSQL, ModelRouter (text gen) |
 | **CharacterService** (API) | Provides `POST /api/v1/characters/auto-generate` endpoint for AI-driven character generation. Accepts `story_id` and `count` (1-4), verifies story ownership, fetches premise/genre from StoryService, calls `generate_characters()` which builds an LLM prompt and parses the JSON response into Character rows. Uses GeminiAdapter for text generation (same pattern as ScenePlanner.auto_plan). | StoryService, ModelRouter (text gen) |
-| **PromptBuilder** | Assembles Stage 1 (scene image) and Stage 2 (video) prompts from scene, character, and continuity data. Handles retry refinement | ContinuityStateManager, ReferenceImageManager |
+| **ScenePlanner** | Breaks stories into scenes; supports reorder, split, merge, auto-segment via LLM (text generation adapter). Character suggestions during scene planning also use text generation. Relationship context from CharacterRelationshipService provides richer character dynamics. | ModelRouter (text gen), CharacterRelationshipService |
+| **StoryParserService** | Accepts free-form story text and parses it into structured data via LLM — story metadata, characters, character relationships, scenes, and dialogue in a single transaction. Used by the AI Batch Story Generation path (`POST /api/v1/stories/ai-generate`). No media generation. | ModelRouter (text gen), StoryService |
+| **PromptBuilder** | Assembles Stage 1 (scene image) and Stage 2 (video) prompts from scene, character, and continuity data. Incorporates relationship context from CharacterRelationshipService for richer character dynamics. Handles retry refinement | ContinuityStateManager, ReferenceImageManager, CharacterRelationshipService |
 | **ContinuityStateManager** | Maintains story continuity across segments — cached in Redis, persisted in PostgreSQL. Tracks emotional state, last action, character states, plot summary | Redis, PostgreSQL |
 | **ReferenceImageManager** | Selects reference images for each generation call (max 3: scene image + up to 2 character refs). Handles speaker-swap and character-change detection | — |
 | **ModelRouter** | Routes generation requests: user-facing tier labels (Spotlight/Limelight/Premiere) for image/video; transparent routing for text generation (auto-segmentation, character suggestions) to cheapest capable provider. Handles fallback routing on provider failure | PostgreSQL, BaseModelAdapter instances |
@@ -212,7 +224,7 @@ Each generation call receives this structured context:
     "mood_shift": "tense → melancholic"
   },
   "current_scene": {
-    "setting": "Dimly lit bar, evening",
+    "setting_description": "Dimly lit bar, evening",
     "characters_present": ["John", "Mike", "Bartender (background)"],
     "primary_speaker": "John",
     "primary_listener": "Mike",
@@ -245,12 +257,12 @@ The ModelRouter hides underlying AI providers behind user-friendly labels:
 
 ```mermaid
 graph TD
-    USER["User selects:<br/>Spotlight / Limelight / Premiere"]
+    USER["User selects:<br/>spotlight / limelight / premiere"]
     ROUTER_MODEL["ModelRouter Service"]
     USER --> ROUTER_MODEL
-    ROUTER_MODEL -->|"Spotlight<br/>Balanced quality & speed"| ADAPTER_A["KlingAdapter"]
-    ROUTER_MODEL -->|"Limelight<br/>Best expressive faces"| ADAPTER_B["VeoAdapter"]
-    ROUTER_MODEL -->|"Premiere<br/>Best cinematic quality"| ADAPTER_C["SoraAdapter"]
+    ROUTER_MODEL -->|"spotlight<br/>Balanced quality & speed"| ADAPTER_A["KlingAdapter"]
+    ROUTER_MODEL -->|"limelight<br/>Best expressive faces"| ADAPTER_B["VeoAdapter"]
+    ROUTER_MODEL -->|"premiere<br/>Best cinematic quality"| ADAPTER_C["SoraAdapter"]
     ADAPTER_A --> API_A["Kling API"]
     ADAPTER_B --> API_B["Veo API"]
     ADAPTER_C --> API_C["Sora API"]
@@ -329,13 +341,13 @@ sequenceDiagram
         RefMgr-->>GenSvc: Scene image + char refs (0-2)
         GenSvc->>Prompt: build_stage1_prompt(segment, context)
         Prompt-->>GenSvc: Image generation prompt
-        GenSvc->>Router: route("Spotlight", "stage1", prompt)
+        GenSvc->>Router: route("spotlight", "stage1", prompt)
         Router->>ImgAPI: Generate scene image
         ImgAPI-->>Router: Scene image
         Router-->>GenSvc: Scene image URL
         GenSvc->>Prompt: build_stage2_prompt(segment, scene_image, context)
         Prompt-->>GenSvc: Video generation prompt
-        GenSvc->>Router: route("Spotlight", "stage2", prompt)
+        GenSvc->>Router: route("spotlight", "stage2", prompt)
         Router->>VidAPI: Generate video segment
         VidAPI-->>Router: Video segment
         Router-->>GenSvc: Video URL
@@ -366,8 +378,8 @@ sequenceDiagram
     participant Provider as External AI API
     participant Fallback as FallbackAdapter
 
-    GenSvc->>Router: route(model_label="Spotlight", stage="video", request)
-    Router->>Router: Resolve Spotlight → Provider mapping
+    GenSvc->>Router: route(model_label="spotlight", stage="video", request)
+    Router->>Router: Resolve spotlight → Provider mapping
     alt Primary provider available
         Router->>Adapter: forward_request(request)
         Adapter->>Adapter: translate_prompt(dramatix_format)

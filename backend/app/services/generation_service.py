@@ -19,6 +19,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.adapters.base import BaseModelAdapter, ImageResult
 from app.models.character import Character
+from app.models.character_ref import CharacterRef
 from app.models.generation_job import GenerationJob
 from app.models.scene import Scene
 from app.models.scene_image import SceneImage
@@ -28,6 +29,7 @@ from app.services.continuity_state_manager import ContinuityStateManager
 from app.services.model_router import ModelRouter
 from app.services.prompt_builder import PromptBuilder
 from app.services.reference_image_manager import ReferenceImageManager
+from app.services.storage import StorageService, build_scene_image_public_url
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -158,6 +160,100 @@ class GenerationService:
         await self.session.commit()
         return True
 
+    async def generate_scene(self, scene_id: uuid.UUID) -> dict:
+        """Generate Stage 1 image for a single scene.
+
+        Creates a segment for the scene (if one does not already
+        exist), processes Stage 1 image generation, and returns
+        the progress for this scene's segment.
+
+        Args:
+            scene_id: The scene UUID to generate.
+
+        Returns:
+            A dict with story_id, segment_id, and progress data
+            suitable for the frontend GenerateModal.
+
+        Raises:
+            ValueError: If the scene or story cannot be found, or
+                the story is not in a valid state for generation.
+        """
+        scene = await self._get_scene(scene_id)
+        if scene is None:
+            raise ValueError(f"Scene {scene_id} not found")
+
+        story = await self._get_story(scene.story_id)
+        if story is None:
+            raise ValueError(f"Story {scene.story_id} not found")
+
+        # Per-scene generation: we do NOT lock at the story level.
+        # Multiple scenes can be generated independently. We only
+        # check whether this specific scene's segment is already
+        # running.
+        # Find or create a segment for this scene
+        segments = await self._get_segments(scene.story_id)
+        segment = next(
+            (s for s in segments if s.scene_id == scene_id), None
+        )
+
+        if segment is not None and segment.status in (
+            "stage1_running",
+            "stage2_running",
+        ):
+            raise ValueError(
+                f"Scene {scene_id} is already being generated."
+            )
+
+        if segment is None:
+            # Create a new segment
+            segments_existing = await self._get_segments(scene.story_id)
+            max_index = max(
+                (s.index for s in segments_existing), default=-1
+            )
+            segment = Segment(
+                story_id=scene.story_id,
+                scene_id=scene_id,
+                index=max_index + 1,
+                status="pending",
+            )
+            self.session.add(segment)
+            await self.session.commit()
+        elif segment.status in ("failed", "stage1_completed", "completed"):
+            # Reset for re-generation
+            segment.status = "pending"
+            segment.stage1_retry_count = 0
+            segment.stage2_retry_count = 0
+            segment.updated_at = datetime.now(timezone.utc)
+            self.session.add(segment)
+            await self.session.commit()
+
+        # Initialize continuity state if needed (idempotent — safe to
+        # call even if already initialized)
+        await self._get_continuity().initialize_state(scene.story_id)
+
+        # Update story status to generating if it's not already
+        # in a generation-active state. For per-scene generation,
+        # the story stays "generating" while any scene is active.
+        if story.status not in ("generating",):
+            story.status = "generating"
+            story.updated_at = datetime.now(timezone.utc)
+            self.session.add(story)
+            await self.session.commit()
+
+        # Process Stage 1
+        scene_image = await self.process_stage1(
+            segment.segment_id, attempt=0
+        )
+
+        # Return progress for this scene's segment
+        progress = await self.get_progress(scene.story_id)
+        return {
+            "story_id": str(scene.story_id),
+            "segment_id": segment.segment_id,
+            "scene_id": str(scene_id),
+            "progress": progress,
+        }
+
     # ------------------------------------------------------------------
     # Stage 1: Scene Image Generation (Slice 1.8)
     # ------------------------------------------------------------------
@@ -221,6 +317,25 @@ class GenerationService:
             current_scene=scene,
         )
 
+        # Select reference images via ReferenceImageManager (Slice 1.7)
+        previous_scene_image_url = (
+            continuity_context.get("previous_scene", {}).get("image_url")
+            if continuity_context
+            else None
+        )
+        selected_refs = self._ref_manager.select_refs(
+            scene=scene,
+            characters=characters,
+            previous_scene_image_url=previous_scene_image_url,
+        )
+
+        # Resolve CharacterRef placeholders to actual image URLs
+        ref_image_urls: list[str] = []
+        for ch, _placeholder_ref in selected_refs.character_refs:
+            real_refs = await self._get_character_refs(ch.character_id)
+            if real_refs:
+                ref_image_urls.append(real_refs[0].image_url)
+
         prompt = self._prompt_builder.build_stage1_prompt(
             scene=scene,
             characters=characters,
@@ -230,7 +345,6 @@ class GenerationService:
             aspect_ratio=story.aspect_ratio,
             genre=story.genre,
             audience=story.audience,
-            dialogue_style=story.dialogue_style,
         )
 
         # Create the GenerationJob record
@@ -242,7 +356,16 @@ class GenerationService:
             provider=provider,
             attempt=attempt,
             status="running",
-            parameters={"prompt": prompt, "attempt": attempt},
+            parameters={
+                "prompt": prompt,
+                "attempt": attempt,
+                "reference_count": len(ref_image_urls),
+                "priority_character_id": (
+                    str(selected_refs.priority_character_id)
+                    if selected_refs.priority_character_id
+                    else None
+                ),
+            },
         )
         job.started_at = datetime.now(timezone.utc)
         self.session.add(job)
@@ -252,7 +375,7 @@ class GenerationService:
         try:
             result: ImageResult = await adapter.generate_image(
                 prompt=prompt,
-                ref_images=None,  # Stage 1 doesn't use char refs yet
+                ref_images=ref_image_urls if ref_image_urls else None,
             )
         except Exception as exc:
             # Record the failure
@@ -275,6 +398,50 @@ class GenerationService:
             return None
 
         # ── Save the result ────────────────────────────────────
+        # Upload image bytes to R2/MinIO for persistent storage.
+        # If the adapter returned raw bytes, upload them and
+        # replace the data URL with a proper object key.
+        image_url = result.image_url
+        thumbnail_url = result.thumbnail_url
+
+        storage = StorageService()
+        if result.image_bytes:
+            try:
+                object_key = await storage.upload_scene_image(
+                    segment_id=segment.segment_id,
+                    file_content=result.image_bytes,
+                    file_extension=".png",
+                )
+                image_url = object_key
+            except Exception as exc:
+                # Log the error but continue — the base64 data URL
+                # in the GenerationJob record preserves the image
+                # for forensics.
+                import logging
+                logging.getLogger(__name__).warning(
+                    "Failed to upload scene image to storage for "
+                    "segment %s: %s",
+                    segment.segment_id,
+                    exc,
+                )
+
+        if result.thumbnail_bytes:
+            try:
+                thumb_key = await storage.upload_scene_thumbnail(
+                    segment_id=segment.segment_id,
+                    file_content=result.thumbnail_bytes,
+                    file_extension=".png",
+                )
+                thumbnail_url = thumb_key
+            except Exception as exc:
+                import logging
+                logging.getLogger(__name__).warning(
+                    "Failed to upload scene thumbnail to storage "
+                    "for segment %s: %s",
+                    segment.segment_id,
+                    exc,
+                )
+
         scene_image = self._save_stage1_result(
             segment=segment,
             story_id=segment.story_id,
@@ -282,6 +449,8 @@ class GenerationService:
             provider=provider,
             model_label=story.model_selection,
             prompt_text=prompt.get("prompt_text", ""),
+            image_url=image_url,
+            thumbnail_url=thumbnail_url,
         )
         self.session.add(scene_image)
 
@@ -294,8 +463,8 @@ class GenerationService:
         # Update the generation job
         job.status = "completed"
         job.result = {
-            "image_url": result.image_url,
-            "thumbnail_url": result.thumbnail_url,
+            "image_url": image_url,
+            "thumbnail_url": thumbnail_url,
             "width": result.width,
             "height": result.height,
             "generation_time_ms": result.generation_time_ms,
@@ -304,10 +473,12 @@ class GenerationService:
         self.session.add(job)
 
         # Update continuity state with the new scene image
+        # Use the uploaded object key (under 500 chars) instead of
+        # the base64 data URL which would overflow the VARCHAR(500).
         await self._get_continuity().update_after_segment(
             story_id=segment.story_id,
             segment_index=segment.index,
-            scene_image_url=result.image_url,
+            scene_image_url=image_url,
             scene_image_id=scene_image.image_id,
             emotional_state=scene.mood,
             last_speaker=_get_last_speaker_name(scene, characters),
@@ -356,8 +527,12 @@ class GenerationService:
                 "index": seg.index,
                 "scene_title": scene.title if scene else f"Scene {seg.index + 1}",
                 "status": seg.status,
-                "thumbnail_url": scene_image.thumbnail_url if scene_image else None,
-                "image_url": scene_image.image_url if scene_image else None,
+                "thumbnail_url": build_scene_image_public_url(
+                    scene_image.thumbnail_url
+                ) if scene_image else None,
+                "image_url": build_scene_image_public_url(
+                    scene_image.image_url
+                ) if scene_image else None,
                 "stage1_retry_count": seg.stage1_retry_count,
             })
 
@@ -415,6 +590,17 @@ class GenerationService:
     async def _get_characters(self, story_id: uuid.UUID) -> Sequence[Character]:
         result = await self.session.execute(
             select(Character).where(Character.story_id == story_id)
+        )
+        return result.scalars().all()
+
+    async def _get_character_refs(
+        self, character_id: uuid.UUID
+    ) -> Sequence[CharacterRef]:
+        """Get all reference images for a character, newest first."""
+        result = await self.session.execute(
+            select(CharacterRef)
+            .where(CharacterRef.character_id == character_id)
+            .order_by(CharacterRef.created_at.desc())
         )
         return result.scalars().all()
 
@@ -486,6 +672,9 @@ class GenerationService:
         provider: str,
         model_label: str,
         prompt_text: str,
+        *,
+        image_url: str = "",
+        thumbnail_url: str = "",
     ) -> SceneImage:
         """Create a SceneImage record from a successful Stage 1 result.
 
@@ -496,6 +685,9 @@ class GenerationService:
             provider: The AI provider used.
             model_label: The user-facing model tier.
             prompt_text: The prompt string sent to the model.
+            image_url: Override for the image URL (e.g. R2 object key).
+                If empty, result.image_url is used.
+            thumbnail_url: Override for the thumbnail URL.
 
         Returns:
             A new SceneImage instance (not yet persisted).
@@ -503,8 +695,8 @@ class GenerationService:
         return SceneImage(
             segment_id=segment.segment_id,
             story_id=story_id,
-            image_url=result.image_url,
-            thumbnail_url=result.thumbnail_url,
+            image_url=image_url or result.image_url,
+            thumbnail_url=thumbnail_url or result.thumbnail_url,
             width=result.width,
             height=result.height,
             model_used=model_label,

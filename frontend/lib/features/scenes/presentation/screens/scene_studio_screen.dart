@@ -180,7 +180,7 @@ class _SceneStudioScreenState extends State<SceneStudioScreen> {
 
   // ── Line CRUD ───────────────────────────────────────────────────
 
-  void _addLine({String speakerId = '', String emotion = 'neutral'}) {
+  void _addLine({String speakerId = '', scene_model.DialogueEmotion emotion = scene_model.DialogueEmotion.neutral}) {
     final s = _currentScene;
     if (s == null) return;
     setState(() {

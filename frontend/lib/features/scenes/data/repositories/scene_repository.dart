@@ -21,26 +21,24 @@ class SceneRepository {
   Future<Scene> createScene({
     required String storyId,
     String? title,
-    Map<String, dynamic>? setting,
+    String? settingDescription,
     String? mood,
     List<String>? charactersPresent,
     String? primarySpeaker,
     String? primaryListener,
     String? transitionIn,
     String? transitionOut,
-    List<dynamic>? actions,
   }) async {
     final body = <String, dynamic>{
       'story_id': storyId,
       if (title != null) 'title': title,
-      if (setting != null) 'setting': setting,
+      if (settingDescription != null) 'setting_description': settingDescription,
       if (mood != null) 'mood': mood,
       if (charactersPresent != null) 'characters_present': charactersPresent,
       if (primarySpeaker != null) 'primary_speaker': primarySpeaker,
       if (primaryListener != null) 'primary_listener': primaryListener,
       if (transitionIn != null) 'transition_in': transitionIn,
       if (transitionOut != null) 'transition_out': transitionOut,
-      if (actions != null) 'actions': actions,
     };
     final data = await _client.post('/scenes', body: body);
     return Scene.fromJson(data);
@@ -63,20 +61,19 @@ class SceneRepository {
   Future<Scene> updateScene(
     String sceneId, {
     String? title,
-    Map<String, dynamic>? setting,
+    String? settingDescription,
     String? mood,
     List<String>? charactersPresent,
     String? primarySpeaker,
     String? primaryListener,
     String? transitionIn,
     String? transitionOut,
-    List<dynamic>? actions,
     List<Map<String, dynamic>>? dialogueScript,
     int? estimatedDurationSec,
   }) async {
     final body = <String, dynamic>{};
     if (title != null) body['title'] = title;
-    if (setting != null) body['setting'] = setting;
+    if (settingDescription != null) body['setting_description'] = settingDescription;
     if (mood != null) body['mood'] = mood;
     if (charactersPresent != null) {
       body['characters_present'] = charactersPresent;
@@ -87,7 +84,6 @@ class SceneRepository {
     }
     if (transitionIn != null) body['transition_in'] = transitionIn;
     if (transitionOut != null) body['transition_out'] = transitionOut;
-    if (actions != null) body['actions'] = actions;
     if (dialogueScript != null) body['dialogue_script'] = dialogueScript;
     if (estimatedDurationSec != null) {
       body['estimated_duration_sec'] = estimatedDurationSec;
@@ -131,7 +127,7 @@ class SceneRepository {
     String sceneId, {
     String? splitAfterCharacterId,
     String? newTitle,
-    Map<String, dynamic>? newSetting,
+    String? newSettingDescription,
     String? newMood,
   }) async {
     final body = <String, dynamic>{};
@@ -139,7 +135,7 @@ class SceneRepository {
       body['split_after_character_id'] = splitAfterCharacterId;
     }
     if (newTitle != null) body['new_title'] = newTitle;
-    if (newSetting != null) body['new_setting'] = newSetting;
+    if (newSettingDescription != null) body['new_setting_description'] = newSettingDescription;
     if (newMood != null) body['new_mood'] = newMood;
 
     return await _client.post('/scenes/$sceneId/split', body: body);

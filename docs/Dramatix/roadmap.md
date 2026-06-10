@@ -21,7 +21,8 @@ gantt
     S-1.2  Auth & User Profile         :s1b, after s1a, 2w
     S-1.3  Story Management            :s1c, after s1b, 2w
     S-1.4  Character Creator           :s1d, after s1c, 3w
-    S-1.5  Scene Studio                 :s1e, after s1d, 2w
+    S-1.4b Relationship Mapper        :s1db, after s1d, 1w
+    S-1.5  Scene Studio                 :s1e, after s1db, 2w
     S-1.6  Dialogue Editor             :s1f, after s1e, 3w
     S-1.7  Prompt Engine               :s1g, after s1d, 3w
     S-1.8  Stage 1: Scene Image        :s1h, after s1g, 3w
@@ -32,7 +33,8 @@ gantt
     S-1.13 Editing & Export            :s1m, after s1l, 3w
     S-1.14 Onboarding & Templates      :s1n, after s1m, 2w
     S-1.15 Credits & Moderation        :s1o, after s1n, 2w
-    S-1.16 Beta, Polish & Launch       :s1p, after s1o, 4w
+    S-1.17 AI Batch Story Gen          :s1q, after s1o, 2w
+    S-1.16 Beta, Polish & Launch       :s1p, after s1q, 4w
 
     section Phase 2 - Growth
     S-2.1  Model Abstraction           :s2a, 2027-02-01, 4w
@@ -55,7 +57,7 @@ gantt
 
 **Goal**: Launch a functional platform generating multi-character dialogue video stories via the two-stage pipeline.
 
-**Features**: F-001 through F-017 (17 features)  
+**Features**: F-001 through F-018 (18 features)  
 **Target**: Beta Q4 2026, Public Launch Q1 2027
 
 ---
@@ -144,24 +146,47 @@ gantt
 
 ---
 
-### Slice 1.4 — Character Creator
+### Slice 1.4 — Character Creator (Cast Generation)
 
 | Field | Value |
 |-------|-------|
 | **Features** | F-003 |
 | **Timeline** | Weeks 5–7 |
-| **Est. effort** | ~18 person-days |
+| **Est. effort** | ~16 person-days |
 | **Depends on** | S-1.3 |
+| **Blocks** | S-1.4b |
 
 | Layer | Work Items | Effort |
 |-------|-----------|--------|
 | **Backend** | CharacterService (CRUD, reference image upload to R2/MinIO, auto-generate ref image via image model, AI character generation via `generate_characters()` — LLM prompt from premise/genre → JSON array → Character rows), Character API endpoints (`/api/v1/characters`, `POST /api/v1/characters/auto-generate`), reference image validation (max 3, supported formats) | 5d |
-| **Frontend** | Character Creator screen (horizontal character avatar row, form: name, visual attr, voice attr, personality chips, relationship note, ref image upload/generate, "Generate Characters" button in wizard mode with loading/error states), CharacterPicker bottom sheet, auto-generate ref image loading state. Story Detail Cast section (fetches real characters via API, CharacterCard list, loading/error/empty states, "Cast Characters" and "Generate Cast" action chips). | 7d |
+| **Frontend** | Character Creator screen (horizontal character avatar row, form: name, visual attr, voice attr, personality chips, ref image upload/generate, "Generate Characters" button, "Map Relationships" next-step prompt when 2+ characters exist), CharacterPicker bottom sheet, auto-generate ref image loading state. Story Detail Cast section (fetches real characters via API, CharacterCard list, loading/error/empty states, "Cast Characters" and "Generate Cast" action chips). No relationship fields on this screen — relationships handled in S-1.4b. | 6d |
 | **Infra** | R2 bucket setup, MinIO local config, IAM roles for Lambda → R2 access | 2d |
-| **Design** | Character form layout, reference image grid (3 slots), voice attribute controls (tone selector, accent dropdown, pitch/pace sliders), personality chip row, "Generate Characters" button (OutlinedButton, StageGold, auto_awesome icon) | 3d |
-| **AI/ML** | Reference image generation prompt template, image model adapter (single provider for MVP; Gemini evaluated as candidate). LLM prompt for AI character generation: premise + genre → structured JSON response with name, role, visual_attributes, voice_attributes, personality_traits, speech_patterns, relationships. Uses text generation adapter (GeminiAdapter). | 1d |
+| **Design** | Character form layout, reference image grid (3 slots), voice attribute controls (tone selector, accent dropdown, pitch/pace sliders), personality chip row, "Generate Characters" button (OutlinedButton, StageGold, auto_awesome icon) | 2d |
+| **AI/ML** | Reference image generation prompt template, image model adapter (single provider for MVP; Gemini evaluated as candidate). LLM prompt for AI character generation: premise + genre → structured JSON response with name, role, visual_description, voice_description, personality_traits. Uses text generation adapter (GeminiAdapter). | 1d |
 
-**Deliverables**: Users can create 1-4 characters per story with full visual/voice/personality profiles and reference images. Users can auto-generate a cast from the story premise via the "Generate Characters" button (Character Creator) or "Generate Cast" action chip (Story Detail).
+**Deliverables**: Users can create 1-4 characters per story with full visual/voice/personality profiles and reference images. Users can auto-generate a cast from the story premise. Relationship mapping is a separate step (S-1.4b).
+
+---
+
+### Slice 1.4b — Relationship Mapper
+
+| Field | Value |
+|-------|-------|
+| **Features** | F-004 |
+| **Timeline** | Week 7 (bundled with S-1.4 or standalone 2d) |
+| **Est. effort** | ~8 person-days |
+| **Depends on** | S-1.4 |
+| **Blocks** | S-1.5 |
+
+| Layer | Work Items | Effort |
+|-------|-----------|--------|
+| **Backend** | Relationship API endpoints (`GET /api/v1/stories/{story_id}/relationships`, `POST /api/v1/stories/{story_id}/relationships`, `DELETE /api/v1/stories/{story_id}/relationships/{id}`, `POST /api/v1/stories/{story_id}/relationships/auto-generate`), CharacterRelationshipService (CRUD, AI auto-generate via LLM prompt from premise + character profiles → relationship edges), unique constraint enforcement (`UNIQUE(story_id, from_character_id, to_character_id)`) | 3d |
+| **Frontend** | Relationship Mapper screen (directed graph of character nodes + edges, add relationship bottom sheet: source/target selectors + description field, relationship list with swipe-to-delete, "Generate Relationships" button), Story Detail "Map Relationships" action chip (enabled when 2+ characters), Character Creator "Map Relationships" next-step prompt | 3d |
+| **Infra** | — | — |
+| **Design** | Relationship graph layout, directed edge visualization, add-relationship bottom sheet form, relationship card component | 1d |
+| **AI/ML** | LLM prompt for relationship auto-generation: story premise + character profiles → JSON array of relationship edges with source_character, target_character, description. Uses text generation adapter (GeminiAdapter). | 1d |
+
+**Deliverables**: Users can define directional relationships between characters. AI auto-generate builds relationships from premise + character profiles. Relationships feed into the continuity engine.
 
 ---
 
@@ -169,10 +194,10 @@ gantt
 
 | Field | Value |
 |-------|-------|
-| **Features** | F-004 (absorbed), F-005 |
+| **Features** | F-005 |
 | **Timeline** | Weeks 6–7 |
 | **Est. effort** | ~16 person-days |
-| **Depends on** | S-1.4 |
+| **Depends on** | S-1.4, S-1.4b |
 | **Status** | ✅ Implemented |
 
 | Layer | Work Items | Effort | Status |
@@ -381,11 +406,33 @@ The former Slice 1.6 (Dialogue Editor) has been consolidated into Slice 1.5. The
 
 ---
 
+### Slice 1.17 — AI Batch Story Generation
+
+| Field | Value |
+|-------|-------|
+| **Features** | F-018 |
+| **Timeline** | Weeks 20–21 |
+| **Est. effort** | ~12 person-days |
+| **Depends on** | S-1.4 (Character Creator), S-1.4b (Relationship Mapper), S-1.5 (Scene Studio) |
+| **Blocks** | None |
+
+| Layer | Work Items | Effort |
+|-------|-----------|--------|
+| **Backend** | `StoryParserService` — new service class that accepts free-form text, builds an LLM prompt to parse into structured data (story metadata, characters, relationships, scenes, dialogue), and creates all rows in a single transaction. Endpoint: `POST /api/v1/stories/ai-generate` — accepts free-form text, returns generated story structure JSON. No media generation — only structural data. Error handling for incomplete/ambiguous input with sensible defaults. | 5d |
+| **Frontend** | New Story Setup path selection (two path cards: "Guided Wizard" and "AI Generate Story"), AI Story Input screen (large text area, character count, tip card, "Generate Story" button with animated progress overlay), AI-Generated Story Review screen (story summary, characters section, relationships section, scenes with dialogue, edit buttons per section, "Start Building" CTA). | 5d |
+| **Infra** | — | — |
+| **Design** | Path selection cards, text area layout, progress overlay animation, AI-generated review screen layout (collapsible sections, element cards) | 2d |
+| **AI/ML** | LLM prompt for free-form story parsing: accepts raw text → extracts structured JSON with title, premise, genre, characters (name, role, visual, voice, personality), relationships (from, to, description), scenes (title, setting, characters_present, dialogue lines with speaker and emotion). Uses text generation adapter (GeminiAdapter). Prompt engineering for handling varying detail levels: short prompts get sensible defaults, long prompts are fully parsed. | 1d |
+
+**Deliverables**: Users can choose the "AI Generate Story" path, type a free-form story description, and receive a fully structured story with characters, relationships, scenes, and dialogue — ready for review and manual media generation.
+
+---
+
 ### Slice 1.16 — Beta, Polish & Launch
 
 | Field | Value |
 |-------|-------|
-| **Features** | All Phase 1 (F-001 through F-016) |
+| **Features** | All Phase 1 (F-001 through F-018) |
 | **Timeline** | Weeks 21–24 |
 | **Est. effort** | ~20 person-days |
 | **Depends on** | S-1.15 |
@@ -636,7 +683,7 @@ The former Slice 1.6 (Dialogue Editor) has been consolidated into Slice 1.5. The
 
 | Phase | Slices | Timeline | Features | Key Output |
 |-------|--------|----------|----------|-----------|
-| **1 — MVP** | 16 | Q4 2026 – Q1 2027 | F-001 – F-016 | Working product, beta users, first revenue |
+| **1 — MVP** | 18 | Q4 2026 – Q1 2027 | F-001 – F-018 | Working product, beta users, first revenue |
 | **2 — Growth** | 6 | Q2 – Q3 2027 | F-101 – F-106 | Multi-model platform, paying users, team adoption |
 | **3 — Advanced** | 4 | Q4 2027 – Q1 2028 | F-201 – F-204 | Global reach, interactive stories, B2B revenue |
 

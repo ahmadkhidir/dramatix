@@ -57,10 +57,9 @@ class CharacterService:
         name: str,
         story_id: Optional[uuid.UUID] = None,
         role: Optional[str] = None,
-        visual_attributes: Optional[dict] = None,
-        voice_attributes: Optional[dict] = None,
+        visual_description: Optional[str] = None,
+        voice_description: Optional[str] = None,
         personality_traits: Optional[list] = None,
-        speech_patterns: Optional[dict] = None,
         relationships: Optional[list] = None,
         is_cast_member: bool = False,
     ) -> Character:
@@ -73,10 +72,9 @@ class CharacterService:
             name: Character name (required).
             story_id: Story to cast this character in (optional).
             role: Role descriptor.
-            visual_attributes: Appearance details.
-            voice_attributes: Voice profile.
+            visual_description: Appearance details.
+            voice_description: Voice profile.
             personality_traits: Trait label list.
-            speech_patterns: Speech style details.
             relationships: Character relationship info.
             is_cast_member: Whether saved to the reusable cast library.
 
@@ -100,10 +98,9 @@ class CharacterService:
             story_id=story_id,
             name=name,
             role=role,
-            visual_attributes=visual_attributes or {},
-            voice_attributes=voice_attributes or {},
+            visual_description=visual_description,
+            voice_description=voice_description,
             personality_traits=personality_traits or [],
-            speech_patterns=speech_patterns or {},
             relationships=relationships or [],
             is_cast_member=is_cast_member,
         )
@@ -362,11 +359,16 @@ class CharacterService:
                 story_id=story_id,
                 name=char_def.get("name", f"Character {len(characters) + 1}"),
                 role=char_def.get("role"),
-                visual_attributes=char_def.get("visual_attributes", {}),
-                voice_attributes=char_def.get("voice_attributes", {}),
+                visual_description=char_def.get("visual_description", ""),
+                voice_description=char_def.get("voice_description", ""),
                 personality_traits=char_def.get("personality_traits", []),
-                speech_patterns=char_def.get("speech_patterns", {}),
-                relationships=char_def.get("relationships", []),
+                relationships=[
+                    {
+                        "character_id": r.get("character") or r.get("character_id", ""),
+                        "description": r.get("description", ""),
+                    }
+                    for r in char_def.get("relationships", [])
+                ],
                 is_cast_member=False,
             )
             self.session.add(character)
@@ -405,17 +407,14 @@ class CharacterService:
             f'- name: A realistic, memorable name\n'
             f'- role: Their role in the story (e.g., "Protagonist", "Antagonist", '
             f'"Supporting", "Love Interest", "Mentor")\n'
-            f"- visual_attributes: A JSON object with appearance (description of "
-            f"physical look, age, build, hair, eyes, typical clothing style), style "
-            f"(visual aesthetic), and body_language (posture, gestures, movement)\n"
-            f"- voice_attributes: A JSON object with tone (warm, sharp, soft, "
-            f"booming, raspy, melodic, etc.), accent (American, British, etc.), "
-            f"pitch (low/medium/high), and pace (slow/medium/fast)\n"
+            f"- visual_description: A detailed string describing appearance "
+            f"(physical look, age, build, hair, eyes, typical clothing style), "
+            f"visual aesthetic, and body language (posture, gestures, movement)\n"
+            f"- voice_description: A detailed string describing voice quality "
+            f"(e.g., warm, sharp, soft, booming, raspy, melodic), accent, "
+            f"pitch, and pace\n"
             f"- personality_traits: An array of 3-5 single-word traits "
             f"(e.g., Confident, Sarcastic, Nurturing, Cunning, Impulsive)\n"
-            f"- speech_patterns: A JSON object with style (how they talk: formal, "
-            f"casual, verbose, terse, etc.) and catchphrases (array of 1-2 "
-            f"signature phrases they might say)\n"
             f"- relationships: An array of objects, each with character (name of "
             f"the other character) and description (how they relate)\n\n"
             f"Make characters distinct from each other — varied appearances, "
@@ -423,15 +422,12 @@ class CharacterService:
             f"Format your response as a JSON array of character objects. "
             f"Example:\n"
             f'[{{"name": "Detective Mara Voss", "role": "Protagonist",'
-            f'"visual_attributes": {{"appearance": "Tall woman in her 40s, '
-            f'sharp green eyes, short silver-streaked black hair, athletic build", '
-            f'"style": "Worn leather jacket, practical boots", '
-            f'"body_language": "Measured movements, intense eye contact"}}, '
-            f'"voice_attributes": {{"tone": "Sharp", "accent": "American", '
-            f'"pitch": "medium", "pace": "fast"}}, '
+            f'"visual_description": "Tall woman in her 40s, sharp green eyes, '
+            f'short silver-streaked black hair, athletic build. Worn leather jacket, '
+            f'practical boots. Measured movements, intense eye contact.", '
+            f'"voice_description": "Sharp American accent, medium pitch, fast-paced.", '
             f'"personality_traits": ["Confident", "Sarcastic", "Impulsive", '
-            f'"Cunning"], "speech_patterns": {{"style": "Terse, clipped sentences", '
-            f'"catchphrases": ["The evidence never lies."]}}, '
+            f'"Cunning"], '
             f'"relationships": [{{"character": "Leo", '
             f'"description": "Reluctant partner, grudging respect"}}]}}]\n\n'
             f"Return ONLY the JSON array, no other text."
@@ -743,24 +739,8 @@ class CharacterService:
         Returns:
             A structured prompt dict compatible with BaseModelAdapter.generate_image.
         """
-        visuals = character.visual_attributes or {}
-
-        # Gather all visual description pieces
-        appearance = visuals.get("appearance", visuals.get("description", ""))
-        style = visuals.get("style", "")
-        body_language = visuals.get("body_language", "")
-
-        description_parts: list[str] = []
-        if appearance:
-            description_parts.append(appearance)
-        if style:
-            description_parts.append(f"Dressed in {style}")
-        if body_language:
-            description_parts.append(f"Body language: {body_language}")
-
-        description = " ".join(description_parts) if description_parts else (
-            f"A character named {character.name}"
-        )
+        description = character.visual_description or f"A character named {character.name}"
+        mood = character.voice_description or "neutral"
 
         return {
             "scene": {
@@ -768,7 +748,7 @@ class CharacterService:
                     "location": "character portrait studio",
                     "atmosphere": "cinematic lighting",
                 },
-                "mood": character.voice_attributes.get("tone", "neutral"),
+                "mood": mood,
             },
             "characters": [
                 {

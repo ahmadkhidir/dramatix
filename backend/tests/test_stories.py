@@ -35,7 +35,6 @@ class TestCreateStory:
                 "premise": "Two rivals meet for the last time.",
                 "genre": "Drama",
                 "audience": "Adults",
-                "dialogue_style": "dramatic",
                 "model_selection": "Spotlight",
                 "aspect_ratio": "16:9",
                 "language": "en",

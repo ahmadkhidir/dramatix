@@ -8,14 +8,15 @@ See docs/Dramatix/schema.md for the canonical JSON Schema definition.
 """
 
 import uuid
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
 import sqlalchemy as sa
-from sqlalchemy import Column, Integer, String
+from sqlalchemy import Column, Integer
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.types import JSON
 from sqlmodel import Field, SQLModel
+
+from app.models.types import CharacterStateEntry, EmotionalTimelineEntry
 
 
 class ContinuityState(SQLModel, table=True):
@@ -39,50 +40,50 @@ class ContinuityState(SQLModel, table=True):
         sa_column=Column(Integer, nullable=False),
         description="Index of the last completed segment (-1 if none)",
     )
-    last_scene_image_url: Optional[str] = Field(
+    last_scene_image_url: str | None = Field(
         default=None,
         max_length=500,
-        description="URL of the most recent scene image",
+        description="URL of the most recent scene image (visual anchor for next segment)",
     )
-    last_scene_image_id: Optional[uuid.UUID] = Field(
+    last_scene_image_id: uuid.UUID | None = Field(
         default=None,
         sa_column=Column(UUID(as_uuid=True), nullable=True),
         description="Reference to the most recent SceneImage",
     )
-    emotional_state: Optional[str] = Field(
+    emotional_state: str | None = Field(
         default=None,
         max_length=100,
-        description="Current emotional tone",
+        description="Current emotional tone (e.g., 'tense', 'joyful', 'melancholic')",
     )
-    last_speaker: Optional[str] = Field(
+    last_speaker: str | None = Field(
         default=None,
         max_length=100,
         description="Name of the character who spoke last",
     )
-    last_action: Optional[str] = Field(
+    last_action: str | None = Field(
         default=None,
-        description="Most recent significant action",
+        description="Most recent significant action (e.g., 'Sarah exits left')",
     )
-    next_scene_hint: Optional[str] = Field(
+    next_scene_hint: str | None = Field(
         default=None,
-        description="Preview of what happens next",
+        description="Preview of what happens next (for context-aware generation)",
     )
-    character_states: list = Field(
+    character_states: list[CharacterStateEntry] = Field(
         default_factory=list,
         sa_column=Column(JSON, default=list, server_default=sa.text("'[]'")),
-        description="Per-character state entries",
+        description="Per-character state entries (emotional state, position, last line)",
     )
-    emotional_timeline: list = Field(
+    emotional_timeline: list[EmotionalTimelineEntry] = Field(
         default_factory=list,
         sa_column=Column(JSON, default=list, server_default=sa.text("'[]'")),
         description="Emotional arc across all completed segments",
     )
-    plot_summary: Optional[str] = Field(
+    plot_summary: str | None = Field(
         default=None,
         description="Rolling plot summary for long-story context compression",
     )
     updated_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(sa.DateTime(timezone=True), nullable=False),
         description="Last state update timestamp (UTC)",
     )

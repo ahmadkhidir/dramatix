@@ -41,7 +41,7 @@ class SceneCreateRequest(BaseModel):
 
     story_id: uuid.UUID = Field(description="Parent story UUID")
     title: Optional[str] = Field(default=None, max_length=255)
-    setting: Optional[dict] = Field(default=None, description="Location, time, atmosphere")
+    setting_description: Optional[str] = Field(default=None, description="Free-text location, time, atmosphere description")
     mood: Optional[str] = Field(default=None, max_length=100)
     characters_present: Optional[list] = Field(
         default=None,
@@ -51,21 +51,19 @@ class SceneCreateRequest(BaseModel):
     primary_listener: Optional[uuid.UUID] = Field(default=None)
     transition_in: Optional[str] = Field(default=None, max_length=50)
     transition_out: Optional[str] = Field(default=None, max_length=50)
-    actions: Optional[list] = Field(default=None)
 
 
 class SceneUpdateRequest(BaseModel):
     """Fields for updating a scene. Only provided fields are changed."""
 
     title: Optional[str] = Field(default=None, max_length=255)
-    setting: Optional[dict] = None
+    setting_description: Optional[str] = None
     mood: Optional[str] = Field(default=None, max_length=100)
     characters_present: Optional[list] = None
     primary_speaker: Optional[uuid.UUID] = None
     primary_listener: Optional[uuid.UUID] = None
     transition_in: Optional[str] = Field(default=None, max_length=50)
     transition_out: Optional[str] = Field(default=None, max_length=50)
-    actions: Optional[list] = None
     dialogue_script: Optional[list] = Field(
         default=None,
         description=(
@@ -86,13 +84,12 @@ class SceneResponse(BaseModel):
     story_id: uuid.UUID
     index: int
     title: Optional[str] = None
-    setting: dict = Field(default_factory=dict)
+    setting_description: str = Field(default="")
     mood: Optional[str] = None
     characters_present: list = Field(default_factory=list)
     primary_speaker: Optional[uuid.UUID] = None
     primary_listener: Optional[uuid.UUID] = None
     dialogue_script: list = Field(default_factory=list)
-    actions: list = Field(default_factory=list)
     transition_in: Optional[str] = None
     transition_out: Optional[str] = None
     estimated_duration_sec: Optional[int] = None
@@ -107,13 +104,12 @@ class SceneResponse(BaseModel):
             story_id=scene.story_id,
             index=scene.index,
             title=scene.title,
-            setting=scene.setting,
+            setting_description=scene.setting_description,
             mood=scene.mood,
             characters_present=scene.characters_present,
             primary_speaker=scene.primary_speaker,
             primary_listener=scene.primary_listener,
             dialogue_script=scene.dialogue_script,
-            actions=scene.actions,
             transition_in=scene.transition_in,
             transition_out=scene.transition_out,
             estimated_duration_sec=scene.estimated_duration_sec,
@@ -154,7 +150,7 @@ class SplitRequest(BaseModel):
         description="Character whose last line marks the split point",
     )
     new_title: Optional[str] = Field(default=None, max_length=255)
-    new_setting: Optional[dict] = None
+    new_setting_description: Optional[str] = None
     new_mood: Optional[str] = Field(default=None, max_length=100)
 
 
@@ -270,14 +266,13 @@ async def create_scene(
         scene = await planner.create(
             story_id=body.story_id,
             title=body.title,
-            setting=body.setting,
+            setting_description=body.setting_description,
             mood=body.mood,
             characters_present=body.characters_present,
             primary_speaker=body.primary_speaker,
             primary_listener=body.primary_listener,
             transition_in=body.transition_in,
             transition_out=body.transition_out,
-            actions=body.actions,
         )
     except ValueError as e:
         raise HTTPException(
@@ -531,7 +526,7 @@ async def split_scene(
             scene_id,
             split_after_character_id=body.split_after_character_id,
             new_title=body.new_title,
-            new_setting=body.new_setting,
+            new_setting_description=body.new_setting_description,
             new_mood=body.new_mood,
         )
     except ValueError as e:

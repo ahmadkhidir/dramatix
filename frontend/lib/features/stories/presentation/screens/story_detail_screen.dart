@@ -636,20 +636,16 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                   _MetadataRow(label: 'Genre', value: story.genre ?? '—'),
                   _MetadataRow(
                     label: 'Audience',
-                    value: story.audience ?? 'General',
-                  ),
-                  _MetadataRow(
-                    label: 'Dialogue Style',
-                    value: story.dialogueStyle ?? '—',
+                    value: story.audience?.name ?? 'General',
                   ),
                   _MetadataRow(
                     label: 'Model',
-                    value: story.modelSelection,
-                    trailing: ModelChip(modelName: story.modelSelection),
+                    value: story.modelSelection.name,
+                    trailing: ModelChip(modelName: story.modelSelection.name),
                   ),
                   _MetadataRow(
                     label: 'Aspect Ratio',
-                    value: story.aspectRatio,
+                    value: story.aspectRatio?.value ?? '—',
                   ),
                   _MetadataRow(
                     label: 'Language',

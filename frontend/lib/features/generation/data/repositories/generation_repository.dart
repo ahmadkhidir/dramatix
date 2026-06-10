@@ -95,6 +95,12 @@ class GenerationRepository {
     return _client.post('/generation/stories/$storyId/start');
   }
 
+  /// Start Stage 1 generation for a single scene.
+  /// Returns the scene generation response with progress data.
+  Future<Map<String, dynamic>> startSceneGeneration(String sceneId) async {
+    return _client.post('/generation/scenes/$sceneId/start');
+  }
+
   /// Cancel an in-progress generation.
   Future<Map<String, dynamic>> cancelGeneration(String storyId) async {
     return _client.post('/generation/stories/$storyId/cancel');

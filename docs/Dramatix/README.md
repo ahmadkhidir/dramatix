@@ -17,9 +17,10 @@ Dramatix is not a narrated story generator or a general-purpose text-to-video to
 | **Creative Control** | Direct the narrative arc and visual style | Direct character interactions, dialogue flow, and scene dynamics |
 
 ### Core Capabilities
+- **Two Creation Paths**: Choose between **Guided Wizard** (step-by-step premise → cast → relationships → scenes → media) or **AI Batch Generation** (free-form story description → AI-parsed structure → review and refine). Both paths converge at manual media generation per scene.
 - **Dialogue-Driven Storytelling**: Stories unfold entirely through character conversations, reactions, and interactions — like watching a play or an animated scene.
 - **Two-Stage Video Generation**: Scene image generation establishes full visual context (all characters, setting, layout), then a unified video model produces synchronized video, audio, and character performance — all within real model constraints (max 3 reference images).
-- **Multi-Character Performance**: Each character maintains a consistent voice, personality, and visual appearance across all scenes, with dynamic emotional range.
+- **Multi-Character Performance**: Each character maintains a consistent voice, personality, and visual appearance across all scenes, with dynamic emotional range. Directed relationships between characters feed into the continuity engine for richer dynamics.
 - **Natural Scene Flow**: Characters enter, exit, interact, and react organically — the story feels like a performed drama rather than a read narration.
 
 ## Target Audience

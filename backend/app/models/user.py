@@ -7,14 +7,15 @@ See docs/Dramatix/schema.md for the canonical JSON Schema definition.
 """
 
 import uuid
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
 import sqlalchemy as sa
 from sqlalchemy import Column, String
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.types import JSON
 from sqlmodel import Field, SQLModel
+
+from app.models.types import UserPreferences
 
 
 class User(SQLModel, table=True):
@@ -44,28 +45,23 @@ class User(SQLModel, table=True):
         sa_column=Column(String(100)),
         description="Public display name",
     )
-    preferences: dict = Field(
+    preferences: UserPreferences = Field(
         default_factory=dict,
-        sa_column=Column(JSON, default=dict, server_default=sa.text("'{}'")),
+        sa_column=Column(JSON, default=dict, server_default=sa.text("'{}'::jsonb")),
         description="User-level settings (theme, notifications, default language)",
     )
-    avatar_url: Optional[str] = Field(
-        default=None,
-        sa_column=Column(String(500)),
-        description="URL to user's avatar image",
-    )
     created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(sa.DateTime(timezone=True), nullable=False),
         description="Account creation timestamp (UTC)",
     )
     updated_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(sa.DateTime(timezone=True), nullable=False),
         description="Last profile update timestamp (UTC)",
     )
     last_active_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(sa.DateTime(timezone=True), nullable=False),
         description="Last user activity timestamp (UTC)",
     )

@@ -7,14 +7,16 @@ See docs/Dramatix/schema.md for the canonical JSON Schema definition.
 """
 
 import uuid
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
 import sqlalchemy as sa
-from sqlalchemy import Column, Integer, String
+from sqlalchemy import Column, Integer
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.types import JSON
 from sqlmodel import Field, SQLModel
+
+from app.models.enums import TransitionIn, TransitionOut
+from app.models.types import DialogueLine
 
 
 class Scene(SQLModel, table=True):
@@ -37,70 +39,72 @@ class Scene(SQLModel, table=True):
         sa_column=Column(Integer, nullable=False),
         description="Scene order within the story (unique per story)",
     )
-    title: Optional[str] = Field(
+    title: str | None = Field(
         default=None,
         max_length=255,
         description="Optional scene title",
     )
-    setting: dict = Field(
-        default_factory=dict,
-        sa_column=Column(JSON, default=dict, server_default=sa.text("'{}'")),
-        description="Location, time of day, lighting, atmosphere details",
+    setting_description: str | None = Field(
+        default=None,
+        max_length=5000,
+        description=(
+            "Free-text description of location, time of day, "
+            "lighting, atmosphere details"
+        ),
     )
-    mood: Optional[str] = Field(
+    mood: str | None = Field(
         default=None,
         max_length=100,
         description="Emotional tone of the scene",
     )
-    characters_present: list = Field(
+    characters_present: list[str] = Field(
         default_factory=list,
-        sa_column=Column(JSON, default=list, server_default=sa.text("'[]'")),
-        description="UUIDs of characters appearing in this scene (as strings)",
+        sa_column=Column(JSON, default=list, server_default=sa.text("'[]'::jsonb")),
+        description="UUIDs of characters appearing in this scene",
     )
-    primary_speaker: Optional[uuid.UUID] = Field(
+    primary_speaker: uuid.UUID | None = Field(
         default=None,
         sa_column=Column(UUID(as_uuid=True), nullable=True),
         description="Character with the most dialogue in this scene",
     )
-    primary_listener: Optional[uuid.UUID] = Field(
+    primary_listener: uuid.UUID | None = Field(
         default=None,
         sa_column=Column(UUID(as_uuid=True), nullable=True),
         description="Character primarily being addressed",
     )
-    dialogue_script: list = Field(
+    dialogue_script: list[DialogueLine] = Field(
         default_factory=list,
-        sa_column=Column(JSON, default=list, server_default=sa.text("'[]'")),
+        sa_column=Column(JSON, default=list, server_default=sa.text("'[]'::jsonb")),
         description=(
             "Ordered dialogue lines: [{speaker_id, line_text, emotion, "
             "pause_before_ms, pause_after_ms, intensity}, ...]"
         ),
     )
-    actions: list = Field(
-        default_factory=list,
-        sa_column=Column(JSON, default=list, server_default=sa.text("'[]'")),
-        description="Non-dialogue events (entrances, exits, gestures)",
-    )
-    transition_in: Optional[str] = Field(
+    transition_in: TransitionIn | None = Field(
         default=None,
-        max_length=50,
-        description="How this scene begins (cut, fade, etc.)",
+        sa_column=Column(
+            sa.Enum(TransitionIn, name="transition_in"), nullable=True
+        ),
+        description="How this scene begins",
     )
-    transition_out: Optional[str] = Field(
+    transition_out: TransitionOut | None = Field(
         default=None,
-        max_length=50,
+        sa_column=Column(
+            sa.Enum(TransitionOut, name="transition_out"), nullable=True
+        ),
         description="How this scene ends",
     )
-    estimated_duration_sec: Optional[int] = Field(
+    estimated_duration_sec: int | None = Field(
         default=None,
         description="Estimated scene duration based on dialogue and pacing",
     )
     created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(sa.DateTime(timezone=True), nullable=False),
         description="Scene creation timestamp (UTC)",
     )
     updated_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(sa.DateTime(timezone=True), nullable=False),
         description="Last modification timestamp (UTC)",
     )

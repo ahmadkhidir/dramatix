@@ -392,10 +392,8 @@ class SceneStudioDrawer extends StatelessWidget {
           const SizedBox(height: 10),
 
           // ── Transitions ─────────────────────────────────────
-          if ((active.transitionIn != null &&
-                  active.transitionIn!.isNotEmpty) ||
-              (active.transitionOut != null &&
-                  active.transitionOut!.isNotEmpty)) ...[
+          if (active.transitionIn != null ||
+              active.transitionOut != null) ...[
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
@@ -420,7 +418,7 @@ class SceneStudioDrawer extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          active.transitionIn ?? '—',
+                          active.transitionIn?.value ?? '—',
                           style: theme.textTheme.labelSmall,
                         ),
                       ],
@@ -448,7 +446,7 @@ class SceneStudioDrawer extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          active.transitionOut ?? '—',
+                          active.transitionOut?.value ?? '—',
                           style: theme.textTheme.labelSmall,
                         ),
                       ],

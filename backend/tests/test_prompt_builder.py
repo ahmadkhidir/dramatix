@@ -82,22 +82,10 @@ def sample_characters() -> list[Character]:
             story_id=uuid.uuid4(),
             name="Detective John Vance",
             role="Protagonist",
-            visual_attributes={
-                "appearance": "Tall man in his 40s with tired eyes and a five o'clock shadow",
-                "style": "Wrinkled trench coat, loosened tie",
-                "body_language": "Slouched but alert, fingers drumming",
-            },
-            voice_attributes={
-                "tone": "gravelly",
-                "accent": "American",
-                "pitch": "low",
-                "pace": "measured",
-            },
+            visual_description="Tall man in his 40s with tired eyes and a five o'clock shadow. "
+                "Wrinkled trench coat, loosened tie. Slouched but alert, fingers drumming.",
+            voice_description="Gravelly American accent, low pitch, measured pace.",
             personality_traits=["Determined", "Cynical", "Observant"],
-            speech_patterns={
-                "style": "Terse, clipped sentences",
-                "catchphrases": ["Everyone's guilty of something."],
-            },
         ),
         Character(
             character_id=char2_id,
@@ -105,22 +93,10 @@ def sample_characters() -> list[Character]:
             story_id=uuid.uuid4(),
             name="Sarah Chen",
             role="Antagonist",
-            visual_attributes={
-                "appearance": "Elegant woman in her 30s with sharp features and an unreadable expression",
-                "style": "Tailored black suit, pearl necklace",
-                "body_language": "Composed, minimal movement",
-            },
-            voice_attributes={
-                "tone": "sharp",
-                "accent": "British",
-                "pitch": "medium",
-                "pace": "fast",
-            },
+            visual_description="Elegant woman in her 30s with sharp features and an unreadable expression. "
+                "Tailored black suit, pearl necklace. Composed, minimal movement.",
+            voice_description="Sharp British accent, medium pitch, fast pace.",
             personality_traits=["Cunning", "Cold", "Intelligent"],
-            speech_patterns={
-                "style": "Precise, articulate",
-                "catchphrases": ["I'm not the villain in this story."],
-            },
         ),
     ]
 
@@ -573,12 +549,12 @@ class TestCharacterTokens:
         assert "trench" in token.lower() or "coat" in token.lower() or "slouched" in token.lower()
 
     def test_build_visual_token_minimal(self):
-        """Visual token should handle characters with no visual_attributes."""
+        """Visual token should handle characters with no visual_description."""
         character = Character(
             character_id=uuid.uuid4(),
             user_id=uuid.uuid4(),
             name="Ghost",
-            visual_attributes={},
+            visual_description=None,
         )
         token = _build_character_visual_token(character)
         assert "Ghost" in token
@@ -593,12 +569,12 @@ class TestCharacterTokens:
         assert "measured" in token.lower()
 
     def test_build_voice_token_minimal(self):
-        """Voice token should handle characters with no voice_attributes."""
+        """Voice token should handle characters with no voice_description."""
         character = Character(
             character_id=uuid.uuid4(),
             user_id=uuid.uuid4(),
             name="Silent Bob",
-            voice_attributes={},
+            voice_description=None,
         )
         token = _build_voice_performance_token(character)
         assert "Silent Bob" in token

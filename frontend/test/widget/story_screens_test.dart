@@ -51,8 +51,7 @@ class FakeStoryRepository implements StoryRepository {
     String premise = '',
     String? genre,
     String? audience,
-    String? dialogueStyle,
-    String modelSelection = 'Spotlight',
+    String modelSelection = 'spotlight',
     String aspectRatio = '9:16',
     String language = 'en',
   }) async {
@@ -91,7 +90,6 @@ class FakeStoryRepository implements StoryRepository {
     String? premise,
     String? genre,
     String? audience,
-    String? dialogueStyle,
     String? modelSelection,
     String? aspectRatio,
     String? language,
@@ -158,11 +156,10 @@ class FakeCharacterRepository implements CharacterRepository {
     required String name,
     String? storyId,
     String? role,
-    Map<String, dynamic>? visualAttributes,
-    Map<String, dynamic>? voiceAttributes,
+    String? visualDescription,
+    String? voiceDescription,
     List<String>? personalityTraits,
-    Map<String, dynamic>? speechPatterns,
-    List<dynamic>? relationships,
+    List<Map<String, dynamic>>? relationships,
     bool isCastMember = false,
   }) async {
     return Character(
@@ -194,11 +191,10 @@ class FakeCharacterRepository implements CharacterRepository {
     String characterId, {
     String? name,
     String? role,
-    Map<String, dynamic>? visualAttributes,
-    Map<String, dynamic>? voiceAttributes,
+    String? visualDescription,
+    String? voiceDescription,
     List<String>? personalityTraits,
-    Map<String, dynamic>? speechPatterns,
-    List<dynamic>? relationships,
+    List<Map<String, dynamic>>? relationships,
     bool? isCastMember,
   }) async {
     return Character(
@@ -616,7 +612,6 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Dialogue Style'), findsOneWidget);
       expect(find.text('AI Model'), findsOneWidget);
       expect(find.text('Aspect Ratio'), findsOneWidget);
       expect(find.text('Language'), findsOneWidget);
@@ -727,7 +722,6 @@ void main() {
         premise: 'A tale of two cities.',
         genre: 'Drama',
         audience: 'Adults',
-        dialogueStyle: 'dramatic',
         modelSelection: 'Spotlight',
         aspectRatio: '16:9',
         language: 'en',
