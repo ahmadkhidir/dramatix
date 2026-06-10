@@ -30,21 +30,6 @@ class UserPreferences(TypedDict, total=False):
 
 
 # ──────────────────────────────────────────────
-# Character
-# ──────────────────────────────────────────────
-
-
-class CharacterRelation(TypedDict):
-    """An entry in `characters.relationships` JSONB array."""
-
-    character_id: UUID
-    """UUID of the related character."""
-
-    description: NotRequired[str]
-    """Free-text description of the relationship dynamic (max 500 chars)."""
-
-
-# ──────────────────────────────────────────────
 # Scene
 # ──────────────────────────────────────────────
 

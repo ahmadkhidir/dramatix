@@ -273,7 +273,6 @@ class StoryService:
                     visual_description=orig_char.visual_description,
                     voice_description=orig_char.voice_description,
                     personality_traits=orig_char.personality_traits,
-                    relationships=orig_char.relationships,
                     is_cast_member=False,  # Copies are not library entries
                 )
             )

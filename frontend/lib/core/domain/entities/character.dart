@@ -90,7 +90,6 @@ class Character {
   final String? visualDescription;
   final String? voiceDescription;
   final List<String> personalityTraits;
-  final List<Map<String, dynamic>> relationships;
   final bool isCastMember;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -105,7 +104,6 @@ class Character {
     this.visualDescription,
     this.voiceDescription,
     this.personalityTraits = const [],
-    this.relationships = const [],
     this.isCastMember = false,
     required this.createdAt,
     required this.updatedAt,
@@ -133,10 +131,6 @@ class Character {
                   ?.map((e) => e.toString())
                   .toList() ??
               [],
-      relationships: (json['relationships'] as List<dynamic>?)
-              ?.map((e) => Map<String, dynamic>.from(e as Map))
-              .toList() ??
-          [],
       isCastMember: json['is_cast_member'] as bool? ?? false,
       createdAt: DateTime.parse(json['created_at'] as String),
       updatedAt: DateTime.parse(json['updated_at'] as String),
@@ -153,7 +147,6 @@ class Character {
         'visual_description': visualDescription,
         'voice_description': voiceDescription,
         'personality_traits': personalityTraits,
-        'relationships': relationships,
         'is_cast_member': isCastMember,
         'created_at': createdAt.toIso8601String(),
         'updated_at': updatedAt.toIso8601String(),
@@ -171,7 +164,6 @@ class Character {
     String? visualDescription,
     String? voiceDescription,
     List<String>? personalityTraits,
-    List<Map<String, dynamic>>? relationships,
     bool? isCastMember,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -186,7 +178,6 @@ class Character {
       visualDescription: visualDescription ?? this.visualDescription,
       voiceDescription: voiceDescription ?? this.voiceDescription,
       personalityTraits: personalityTraits ?? this.personalityTraits,
-      relationships: relationships ?? this.relationships,
       isCastMember: isCastMember ?? this.isCastMember,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,

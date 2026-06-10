@@ -35,6 +35,77 @@ class NewStoryScreen extends StatefulWidget {
   State<NewStoryScreen> createState() => _NewStoryScreenState();
 }
 
+/// A large tappable card for choosing a story creation path.
+class _PathCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String description;
+  final VoidCallback onTap;
+
+  const _PathCard({
+    required this.icon,
+    required this.title,
+    required this.description,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Card(
+      elevation: 1,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: AppColors.stageGold.withValues(alpha: 0.3),
+        ),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.stageGold.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, size: 32, color: AppColors.stageGold),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      description,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.sceneGray,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: AppColors.sceneGray),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _NewStoryScreenState extends State<NewStoryScreen> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
@@ -50,10 +121,13 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
   String? _coverFilePath; // Local file path from gallery/camera
   String? _coverImageUrl; // Remote URL (after upload or generation)
   bool _generatingCover = false;
-  String? _createdStoryId; // Set after story is auto-created for cover generation
+  String?
+      _createdStoryId; // Set after story is auto-created for cover generation
 
   bool _submitting = false;
   String? _error;
+  String?
+      _creationPath; // null = show choice, 'guided' = show form, 'ai' = navigate
 
   final _imagePicker = ImagePicker();
 
@@ -125,10 +199,11 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
       // Upload cover image if a local file was selected
       if (_coverFilePath != null && mounted) {
         try {
-          final updated = await context.read<StoryRepository>().uploadCoverImage(
-                story.storyId,
-                _coverFilePath!,
-              );
+          final updated =
+              await context.read<StoryRepository>().uploadCoverImage(
+                    story.storyId,
+                    _coverFilePath!,
+                  );
           _navigateToCharacterCreator(updated);
         } catch (_) {
           // Cover upload failed — proceed with the story anyway
@@ -152,8 +227,10 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('"${story.title}" created!')),
     );
-    context.goNamed('characterCreate',
-        pathParameters: {'storyId': story.storyId},);
+    context.goNamed(
+      'characterCreate',
+      pathParameters: {'storyId': story.storyId},
+    );
   }
 
   /// Pick a cover image from the device gallery.
@@ -258,9 +335,8 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
               ),
             ),
             clipBehavior: Clip.antiAlias,
-            child: hasCover
-                ? _buildCoverPreview()
-                : _buildCoverPlaceholder(theme),
+            child:
+                hasCover ? _buildCoverPreview() : _buildCoverPlaceholder(theme),
           ),
         ),
         const SizedBox(height: 8),
@@ -277,7 +353,8 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: _generatingCover ? null : _generateCoverForCurrentStory,
+                onPressed:
+                    _generatingCover ? null : _generateCoverForCurrentStory,
                 icon: _generatingCover
                     ? const SizedBox(
                         width: 16,
@@ -461,6 +538,63 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
     );
   }
 
+  Widget _buildPathSelection(ThemeData theme) {
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        const SizedBox(height: 16),
+        Text(
+          'How would you like to start?',
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Choose how to build your story',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: AppColors.sceneGray,
+          ),
+        ),
+        const SizedBox(height: 32),
+
+        // Guided Wizard card
+        _PathCard(
+          icon: Icons.construction,
+          title: 'Build Step by Step',
+          description: 'Set up your story step by step — define the premise, '
+              'cast characters, and write dialogue.',
+          onTap: () => setState(() => _creationPath = 'guided'),
+        ),
+        const SizedBox(height: 16),
+
+        // AI Generate Story card
+        _PathCard(
+          icon: Icons.auto_awesome,
+          title: 'Generate from Idea',
+          description: 'Tell us your story idea in your own words. '
+              'AI will shape it into characters, scenes, and dialogue. '
+              'You review and refine.',
+          onTap: () {
+            context.pushNamed('aiStoryInput');
+          },
+        ),
+        const SizedBox(height: 24),
+
+        // Start from template
+        Center(
+          child: TextButton.icon(
+            onPressed: () {
+              context.pushNamed('templateGallery');
+            },
+            icon: const Icon(Icons.auto_stories, size: 18),
+            label: const Text('Start from a Template'),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -472,179 +606,189 @@ class _NewStoryScreenState extends State<NewStoryScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('New Story'),
+          title: Text(_creationPath == 'guided' ? 'New Story' : 'New Story'),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
-            onPressed: _confirmBack,
+            onPressed: _creationPath != null
+                ? () => setState(() => _creationPath = null)
+                : _confirmBack,
           ),
         ),
-        body: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              // Title
-              TextFormField(
-                controller: _titleController,
-                decoration: const InputDecoration(
-                  labelText: 'Title',
-                  hintText: 'Give your story a name',
-                ),
-                textInputAction: TextInputAction.next,
-                validator: (v) => (v == null || v.trim().isEmpty)
-                    ? 'Title is required'
-                    : null,
-              ),
-              const SizedBox(height: 16),
-
-              // Premise
-              TextFormField(
-                controller: _premiseController,
-                decoration: const InputDecoration(
-                  labelText: 'Premise',
-                  hintText: 'What\'s your story about?',
-                  alignLabelWithHint: true,
-                ),
-                maxLines: 3,
-                textInputAction: TextInputAction.newline,
-              ),
-              const SizedBox(height: 20),
-
-              // Cover Image
-              Text('Cover Image', style: theme.textTheme.labelLarge),
-              const SizedBox(height: 4),
-              Text(
-                'A cover helps your story stand out.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: AppColors.sceneGray,
-                ),
-              ),
-              const SizedBox(height: 8),
-              _buildCoverImageField(theme),
-              const SizedBox(height: 20),
-
-              // Genre
-              Text('Genre', style: theme.textTheme.labelLarge),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: _genres.map((g) {
-                  final selected = _genre == g;
-                  return ChoiceChip(
-                    label: Text(g),
-                    selected: selected,
-                    onSelected: (_) => setState(() {
-                      _genre = selected ? '' : g;
-                    }),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 20),
-
-              // Audience
-              Text('Audience', style: theme.textTheme.labelLarge),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                children: _audiences.map((a) {
-                  final selected = _audience == a;
-                  return ChoiceChip(
-                    label: Text(a),
-                    selected: selected,
-                    onSelected: (_) => setState(() => _audience = a),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 20),
-
-              // Model selection
-              Text('AI Model', style: theme.textTheme.labelLarge),
-              const SizedBox(height: 8),
-              ModelChip(modelName: _modelSelection),
-              const SizedBox(height: 20),
-
-              // Aspect ratio
-              Text('Aspect Ratio', style: theme.textTheme.labelLarge),
-              const SizedBox(height: 8),
-              SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(
-                      value: '9:16',
-                      label: Text('9:16'),
-                      icon: Icon(Icons.stay_current_portrait, size: 16),),
-                  ButtonSegment(
-                      value: '16:9',
-                      label: Text('16:9'),
-                      icon: Icon(Icons.stay_current_landscape, size: 16),),
-                  ButtonSegment(
-                      value: '1:1',
-                      label: Text('1:1'),
-                      icon: Icon(Icons.crop_square, size: 16),),
-                ],
-                selected: {_aspectRatio},
-                onSelectionChanged: (selected) {
-                  final value = selected.first;
-                  // Free tier: only 9:16. Show upgrade prompt for others.
-                  if (value != '9:16') {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                            'Upgrade to Creator to unlock all aspect ratios.',),
+        body: _creationPath == null
+            ? _buildPathSelection(theme)
+            : Form(
+                key: _formKey,
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    // Title
+                    TextFormField(
+                      controller: _titleController,
+                      decoration: const InputDecoration(
+                        labelText: 'Title',
+                        hintText: 'Give your story a name',
                       ),
-                    );
-                    return;
-                  }
-                  setState(() => _aspectRatio = value);
-                },
-              ),
-              const SizedBox(height: 20),
+                      textInputAction: TextInputAction.next,
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Title is required'
+                          : null,
+                    ),
+                    const SizedBox(height: 16),
 
-              // Language
-              Text('Language', style: theme.textTheme.labelLarge),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                initialValue: _language,
-                items: _languages.entries.map((e) {
-                  return DropdownMenuItem(value: e.key, child: Text(e.value));
-                }).toList(),
-                onChanged: (v) {
-                  if (v != null) setState(() => _language = v);
-                },
-              ),
-              const SizedBox(height: 32),
+                    // Premise
+                    TextFormField(
+                      controller: _premiseController,
+                      decoration: const InputDecoration(
+                        labelText: 'Premise',
+                        hintText: 'What\'s your story about?',
+                        alignLabelWithHint: true,
+                      ),
+                      maxLines: 3,
+                      textInputAction: TextInputAction.newline,
+                    ),
+                    const SizedBox(height: 20),
 
-              // Error
-              if (_error != null) ...[
-                Text(
-                  _error!,
-                  style: const TextStyle(color: AppColors.errorRed),
-                  textAlign: TextAlign.center,
+                    // Cover Image
+                    Text('Cover Image', style: theme.textTheme.labelLarge),
+                    const SizedBox(height: 4),
+                    Text(
+                      'A cover helps your story stand out.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.sceneGray,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    _buildCoverImageField(theme),
+                    const SizedBox(height: 20),
+
+                    // Genre
+                    Text('Genre', style: theme.textTheme.labelLarge),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _genres.map((g) {
+                        final selected = _genre == g;
+                        return ChoiceChip(
+                          label: Text(g),
+                          selected: selected,
+                          onSelected: (_) => setState(() {
+                            _genre = selected ? '' : g;
+                          }),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Audience
+                    Text('Audience', style: theme.textTheme.labelLarge),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      children: _audiences.map((a) {
+                        final selected = _audience == a;
+                        return ChoiceChip(
+                          label: Text(a),
+                          selected: selected,
+                          onSelected: (_) => setState(() => _audience = a),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Model selection
+                    Text('AI Model', style: theme.textTheme.labelLarge),
+                    const SizedBox(height: 8),
+                    ModelChip(modelName: _modelSelection),
+                    const SizedBox(height: 20),
+
+                    // Aspect ratio
+                    Text('Aspect Ratio', style: theme.textTheme.labelLarge),
+                    const SizedBox(height: 8),
+                    SegmentedButton<String>(
+                      segments: const [
+                        ButtonSegment(
+                          value: '9:16',
+                          label: Text('9:16'),
+                          icon: Icon(Icons.stay_current_portrait, size: 16),
+                        ),
+                        ButtonSegment(
+                          value: '16:9',
+                          label: Text('16:9'),
+                          icon: Icon(Icons.stay_current_landscape, size: 16),
+                        ),
+                        ButtonSegment(
+                          value: '1:1',
+                          label: Text('1:1'),
+                          icon: Icon(Icons.crop_square, size: 16),
+                        ),
+                      ],
+                      selected: {_aspectRatio},
+                      onSelectionChanged: (selected) {
+                        final value = selected.first;
+                        // Free tier: only 9:16. Show upgrade prompt for others.
+                        if (value != '9:16') {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Upgrade to Creator to unlock all aspect ratios.',
+                              ),
+                            ),
+                          );
+                          return;
+                        }
+                        setState(() => _aspectRatio = value);
+                      },
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Language
+                    Text('Language', style: theme.textTheme.labelLarge),
+                    const SizedBox(height: 8),
+                    DropdownButtonFormField<String>(
+                      initialValue: _language,
+                      items: _languages.entries.map((e) {
+                        return DropdownMenuItem(
+                            value: e.key, child: Text(e.value));
+                      }).toList(),
+                      onChanged: (v) {
+                        if (v != null) setState(() => _language = v);
+                      },
+                    ),
+                    const SizedBox(height: 32),
+
+                    // Error
+                    if (_error != null) ...[
+                      Text(
+                        _error!,
+                        style: const TextStyle(color: AppColors.errorRed),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+
+                    // Submit
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: _submitting ? null : _handleSubmit,
+                        icon: _submitting
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.arrow_forward),
+                        label:
+                            Text(_submitting ? 'Creating...' : 'Create Story'),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-              ],
-
-              // Submit
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: _submitting ? null : _handleSubmit,
-                  icon: _submitting
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(Icons.arrow_forward),
-                  label: Text(_submitting ? 'Creating...' : 'Create Story'),
-                ),
               ),
-            ],
-          ),
-        ),
       ),
     );
   }

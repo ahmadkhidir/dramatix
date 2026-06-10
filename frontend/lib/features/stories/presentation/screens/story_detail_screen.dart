@@ -12,7 +12,6 @@
 /// See docs/Dramatix/screens.md#15-story-detail.
 library;
 
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -20,11 +19,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:dramatix/core/domain/entities/character.dart';
+import 'package:dramatix/core/domain/entities/character_relationship.dart';
 import 'package:dramatix/core/domain/entities/scene.dart';
 import 'package:dramatix/core/domain/entities/story.dart';
 import 'package:dramatix/core/network/api_client.dart';
 import 'package:dramatix/core/theme/app_colors.dart';
 import 'package:dramatix/features/characters/data/repositories/character_repository.dart';
+import 'package:dramatix/features/relationships/data/repositories/character_relationship_repository.dart';
 import 'package:dramatix/features/scenes/data/repositories/scene_repository.dart';
 import 'package:dramatix/features/stories/data/repositories/story_repository.dart';
 import 'package:dramatix/core/widgets/character_card.dart';
@@ -52,9 +53,6 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
   bool _castLoading = true;
   String? _castError;
 
-  // AI character generation state
-  bool _generatingCharacters = false;
-
   // Cover image
   bool _generatingCover = false;
 
@@ -62,6 +60,10 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
   List<Scene> _scenes = [];
   bool _scenesLoading = true;
   String? _scenesError;
+
+  // Story's relationships
+  List<CharacterRelationship> _relationships = [];
+  bool _relationshipsLoading = true;
 
   final _imagePicker = ImagePicker();
 
@@ -71,6 +73,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
     _fetchStory();
     _fetchCast();
     _fetchScenes();
+    _fetchRelationships();
   }
 
   Future<void> _fetchCast() async {
@@ -118,40 +121,21 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
     }
   }
 
-  /// AI-generate characters for this story from the premise.
-  Future<void> _generateCharacters() async {
-    if (_generatingCharacters || _story == null) return;
-
-    setState(() {
-      _generatingCharacters = true;
-      _castError = null;
-    });
-
+  Future<void> _fetchRelationships() async {
     try {
-      final repo = context.read<CharacterRepository>();
-      final generated = await repo.generateCharacters(
-        storyId: widget.storyId,
-        count: 2,
-      );
-
-      if (!mounted) return;
-
-      setState(() {
-        _cast.addAll(generated);
-        _generatingCharacters = false;
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Generated ${generated.length} character(s)!'),
-        ),
-      );
+      final rels = await context
+          .read<CharacterRelationshipRepository>()
+          .listByStory(widget.storyId);
+      if (mounted) {
+        setState(() {
+          _relationships = rels;
+          _relationshipsLoading = false;
+        });
+      }
     } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _generatingCharacters = false;
-        _castError = 'Character generation failed. $e';
-      });
+      if (mounted) {
+        setState(() => _relationshipsLoading = false);
+      }
     }
   }
 
@@ -407,7 +391,8 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.edit, size: 14, color: AppColors.scriptWhite),
+                    const Icon(Icons.edit,
+                        size: 14, color: AppColors.scriptWhite),
                     const SizedBox(width: 4),
                     Text(
                       'Change',
@@ -465,6 +450,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
     final isDraft = story.status == StoryStatus.draft;
     final isReady = story.status == StoryStatus.completed;
     final isFailed = story.status == StoryStatus.failed;
+
     /// Show editing actions for all statuses except completed.
     final canEdit = !isReady;
 
@@ -496,7 +482,10 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                     onPressed: _generatingCover ? null : _showCoverOptions,
                     icon: const Icon(Icons.add_a_photo, size: 18),
                     label: Text(
-                        _story?.coverImageUrl != null ? 'Change Cover' : 'Add Cover',),
+                      _story?.coverImageUrl != null
+                          ? 'Change Cover'
+                          : 'Add Cover',
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -510,7 +499,8 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.auto_awesome, size: 18),
-                    label: Text(_generatingCover ? 'Generating...' : 'Generate'),
+                    label:
+                        Text(_generatingCover ? 'Generating...' : 'Generate'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.stageGold,
                     ),
@@ -565,17 +555,24 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                   avatar: const Icon(Icons.people, size: 16),
                   label: const Text('Cast Characters'),
                   onPressed: () {
-                    context.pushNamed('characterCreate',
-                        pathParameters: {'storyId': widget.storyId},);
+                    context.pushNamed(
+                      'characterCreate',
+                      pathParameters: {'storyId': widget.storyId},
+                    );
                   },
                 ),
-                ActionChip(
-                  avatar: const Icon(Icons.auto_awesome, size: 16),
-                  label: Text(_generatingCharacters
-                      ? 'Generating...'
-                      : 'Generate Cast',),
-                  onPressed: _generatingCharacters ? null : _generateCharacters,
-                ),
+                // Map Relationships — enabled when 2+ characters
+                if (_cast.length >= 2)
+                  ActionChip(
+                    avatar: const Icon(Icons.alt_route, size: 16),
+                    label: const Text('Map Relationships'),
+                    onPressed: () {
+                      context.pushNamed(
+                        'relationshipMapper',
+                        pathParameters: {'storyId': widget.storyId},
+                      );
+                    },
+                  ),
               ],
               if (isReady) ...[
                 ActionChip(
@@ -681,8 +678,10 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
             title: 'Cast',
             action: _cast.isNotEmpty ? 'Edit' : null,
             onAction: _cast.isNotEmpty
-                ? () => context.pushNamed('characterCreate',
-                    pathParameters: {'storyId': widget.storyId},)
+                ? () => context.pushNamed(
+                      'characterCreate',
+                      pathParameters: {'storyId': widget.storyId},
+                    )
                 : null,
           ),
           const SizedBox(height: 8),
@@ -740,8 +739,11 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                 child: Center(
                   child: Column(
                     children: [
-                      const Icon(Icons.people_outline,
-                          size: 32, color: AppColors.sceneGray,),
+                      const Icon(
+                        Icons.people_outline,
+                        size: 32,
+                        color: AppColors.sceneGray,
+                      ),
                       const SizedBox(height: 8),
                       Text(
                         'No characters yet',
@@ -752,32 +754,14 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                       if (canEdit) ...[
                         const SizedBox(height: 12),
                         OutlinedButton.icon(
-                          onPressed: () => context
-                              .pushNamed('characterCreate', pathParameters: {
-                            'storyId': widget.storyId,
-                          },),
+                          onPressed: () => context.pushNamed(
+                            'characterCreate',
+                            pathParameters: {
+                              'storyId': widget.storyId,
+                            },
+                          ),
                           icon: const Icon(Icons.person_add, size: 18),
                           label: const Text('Cast Characters'),
-                        ),
-                        const SizedBox(height: 8),
-                        OutlinedButton.icon(
-                          onPressed: _generatingCharacters
-                              ? null
-                              : _generateCharacters,
-                          icon: _generatingCharacters
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child:
-                                      CircularProgressIndicator(strokeWidth: 2),
-                                )
-                              : const Icon(Icons.auto_awesome, size: 18),
-                          label: Text(_generatingCharacters
-                              ? 'Generating...'
-                              : 'Generate Characters',),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.stageGold,
-                          ),
                         ),
                       ],
                     ],
@@ -788,13 +772,87 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
 
           const SizedBox(height: 16),
 
+          // Relationships section
+          _SectionHeader(
+            title: 'Relationships',
+            action: _cast.length >= 2 ? 'Map' : null,
+            onAction: _cast.length >= 2
+                ? () => context.pushNamed(
+                      'relationshipMapper',
+                      pathParameters: {'storyId': widget.storyId},
+                    )
+                : null,
+          ),
+          const SizedBox(height: 8),
+          if (_relationshipsLoading)
+            const Padding(
+              padding: EdgeInsets.only(left: 16, bottom: 8),
+              child: SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            )
+          else if (_cast.length < 2)
+            const Padding(
+              padding: EdgeInsets.only(left: 16, bottom: 8),
+              child: Text('Add more characters to define relationships.'),
+            )
+          else if (_relationships.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(left: 16, bottom: 8),
+              child: Text('No relationships defined yet.'),
+            )
+          else
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: ListView(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                children: () {
+                  final tiles = _relationships.map((rel) {
+                    final fromName = _cast
+                            .where((c) => c.characterId == rel.fromCharacterId)
+                            .firstOrNull
+                            ?.name ??
+                        rel.fromCharacterId;
+                    final toName = _cast
+                            .where((c) => c.characterId == rel.toCharacterId)
+                            .firstOrNull
+                            ?.name ??
+                        rel.toCharacterId;
+                    return ListTile(
+                      title: Text(
+                        '$fromName → $toName',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      subtitle: Text(rel.description),
+                    );
+                  }).toList();
+
+                  final children = <Widget>[];
+                  for (var i = 0; i < tiles.length; i++) {
+                    children.add(tiles[i]);
+                    if (i < tiles.length - 1) {
+                      children.add(
+                          const Divider(height: 1, indent: 16, endIndent: 16));
+                    }
+                  }
+                  return children;
+                }(),
+              ),
+            ),
+          const SizedBox(height: 16),
+
           // Scenes section
           _SectionHeader(
             title: 'Scenes',
             action: canEdit ? 'Studio' : null,
             onAction: canEdit
-                ? () => context.pushNamed('sceneStudio',
-                    pathParameters: {'storyId': widget.storyId},)
+                ? () => context.pushNamed(
+                      'sceneStudio',
+                      pathParameters: {'storyId': widget.storyId},
+                    )
                 : null,
           ),
           const SizedBox(height: 8),
@@ -835,7 +893,8 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                 showDragHandle: false,
                 showDeleteButton: false,
                 onTap: () {
-                  context.pushNamed('sceneStudio',
+                  context.pushNamed(
+                    'sceneStudio',
                     pathParameters: {'storyId': widget.storyId},
                     queryParameters: {'sceneId': _scenes[i].sceneId},
                   );
@@ -848,8 +907,11 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                 child: Center(
                   child: Column(
                     children: [
-                      const Icon(Icons.movie_filter_outlined,
-                          size: 32, color: AppColors.sceneGray,),
+                      const Icon(
+                        Icons.movie_filter_outlined,
+                        size: 32,
+                        color: AppColors.sceneGray,
+                      ),
                       const SizedBox(height: 8),
                       Text(
                         'No scenes defined',
@@ -860,10 +922,14 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                       if (canEdit) ...[
                         const SizedBox(height: 12),
                         OutlinedButton.icon(
-                          onPressed: () => context.pushNamed('sceneStudio',
-                              pathParameters: {'storyId': widget.storyId},),
-                          icon: const Icon(Icons.movie_creation_outlined,
-                              size: 18,),
+                          onPressed: () => context.pushNamed(
+                            'sceneStudio',
+                            pathParameters: {'storyId': widget.storyId},
+                          ),
+                          icon: const Icon(
+                            Icons.movie_creation_outlined,
+                            size: 18,
+                          ),
                           label: const Text('Open Scene Studio'),
                         ),
                       ],

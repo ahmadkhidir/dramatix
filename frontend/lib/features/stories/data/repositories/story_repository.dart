@@ -163,6 +163,21 @@ class StoryRepository {
     );
     return Story.fromJson(data);
   }
+
+  /// AI batch generate a complete story structure from free-form text.
+  ///
+  /// Accepts free-form natural language story description, AI parses it
+  /// into structured data (story, characters, relationships, scenes with
+  /// dialogue). No media is generated.
+  ///
+  /// Returns the raw JSON map with the full generated story structure.
+  Future<Map<String, dynamic>> aiGenerate(String text) async {
+    final data = await _client.post(
+      '/api/v1/stories/ai-generate',
+      body: {'text': text},
+    );
+    return data;
+  }
 }
 
 /// Paginated story list result.

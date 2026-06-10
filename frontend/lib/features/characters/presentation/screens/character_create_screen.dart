@@ -9,6 +9,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:dramatix/core/domain/entities/character.dart';
@@ -94,11 +95,8 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
   final _nameController = TextEditingController();
   final _visualDescController = TextEditingController();
   final _voiceDescController = TextEditingController();
-  final _relDescCtrl = TextEditingController();
-  String? _relCharId;
   String? _selectedRole;
   Set<String> _selectedTraits = {};
-  List<Map<String, dynamic>> _relationships = [];
   bool _saveToCastLibrary = false;
 
   /// Whether AI character generation is in progress.
@@ -128,7 +126,6 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
     _nameController.dispose();
     _visualDescController.dispose();
     _voiceDescController.dispose();
-    _relDescCtrl.dispose();
     super.dispose();
   }
 
@@ -200,7 +197,6 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
     _selectedTraits = Set<String>.from(c.personalityTraits);
     _visualDescController.text = c.visualDescription ?? '';
     _voiceDescController.text = c.voiceDescription ?? '';
-    _relationships = List<Map<String, dynamic>>.from(c.relationships);
     _saveToCastLibrary = c.isCastMember;
   }
 
@@ -219,7 +215,6 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
           ? null
           : _voiceDescController.text.trim(),
       personalityTraits: _selectedTraits.toList(),
-      relationships: List<Map<String, dynamic>>.from(_relationships),
       isCastMember: _saveToCastLibrary,
     );
   }
@@ -387,7 +382,6 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
         visualDescription: source.visualDescription,
         voiceDescription: source.voiceDescription,
         personalityTraits: List<String>.from(source.personalityTraits),
-        relationships: List<Map<String, dynamic>>.from(source.relationships),
         isCastMember: false,
       );
 
@@ -553,7 +547,6 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
           visualDescription: character.visualDescription,
           voiceDescription: character.voiceDescription,
           personalityTraits: character.personalityTraits,
-          relationships: character.relationships,
           isCastMember: character.isCastMember,
         );
         // Replace the local draft with the persisted character
@@ -567,7 +560,6 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
           visualDescription: character.visualDescription,
           voiceDescription: character.voiceDescription,
           personalityTraits: character.personalityTraits,
-          relationships: character.relationships,
           isCastMember: character.isCastMember,
         );
       }
@@ -606,9 +598,6 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
     _voiceDescController.clear();
     _selectedRole = null;
     _selectedTraits = {};
-    _relationships = [];
-    _relCharId = null;
-    _relDescCtrl.clear();
     _saveToCastLibrary = false;
     _draftIds.clear();
     _localIdCounter = 0;
@@ -866,249 +855,6 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
   /// Build the list of existing relationship entries with delete buttons.
   /// Each entry shows the related character (with inline picker if the ID
   /// doesn't match any current character) and the relationship description.
-  List<Widget> _buildRelationshipList() {
-    if (_relationships.isEmpty) return [];
-
-    // Build character picker options once (exclude current character)
-    final currentId = _selectedIndex != null &&
-            _selectedIndex! < _characters.length
-        ? _characters[_selectedIndex!].characterId
-        : null;
-    final pickerOptions = _characters
-        .where((c) => c.characterId != currentId)
-        .map((c) => DropdownMenuItem(
-              value: c.characterId,
-              child: Text(c.name, style: const TextStyle(fontSize: 13)),
-            ))
-        .toList();
-
-    return _relationships.asMap().entries.map((entry) {
-      final i = entry.key;
-      final rel = entry.value;
-      final charId = rel['character_id'] as String? ?? '';
-      final desc = rel['description'] as String? ?? '';
-
-      // Try to find the character by ID first, then by name as fallback
-      var relatedChar = _characters.cast<Character?>().firstWhere(
-            (c) => c?.characterId == charId,
-            orElse: () => null,
-          );
-      var charName = relatedChar?.name;
-      final idIsValid = charName != null;
-
-      // If ID lookup failed, try to find by name match
-      if (!idIsValid && charId.isNotEmpty) {
-        relatedChar = _characters.cast<Character?>().firstWhere(
-              (c) => c?.name == charId,
-              orElse: () => null,
-            );
-        charName = relatedChar?.name;
-      }
-
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.backstageBlack.withValues(alpha: 0.03),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: idIsValid
-                        ? AppColors.sceneGray.withValues(alpha: 0.3)
-                        : AppColors.warningAmber.withValues(alpha: 0.5),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Character picker or name display
-                    if (idIsValid)
-                      Text(
-                        charName!,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                        ),
-                      )
-                    else ...[
-                      // Show the unmatched character name so the user
-                      // knows which character this relationship is for
-                      Text(
-                        charId.isNotEmpty ? charId : '(unknown)',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                          color: AppColors.warningAmber,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      DropdownButtonFormField<String>(
-                        initialValue: null,
-                        decoration: const InputDecoration(
-                          labelText: 'Select character',
-                          border: OutlineInputBorder(),
-                          contentPadding: EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          isDense: true,
-                        ),
-                        isExpanded: true,
-                        items: pickerOptions,
-                        onChanged: (v) async {
-                          if (v != null) {
-                            setState(() {
-                              _relationships[i] = {
-                                'character_id': v,
-                                'description': desc,
-                              };
-                            });
-                            // Persist immediately — _saveCurrentCharacter
-                            // calls _saveCurrentToCharacter internally
-                            await _saveCurrentCharacter();
-                          }
-                        },
-                      ),
-                    ],
-                    if (desc.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        desc,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.sceneGray,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 4),
-            IconButton(
-              icon: const Icon(Icons.close, size: 18),
-              color: AppColors.errorRed,
-              onPressed: () {
-                setState(() => _relationships.removeAt(i));
-              },
-              visualDensity: VisualDensity.compact,
-            ),
-          ],
-        ),
-      );
-    }).toList();
-  }
-
-  /// Build the add-relationship form with character picker and description.
-  Widget _buildAddRelationshipForm(ThemeData theme) {
-    // Filter out the currently selected character from the picker list
-    final currentId = _selectedIndex != null &&
-            _selectedIndex! < _characters.length
-        ? _characters[_selectedIndex!].characterId
-        : null;
-    final availableChars = <Character>[];
-    final alreadyRelatedIds =
-        _relationships.map((r) => r['character_id'] as String?).toSet();
-
-    for (var i = 0; i < _characters.length; i++) {
-      final c = _characters[i];
-      if (c.characterId != currentId &&
-          !alreadyRelatedIds.contains(c.characterId)) {
-        availableChars.add(c);
-      }
-    }
-
-    // If no characters available to relate to, show a message
-    if (availableChars.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 4),
-        child: Text(
-          _characters.length <= 1
-              ? 'Add another character to create relationships.'
-              : 'All characters are already related.',
-          style: TextStyle(
-            fontSize: 12,
-            color: AppColors.sceneGray,
-            fontStyle: FontStyle.italic,
-          ),
-        ),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Character picker row
-        Row(
-          children: [
-            Expanded(
-              child: DropdownButtonFormField<String>(
-                initialValue: _relCharId,
-                decoration: const InputDecoration(
-                  labelText: 'Related Character',
-                  border: OutlineInputBorder(),
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  isDense: true,
-                ),
-                items: availableChars.map((c) {
-                  return DropdownMenuItem(
-                    value: c.characterId,
-                    child: Text(
-                      c.name,
-                      style: const TextStyle(fontSize: 14),
-                    ),
-                  );
-                }).toList(),
-                onChanged: (v) => setState(() => _relCharId = v),
-              ),
-            ),
-            const SizedBox(width: 8),
-            FilledButton.tonalIcon(
-              onPressed: _relCharId != null &&
-                      _relDescCtrl.text.trim().isNotEmpty
-                  ? () {
-                      setState(() {
-                        _relationships.add({
-                          'character_id': _relCharId,
-                          'description': _relDescCtrl.text.trim(),
-                        });
-                      });
-                      _relDescCtrl.clear();
-                      setState(() => _relCharId = null);
-                    }
-                  : null,
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        // Description field
-        TextField(
-          controller: _relDescCtrl,
-          decoration: const InputDecoration(
-            hintText:
-                'How they relate (e.g. "old rival", "secret ally")...',
-            border: OutlineInputBorder(),
-            contentPadding: EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 8,
-            ),
-            isDense: true,
-          ),
-          maxLines: 1,
-        ),
-      ],
-    );
-  }
-
   // -----------------------------------------------------------------------
   // Build
   // -----------------------------------------------------------------------
@@ -1503,17 +1249,50 @@ class _CharacterCreateScreenState extends State<CharacterCreateScreen> {
           ),
           const SizedBox(height: 20),
 
-          // ── Relationships ──────────────────────────────────
-          Text('Relationships', style: theme.textTheme.labelLarge),
-          const SizedBox(height: 8),
-
-          // Existing relationships
-          ..._buildRelationshipList(),
-          const SizedBox(height: 8),
-
-          // Add relationship form
-          _buildAddRelationshipForm(theme),
-          const SizedBox(height: 20),
+          // ── Map Relationships prompt ───────────────────────
+          // Relationships are handled separately in the Relationship Mapper
+          if (widget.storyId != null &&
+              _characters.where((c) => !_draftIds.contains(c.characterId)).length >= 2)
+            Card(
+              color: AppColors.stageGold.withValues(alpha: 0.08),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Characters created?',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Now define how they relate to each other.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: AppColors.sceneGray,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed: () {
+                        context.pushNamed('relationshipMapper',
+                          pathParameters: {'storyId': widget.storyId!},
+                        );
+                      },
+                      icon: const Icon(Icons.alt_route, size: 18),
+                      label: const Text('Map Relationships'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          const SizedBox(height: 16),
 
           // ── Cast Library toggle ────────────────────────────
           SwitchListTile(

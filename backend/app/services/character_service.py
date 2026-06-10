@@ -60,7 +60,6 @@ class CharacterService:
         visual_description: Optional[str] = None,
         voice_description: Optional[str] = None,
         personality_traits: Optional[list] = None,
-        relationships: Optional[list] = None,
         is_cast_member: bool = False,
     ) -> Character:
         """Create a new character.
@@ -75,7 +74,6 @@ class CharacterService:
             visual_description: Appearance details.
             voice_description: Voice profile.
             personality_traits: Trait label list.
-            relationships: Character relationship info.
             is_cast_member: Whether saved to the reusable cast library.
 
         Returns:
@@ -101,7 +99,6 @@ class CharacterService:
             visual_description=visual_description,
             voice_description=voice_description,
             personality_traits=personality_traits or [],
-            relationships=relationships or [],
             is_cast_member=is_cast_member,
         )
         self.session.add(character)
@@ -362,13 +359,6 @@ class CharacterService:
                 visual_description=char_def.get("visual_description", ""),
                 voice_description=char_def.get("voice_description", ""),
                 personality_traits=char_def.get("personality_traits", []),
-                relationships=[
-                    {
-                        "character_id": r.get("character") or r.get("character_id", ""),
-                        "description": r.get("description", ""),
-                    }
-                    for r in char_def.get("relationships", [])
-                ],
                 is_cast_member=False,
             )
             self.session.add(character)
@@ -413,10 +403,8 @@ class CharacterService:
             f"- voice_description: A detailed string describing voice quality "
             f"(e.g., warm, sharp, soft, booming, raspy, melodic), accent, "
             f"pitch, and pace\n"
-            f"- personality_traits: An array of 3-5 single-word traits "
-            f"(e.g., Confident, Sarcastic, Nurturing, Cunning, Impulsive)\n"
-            f"- relationships: An array of objects, each with character (name of "
-            f"the other character) and description (how they relate)\n\n"
+            f"        - personality_traits: An array of 3-5 single-word traits "
+            f"(e.g., Confident, Sarcastic, Nurturing, Cunning, Impulsive)\n\n"
             f"Make characters distinct from each other — varied appearances, "
             f"contrasting personalities, complementary roles.\n\n"
             f"Format your response as a JSON array of character objects. "
@@ -427,9 +415,7 @@ class CharacterService:
             f'practical boots. Measured movements, intense eye contact.", '
             f'"voice_description": "Sharp American accent, medium pitch, fast-paced.", '
             f'"personality_traits": ["Confident", "Sarcastic", "Impulsive", '
-            f'"Cunning"], '
-            f'"relationships": [{{"character": "Leo", '
-            f'"description": "Reluctant partner, grudging respect"}}]}}]\n\n'
+            f'"Cunning"]}}]\n\n'
             f"Return ONLY the JSON array, no other text."
         )
 

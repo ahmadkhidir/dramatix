@@ -25,7 +25,6 @@ class CharacterRepository {
     String? visualDescription,
     String? voiceDescription,
     List<String>? personalityTraits,
-    List<Map<String, dynamic>>? relationships,
     bool isCastMember = false,
   }) async {
     final body = <String, dynamic>{
@@ -35,7 +34,6 @@ class CharacterRepository {
       if (visualDescription != null) 'visual_description': visualDescription,
       if (voiceDescription != null) 'voice_description': voiceDescription,
       if (personalityTraits != null) 'personality_traits': personalityTraits,
-      if (relationships != null) 'relationships': relationships,
       'is_cast_member': isCastMember,
     };
     final data = await _client.post('/characters', body: body);

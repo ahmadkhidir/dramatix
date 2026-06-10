@@ -10,11 +10,13 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from mangum import Mangum
 
+from app.api.v1.ai_generate import router as ai_generate_router
 from app.api.v1.characters import router as characters_router
 from app.api.v1.dashboard import router as dashboard_router
 from app.api.v1.generation import router as generation_router
 from app.api.v1.health import router as health_router
 from app.api.v1.prompts import router as prompts_router
+from app.api.v1.relationships import router as relationships_router
 from app.api.v1.scenes import router as scenes_router
 from app.api.v1.stories import router as stories_router
 from app.api.v1.users import router as users_router
@@ -62,8 +64,12 @@ def create_app() -> FastAPI:
     app.include_router(characters_router, prefix="/api/v1", tags=["characters"])
     app.include_router(dashboard_router, prefix="/api/v1", tags=["dashboard"])
     app.include_router(scenes_router, prefix="/api/v1", tags=["scenes"])
+    app.include_router(relationships_router, prefix="/api/v1", tags=["relationships"])
     app.include_router(prompts_router, prefix="/api/v1", tags=["prompts"])
     app.include_router(generation_router, prefix="/api/v1", tags=["generation"])
+
+    # AI batch generation (no prefix — paths are fully specified as /api/v1/stories/ai-generate)
+    app.include_router(ai_generate_router, tags=["ai_generate"])
 
     # WebSocket router (no API prefix — direct at /ws)
     app.include_router(ws_router, tags=["websocket"])

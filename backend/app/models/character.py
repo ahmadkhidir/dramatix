@@ -15,8 +15,6 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.types import JSON
 from sqlmodel import Field, SQLModel
 
-from app.models.types import CharacterRelation
-
 
 class Character(SQLModel, table=True):
     """A character profile with visual, voice, and personality attributes."""
@@ -63,11 +61,6 @@ class Character(SQLModel, table=True):
         default_factory=list,
         sa_column=Column(JSON, default=list, server_default=sa.text("'[]'::jsonb")),
         description="Key personality trait labels",
-    )
-    relationships: list[CharacterRelation] = Field(
-        default_factory=list,
-        sa_column=Column(JSON, default=list, server_default=sa.text("'[]'::jsonb")),
-        description="How this character relates to others in the story",
     )
     is_cast_member: bool = Field(
         default=False,

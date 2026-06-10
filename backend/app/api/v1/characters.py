@@ -56,7 +56,6 @@ class CharacterCreateRequest(BaseModel):
     visual_description: Optional[str] = Field(default=None)
     voice_description: Optional[str] = Field(default=None)
     personality_traits: Optional[list] = Field(default=None)
-    relationships: Optional[list] = Field(default=None)
     is_cast_member: bool = Field(
         default=False, description="Save to reusable cast library"
     )
@@ -70,7 +69,6 @@ class CharacterUpdateRequest(BaseModel):
     visual_description: Optional[str] = None
     voice_description: Optional[str] = None
     personality_traits: Optional[list] = None
-    relationships: Optional[list] = None
     is_cast_member: Optional[bool] = None
 
 
@@ -96,7 +94,6 @@ class CharacterResponse(BaseModel):
     visual_description: Optional[str] = None
     voice_description: Optional[str] = None
     personality_traits: list = Field(default_factory=list)
-    relationships: list = Field(default_factory=list)
     is_cast_member: bool = False
     created_at: datetime
     updated_at: datetime
@@ -114,7 +111,6 @@ class CharacterResponse(BaseModel):
             visual_description=character.visual_description,
             voice_description=character.voice_description,
             personality_traits=character.personality_traits,
-            relationships=character.relationships,
             is_cast_member=character.is_cast_member,
             created_at=character.created_at,
             updated_at=character.updated_at,
@@ -275,7 +271,6 @@ async def create_character(
             visual_description=body.visual_description,
             voice_description=body.voice_description,
             personality_traits=body.personality_traits,
-            relationships=body.relationships,
             is_cast_member=body.is_cast_member,
         )
     except ValueError as e:

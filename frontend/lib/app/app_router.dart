@@ -19,10 +19,13 @@ import 'package:go_router/go_router.dart';
 
 import 'package:dramatix/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dramatix/features/auth/presentation/bloc/auth_state.dart';
+import 'package:dramatix/features/ai_generate/presentation/screens/ai_story_input_screen.dart';
+import 'package:dramatix/features/ai_generate/presentation/screens/ai_story_review_screen.dart';
 import 'package:dramatix/features/auth/presentation/screens/app_shell.dart';
 import 'package:dramatix/features/characters/presentation/screens/cast_library_screen.dart';
 import 'package:dramatix/features/characters/presentation/screens/character_create_screen.dart';
 import 'package:dramatix/features/characters/presentation/screens/character_detail_screen.dart';
+import 'package:dramatix/features/relationships/presentation/screens/relationship_mapper_screen.dart';
 import 'package:dramatix/features/stories/presentation/screens/dashboard_screen.dart';
 import 'package:dramatix/features/stories/presentation/screens/my_stories_screen.dart';
 import 'package:dramatix/features/stories/presentation/screens/new_story_screen.dart';
@@ -198,6 +201,25 @@ class AppRouter {
                 },
               );
             },
+          ),
+        ),
+        GoRoute(
+          path: '/story/ai-input',
+          name: 'aiStoryInput',
+          builder: (context, state) => const AiStoryInputScreen(),
+        ),
+        GoRoute(
+          path: '/story/ai-review',
+          name: 'aiStoryReview',
+          builder: (context, state) => AiStoryReviewScreen(
+            data: state.extra as Map<String, dynamic>,
+          ),
+        ),
+        GoRoute(
+          path: '/story/:storyId/relationships',
+          name: 'relationshipMapper',
+          builder: (context, state) => RelationshipMapperScreen(
+            storyId: state.pathParameters['storyId']!,
           ),
         ),
         GoRoute(

@@ -13,8 +13,9 @@ import 'package:dramatix/features/auth/data/repositories/auth_repository.dart';
 import 'package:dramatix/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dramatix/features/auth/presentation/bloc/auth_state.dart';
 import 'package:dramatix/features/characters/data/repositories/character_repository.dart';
-import 'package:dramatix/features/profile/data/repositories/user_repository.dart';
 import 'package:dramatix/features/prompts/data/repositories/prompt_repository.dart';
+import 'package:dramatix/features/relationships/data/repositories/character_relationship_repository.dart';
+import 'package:dramatix/features/profile/data/repositories/user_repository.dart';
 import 'package:dramatix/features/scenes/data/repositories/scene_repository.dart';
 import 'package:dramatix/features/stories/data/repositories/story_repository.dart';
 
@@ -56,6 +57,10 @@ class DramatixApp extends StatelessWidget {
                     ),
                     RepositoryProvider<PromptRepository>(
                       create: (_) => PromptRepository(apiClient: apiClient),
+                    ),
+                    RepositoryProvider<CharacterRelationshipRepository>(
+                      create: (_) =>
+                          CharacterRelationshipRepository(apiClient: apiClient),
                     ),
                     RepositoryProvider<UserRepository>(
                       create: (_) => UserRepository(apiClient: apiClient),

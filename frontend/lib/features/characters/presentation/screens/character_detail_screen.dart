@@ -254,23 +254,23 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
           ],
 
           // ── Relationships ─────────────────────────────────────
-          if (c.relationships.isNotEmpty) ...[
-            Text('Relationships', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-              for (final rel in c.relationships)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    rel['description']?.toString() ?? '',
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                ),
-            const SizedBox(height: 24),
-          ],
+          Text('Relationships', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: c.storyId != null
+                ? () {
+                    context.pushNamed('relationshipMapper',
+                      pathParameters: {'storyId': c.storyId!},
+                    );
+                  }
+                : null,
+            icon: const Icon(Icons.alt_route, size: 18),
+            label: const Text('View in Relationship Mapper'),
+          ),
+          const SizedBox(height: 24),
 
           // ── Empty state if no data ────────────────────────────
           if (c.personalityTraits.isEmpty &&
-              c.relationships.isEmpty &&
               (c.voiceDescription == null || c.voiceDescription!.isEmpty))
             _buildEmptySection(
               theme,
